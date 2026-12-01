@@ -38,7 +38,7 @@ const envObj = {
   SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY || "",
   OUTLET_ID: Number(process.env.OUTLET_ID || 1),
   OUTLET_NAME: process.env.OUTLET_NAME || "Shi Kebab & Shi Croffle",
-  REQUIRE_AUTH: String(process.env.REQUIRE_AUTH || "false").toLowerCase() === "true"
+  REQUIRE_AUTH: String(process.env.REQUIRE_AUTH ?? "true").toLowerCase() !== "false"
 };
 
 const envContent =

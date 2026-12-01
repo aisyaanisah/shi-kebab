@@ -4,5 +4,5 @@ window.__ENV__ = {
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
   OUTLET_ID: 1,
   OUTLET_NAME: "Shi Kebab & Shi Croffle",
-  REQUIRE_AUTH: false
+  REQUIRE_AUTH: true
 };

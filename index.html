@@ -785,6 +785,25 @@
     .auth-head h1 { margin: 0; font-size: 19px; font-weight: 800; }
     .auth-head p { margin: 4px 0 0; font-size: 13px; color: var(--mu); }
 
+    /* Topping Picker & Menu Manager */
+    .top-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+    .top-opt {
+      text-align: left;
+      padding: 10px 11px;
+      border-radius: 11px;
+      border: 1.5px solid var(--bd);
+      background: var(--bg);
+      cursor: pointer;
+      transition: all .14s;
+    }
+    .top-opt:hover { border-color: var(--ac); }
+    .top-opt.on { border-color: var(--ac); background: var(--ac-soft); }
+    .top-opt b { display: block; font-size: 12.5px; line-height: 1.3; }
+    .top-opt small { color: var(--ac); font-weight: 700; font-size: 11.5px; }
+    .chk-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; cursor: pointer; }
+    .chk-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--ac); margin: 0; flex-shrink: 0; }
+    .tag-top { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: var(--ac-soft); color: var(--ac); }
+
     .mu { color: var(--mu); }
     .ok { color: var(--ok); }
     .bad { color: var(--bad); }
@@ -927,7 +946,7 @@
 
 <script>
 // ==================== MASTER DATA ====================
-const MENU = [
+const DEFAULT_MENU = [
   ["Kebab Sapi","Kebab Sapi Kentang",15000],["Kebab Sapi","Kebab Sapi Telur",15000],
   ["Kebab Sapi","Kebab Sapi Sosis",15000],["Kebab Sapi","Kebab Sapi Ayam",18000],
   ["Kebab Ayam","Kebab Ayam Kentang",15000],["Kebab Ayam","Kebab Ayam Telur",15000],
@@ -935,16 +954,15 @@ const MENU = [
   ["Jajanan","Risol Mayo",5000],["Jajanan","Sosis Solo",5000],
   ["Jajanan","Risol Matcha",4000],["Jajanan","Risol Choco Cruncy",4000],
   ["Jajanan","French Fries Cheese",15000],
-  ["Croffle","Croffle Original",7000],["Croffle","Croffle Brown Sugar",7000],
+  ["Croffle","Croffle Original",7000,true],["Croffle","Croffle Brown Sugar",7000,true],
   ["Topping","Topping Nutella",2000],["Topping","Topping Strawberry",2000],
   ["Topping","Topping Choco Almond",2000],["Topping","Topping Tiramisu Oreo",2000],
   ["Topping","Topping Red Velvet",2000],["Topping","Topping Choco Cheese",2000],
   ["Topping","Topping Green Tea",2000],
-  ["Croffle Set","Mini Box (Isi 4 Croffle)",35000],
-  ["Croffle Set","Squad Box (Isi 6 Croffle)",50000],
-  ["Croffle Set","Jumbo Box (Isi 10 Croffle)",80000]
+  ["Croffle Set","Mini Box (Isi 4 Croffle)",35000,true],
+  ["Croffle Set","Squad Box (Isi 6 Croffle)",50000,true],
+  ["Croffle Set","Jumbo Box (Isi 10 Croffle)",80000,true]
 ];
-const CATS = ["Semua", ...new Set(MENU.map(m => m[0]))];
 const METHODS = [
   { code: "cash", label: "Tunai" },
   { code: "qris", label: "QRIS" },
@@ -973,7 +991,7 @@ const STOK = [
 
 function defRS() {
   const R = {}, B = [[0,1],[6,.01],[7,.01],[8,.02],[9,.02],[10,.005],[26,1]], F = { Kentang:[3,.05], Telur:[4,1], Sosis:[5,1] };
-  MENU.forEach(m => {
+  DEFAULT_MENU.forEach(m => {
     const n = m[1], p = n.split(" ");
     if (p[0] === "Kebab") {
       const f = F[p[2]];
@@ -1004,8 +1022,10 @@ const sv = (k, v) => { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(
 
 const ENV = window.__ENV__ || {};
 const HAS_ENV_SB = Boolean(ENV.SUPABASE_URL && ENV.SUPABASE_ANON_KEY);
-const REQUIRE_AUTH = Boolean(ENV.REQUIRE_AUTH);
+const REQUIRE_AUTH = ENV.REQUIRE_AUTH !== false;
 
+let MENU = ld("menu", null) || DEFAULT_MENU.map(m => [...m]);
+let TOP_FLAGS = ld("top_flags", {});
 let TX = ld("tx", []);
 let EX = ld("ex", []);
 let SL = ld("sl", []);
@@ -1029,9 +1049,18 @@ let authUser = null;
 let sbIngMap = {};
 
 let cart = {}, cat = "Semua", searchQ = "", meth = "cash", paid = "";
-let tab = "k", sub = "r", rm = MENU[0][1];
+let tab = "k", sub = "r", rm = (MENU[0] && MENU[0][1]) || "Kebab Sapi Kentang";
 let day = dk(Date.now());
 let cartDrawerOpen = false;
+let pickedToppings = new Set();
+
+const getCats = () => ["Semua", ...new Set(MENU.map(m => m[0]))];
+const menuHasTopping = m => {
+  if (m[1] in TOP_FLAGS) return Boolean(TOP_FLAGS[m[1]]);
+  if (m[3] != null) return Boolean(m[3]);
+  return m[0] === "Croffle" || m[0] === "Croffle Set";
+};
+const getToppings = () => MENU.map((m, i) => ({ m, i })).filter(({ m }) => m[0] === "Topping");
 
 // ==================== HELPERS ====================
 const $ = id => document.getElementById(id);
@@ -1042,7 +1071,7 @@ const dm = ym => new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate();
 const SM = a => a.reduce((x, y) => x + y, 0);
 const methodLabel = code => (METHODS.find(m => m.code === code || m.label === code) || { label: code }).label;
 const isCashMethod = m => m === "cash" || m === "Tunai";
-const total = () => Object.entries(cart).reduce((s, [i, q]) => s + MENU[i][2] * q, 0);
+const total = () => Object.entries(cart).reduce((s, [i, q]) => s + (MENU[i] ? MENU[i][2] * q : 0), 0);
 const cartCount = () => Object.values(cart).reduce((s, q) => s + q, 0);
 const gv = (i, k, d) => (SS[i] && SS[i][k] != null ? SS[i][k] : d);
 const A = i => gv(i, "a", STOK[i][2]);
@@ -1227,6 +1256,23 @@ async function pullFromSupabase() {
   if (!sb || !sbConnected) return;
   const oid = SB_CFG.outletId || 1;
 
+  // 0. Sync Master Menu & Categories dari Supabase
+  const [{ data: cats }, { data: mItems }] = await Promise.all([
+    sb.from("categories").select("id,name,sort_order").order("sort_order", { ascending: true }),
+    sb.from("menu_items").select("id,category_id,name,price,is_kebab,active").eq("active", true).order("id", { ascending: true })
+  ]);
+  if (cats && mItems && mItems.length) {
+    const catMap = {};
+    cats.forEach(c => { catMap[c.id] = c.name; });
+    MENU = mItems.map(m => {
+      const cName = catMap[m.category_id] || "Lainnya";
+      const hasTop = m.name in TOP_FLAGS ? Boolean(TOP_FLAGS[m.name]) : (cName === "Croffle" || cName === "Croffle Set");
+      return [cName, m.name, Number(m.price), hasTop];
+    });
+    sv("menu", MENU);
+    if (!MENU.some(m => m[1] === rm) && MENU.length) rm = MENU[0][1];
+  }
+
   const { data: ings } = await sb.from("ingredients").select("id,name,initial_stock,default_in,min_stock");
   if (ings) {
     sbIngMap = {};
@@ -1333,9 +1379,12 @@ function kasir() {
         <div class="card-hd">
           <div>
             <h2>Pilih Menu Pesanan</h2>
-            <p class="card-sub">Ketuk kartu menu untuk langsung menambahkan ke keranjang.</p>
+            <p class="card-sub">Ketuk kartu menu untuk menambahkan ke keranjang. Menu Croffle punya pilihan Add-on Topping.</p>
           </div>
-          <span class="badge mu">${filtered.length} menu</span>
+          <div class="flex-row">
+            <span class="badge mu">${filtered.length} menu</span>
+            <button class="btn sm pri" onclick="openMenuManager()">+ Tambah Menu</button>
+          </div>
         </div>
 
         <div class="search-wrap">
@@ -1345,7 +1394,7 @@ function kasir() {
         </div>
 
         <div class="cats">
-          ${CATS.map(c => {
+          ${getCats().map(c => {
             const cNum = c === "Semua" ? MENU.length : MENU.filter(m => m[0] === c).length;
             return `<button class="chip sm ${c === cat ? "on" : ""}" onclick="cat='${esc(c)}';kasir()">${esc(c)} <span class="cnt">${cNum}</span></button>`;
           }).join("")}
@@ -1414,7 +1463,7 @@ function menuGridHtml(list) {
     return `<div class="empty" style="grid-column:1/-1"><b>Menu tidak ditemukan</b><p>Coba kata kunci lain atau pilih kategori "Semua".</p></div>`;
   }
   return list.map(({ m, i }) => `
-    <button class="item-card ${cart[i] ? "in-cart" : ""}" onclick="add(${i}, 1)">
+    <button class="item-card ${cart[i] ? "in-cart" : ""}" onclick="pickMenu(${i})">
       ${cart[i] ? `<span class="item-badge num">${cart[i]}</span>` : ""}
       <div>
         <div class="item-cat">${esc(m[0])}</div>
@@ -1422,6 +1471,7 @@ function menuGridHtml(list) {
       </div>
       <div class="item-foot">
         <span class="item-price num">${rp(m[2])}</span>
+        ${menuHasTopping(m) ? `<span class="tag-top">+ Topping</span>` : ""}
       </div>
     </button>
   `).join("");
@@ -1455,6 +1505,208 @@ function cl() {
         </div>`).join("")
     : `<div class="empty"><b>Keranjang masih kosong</b><p>Ketuk menu untuk mulai mencatat pesanan pelanggan.</p></div>`;
   $("tt").textContent = rp(total());
+}
+
+function pickMenu(i) {
+  const m = MENU[i];
+  if (!m) return;
+  if (menuHasTopping(m) && getToppings().length) {
+    pickedToppings = new Set();
+    openToppingModal(i);
+  } else {
+    add(i, 1);
+  }
+}
+
+function openToppingModal(baseIdx) {
+  const base = MENU[baseIdx];
+  const tops = getToppings();
+  const extraPrice = [...pickedToppings].reduce((s, ti) => s + (MENU[ti] ? MENU[ti][2] : 0), 0);
+  const totalWithTop = base[2] + extraPrice;
+
+  openDlg(`
+    <div class="card-hd" style="margin-bottom:6px">
+      <div>
+        <h2>Tambahkan Topping?</h2>
+        <p class="card-sub"><b>${esc(base[1])}</b> &middot; <span class="num">${rp(base[2])}</span></p>
+      </div>
+      <button class="btn ghost sm" onclick="closeDlg()">&times;</button>
+    </div>
+    <p class="mu" style="font-size:12.5px;margin:0 0 8px">Pilih satu atau beberapa topping di bawah, atau langsung klik <b>Tanpa Topping</b>.</p>
+
+    <div class="top-grid">
+      ${tops.map(({ m, i }) => {
+        const on = pickedToppings.has(i);
+        const shortName = m[1].replace(/^Topping\s+/i, "");
+        return `<button type="button" class="top-opt ${on ? "on" : ""}" onclick="toggleTopping(${i}, ${baseIdx})">
+          <b>${on ? "✓ " : ""}${esc(shortName)}</b>
+          <small class="num">+ ${rp(m[2])}</small>
+        </button>`;
+      }).join("")}
+    </div>
+
+    <div class="tot-box" style="margin:10px 0">
+      <div>
+        <small>Subtotal Pesanan Ini</small>
+        <span class="mu" style="font-size:12px">${pickedToppings.size ? `${pickedToppings.size} topping dipilih` : "Tanpa topping tambahan"}</span>
+      </div>
+      <b class="num" style="font-size:18px">${rp(totalWithTop)}</b>
+    </div>
+
+    <div class="flex-row" style="margin-top:10px">
+      <button class="btn" style="flex:1" onclick="confirmTopping(${baseIdx}, false)">Tanpa Topping</button>
+      <button class="btn pri" style="flex:1" onclick="confirmTopping(${baseIdx}, true)">
+        ${pickedToppings.size ? `Tambah (+${pickedToppings.size})` : "Tambahkan"}
+      </button>
+    </div>
+  `);
+}
+
+function toggleTopping(topIdx, baseIdx) {
+  if (pickedToppings.has(topIdx)) pickedToppings.delete(topIdx);
+  else pickedToppings.add(topIdx);
+  openToppingModal(baseIdx);
+}
+
+function confirmTopping(baseIdx, withToppings) {
+  cart[baseIdx] = (cart[baseIdx] || 0) + 1;
+  if (withToppings && pickedToppings.size) {
+    pickedToppings.forEach(ti => { cart[ti] = (cart[ti] || 0) + 1; });
+  }
+  const addedTops = withToppings ? pickedToppings.size : 0;
+  pickedToppings = new Set();
+  closeDlg();
+  document.body.classList.toggle("has-cart-bar", tab === "k" && cartCount() > 0);
+  kasir();
+  toast(addedTops ? `${MENU[baseIdx][1]} + ${addedTops} topping ditambahkan!` : `${MENU[baseIdx][1]} ditambahkan.`, "ok");
+}
+
+// ==================== KELOLA MENU (TAMBAH & HAPUS) ====================
+function openMenuManager() {
+  const existingCats = getCats().filter(c => c !== "Semua");
+  openDlg(`
+    <div class="card-hd" style="margin-bottom:8px">
+      <div>
+        <h2>Kelola &amp; Tambah Menu</h2>
+        <p class="card-sub">Menu baru otomatis tersimpan di perangkat &amp; Supabase.</p>
+      </div>
+      <button class="btn ghost sm" onclick="closeDlg()">&times;</button>
+    </div>
+
+    <form onsubmit="saveNewMenu(event)">
+      <label class="fld">Nama Menu Baru</label>
+      <input id="nm-name" required placeholder="Contoh: Croffle Keju Susu / Es Teh Manis">
+
+      <label class="fld">Kategori</label>
+      <select id="nm-cat" onchange="onNewCatChange()">
+        ${existingCats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}
+        <option value="__new__">+ Buat Kategori Baru...</option>
+      </select>
+      <input id="nm-cat-new" style="display:none;margin-top:6px" placeholder="Ketik nama kategori baru (mis. Minuman)">
+
+      <label class="fld">Harga Jual (Rp)</label>
+      <input id="nm-price" class="num" type="number" min="0" step="500" required placeholder="15000">
+
+      <label class="chk-row">
+        <input type="checkbox" id="nm-top">
+        <span>Tawarkan pilihan <b>Add-on Topping</b> saat menu ini dipilih</span>
+      </label>
+      <label class="chk-row">
+        <input type="checkbox" id="nm-kebab">
+        <span>Termasuk menu <b>Kebab</b> (ikut hitungan audit Tortilla)</span>
+      </label>
+
+      <button class="btn pri block" style="margin-top:12px" type="submit">+ Simpan Menu Baru</button>
+    </form>
+
+    <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">
+    <div style="font-weight:800;font-size:13.5px;margin-bottom:6px">Daftar Menu Aktif (${MENU.length})</div>
+    <div style="max-height:220px;overflow-y:auto">
+      ${MENU.map((m, i) => `
+        <div class="row" style="padding:7px 0">
+          <div style="min-width:0">
+            <b style="font-size:13px">${esc(m[1])}</b>
+            <div class="mu" style="font-size:11.5px">${esc(m[0])} &middot; ${rp(m[2])} ${menuHasTopping(m) ? `<span class="tag-top">+Topping</span>` : ""}</div>
+          </div>
+          <button class="btn sm danger" type="button" onclick="deleteMenu(${i})">Hapus</button>
+        </div>
+      `).join("")}
+    </div>
+  `);
+  onNewCatChange();
+}
+
+function onNewCatChange() {
+  const sel = $("nm-cat");
+  if (!sel) return;
+  const v = sel.value;
+  $("nm-cat-new").style.display = v === "__new__" ? "block" : "none";
+  $("nm-top").checked = v === "Croffle" || v === "Croffle Set";
+  $("nm-kebab").checked = v.toLowerCase().includes("kebab");
+}
+
+async function saveNewMenu(e) {
+  e.preventDefault();
+  const name = $("nm-name").value.trim();
+  const selCat = $("nm-cat").value;
+  const catName = selCat === "__new__" ? $("nm-cat-new").value.trim() : selCat;
+  const price = Math.max(0, Math.round(Number($("nm-price").value) || 0));
+  const hasTop = $("nm-top").checked;
+  const isKebab = $("nm-kebab").checked;
+
+  if (!name || !catName) return toast("Lengkapi nama menu dan kategori.", "bad");
+  if (MENU.some(m => m[1].toLowerCase() === name.toLowerCase())) {
+    return toast("Menu dengan nama tersebut sudah ada.", "bad");
+  }
+
+  MENU.push([catName, name, price, hasTop]);
+  TOP_FLAGS[name] = hasTop;
+  sv("menu", MENU);
+  sv("top_flags", TOP_FLAGS);
+
+  if (sb && sbConnected) {
+    try {
+      let { data: catRow } = await sb.from("categories").select("id").eq("name", catName).maybeSingle();
+      if (!catRow) {
+        const res = await sb.from("categories").insert({ name: catName, sort_order: getCats().length }).select("id").single();
+        if (res.error) throw res.error;
+        catRow = res.data;
+      }
+      const { error } = await sb.from("menu_items").upsert({
+        category_id: catRow.id,
+        name,
+        unit: catName.includes("Set") ? "Box" : "Porsi",
+        price,
+        is_kebab: isKebab,
+        active: true
+      }, { onConflict: "name" });
+      if (error) throw error;
+      toast(`Menu "${name}" tersimpan ke Supabase!`, "ok");
+    } catch (err) {
+      console.error(err);
+      toast("Tersimpan lokal (gagal simpan ke Supabase: " + err.message + ")", "bad");
+    }
+  } else {
+    toast(`Menu "${name}" berhasil ditambahkan!`, "ok");
+  }
+
+  openMenuManager();
+  kasir();
+}
+
+async function deleteMenu(idx) {
+  const target = MENU[idx];
+  if (!target) return;
+  const name = target[1];
+  MENU.splice(idx, 1);
+  cart = {};
+  sv("menu", MENU);
+  if (sb && sbConnected) {
+    await sb.from("menu_items").update({ active: false }).eq("name", name);
+  }
+  toast(`Menu "${name}" dihapus.`);
+  openMenuManager();
+  kasir();
 }
 
 function add(i, d) {
@@ -2224,6 +2476,9 @@ function confirmResetAll() {
 
 // ==================== BOOT ====================
 applyTheme();
+if (REQUIRE_AUTH) {
+  setAuthGate(true, (!SB_CFG.url || !SB_CFG.key) ? "Konfigurasi Supabase belum diisi di Vercel Environment Variables (SUPABASE_URL & SUPABASE_ANON_KEY)." : "");
+}
 render();
 window.addEventListener("load", () => {
   if (SB_CFG.url && SB_CFG.key) initSupabase(true).then(() => render());
