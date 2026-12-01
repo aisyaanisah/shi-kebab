@@ -984,7 +984,7 @@ const METHODS = [
   { code: "gofood", label: "GoFood" },
   { code: "shopeefood", label: "ShopeeFood" }
 ];
-const STOK = [
+const DEFAULT_STOK = [
   ["Kulit Tortilla Kebab","Lembar",500,300],["Daging Kebab Sapi","Kg",30,20],
   ["Daging Kebab Ayam","Kg",20,15],["Kentang Goreng / French Fries","Kg",25,20],
   ["Telur Ayam","Butir",150,100],["Sosis Sapi","Pcs",100,80],
@@ -1039,6 +1039,7 @@ const HAS_ENV_SB = Boolean(ENV.SUPABASE_URL && ENV.SUPABASE_ANON_KEY);
 const REQUIRE_AUTH = ENV.REQUIRE_AUTH !== false;
 
 let MENU = ld("menu", null) || DEFAULT_MENU.map(m => [...m]);
+let STOK = ld("stok_list", null) || DEFAULT_STOK.map(s => [...s]);
 let TOP_FLAGS = ld("top_flags", {});
 let TX = ld("tx", []);
 let EX = ld("ex", []);
@@ -1061,6 +1062,7 @@ let sb = null;
 let sbConnected = false;
 let authUser = null;
 let sbIngMap = {};
+let sbMenuMap = {};
 
 let cart = {}, cat = "Semua", searchQ = "", meth = "cash", paid = "";
 let tab = "k", sub = "r", rm = (MENU[0] && MENU[0][1]) || "Kebab Sapi Kentang";
@@ -1316,10 +1318,14 @@ async function pullFromSupabase() {
     sb.from("categories").select("id,name,sort_order").order("sort_order", { ascending: true }),
     sb.from("menu_items").select("id,category_id,name,price,is_kebab,active").eq("active", true).order("id", { ascending: true })
   ]);
+  const menuIdToName = {};
   if (cats && mItems && mItems.length) {
     const catMap = {};
     cats.forEach(c => { catMap[c.id] = c.name; });
+    sbMenuMap = {};
     MENU = mItems.map(m => {
+      sbMenuMap[m.name] = m.id;
+      menuIdToName[m.id] = m.name;
       const cName = catMap[m.category_id] || "Lainnya";
       const hasTop = m.name in TOP_FLAGS ? Boolean(TOP_FLAGS[m.name]) : (cName === "Croffle" || cName === "Croffle Set");
       return [cName, m.name, Number(m.price), hasTop];
@@ -1328,15 +1334,32 @@ async function pullFromSupabase() {
     if (!MENU.some(m => m[1] === rm) && MENU.length) rm = MENU[0][1];
   }
 
-  const { data: ings } = await sb.from("ingredients").select("id,name,initial_stock,default_in,min_stock");
-  if (ings) {
+  const { data: ings } = await sb.from("ingredients").select("id,name,unit,initial_stock,default_in,min_stock,active").eq("active", true).order("id", { ascending: true });
+  const ingIdToIdx = {};
+  if (ings && ings.length) {
     sbIngMap = {};
-    ings.forEach(row => {
+    STOK = ings.map((row, idx) => {
       sbIngMap[row.name] = row.id;
-      const idx = STOK.findIndex(s => s[0] === row.name);
-      if (idx >= 0) SS[idx] = { a: Number(row.initial_stock), m: Number(row.default_in), n: Number(row.min_stock) };
+      ingIdToIdx[row.id] = idx;
+      SS[idx] = { a: Number(row.initial_stock), m: Number(row.default_in), n: Number(row.min_stock) };
+      return [row.name, row.unit, Number(row.initial_stock), Number(row.default_in)];
     });
+    sv("stok_list", STOK);
     sv("sk", SS);
+  }
+
+  const { data: recs } = await sb.from("recipes").select("menu_item_id,ingredient_id,qty_per_unit");
+  if (recs && recs.length && Object.keys(menuIdToName).length && Object.keys(ingIdToIdx).length) {
+    const nextRS = {};
+    recs.forEach(r => {
+      const mName = menuIdToName[r.menu_item_id];
+      const iIdx = ingIdToIdx[r.ingredient_id];
+      if (mName && iIdx != null) {
+        (nextRS[mName] = nextRS[mName] || []).push([iIdx, Number(r.qty_per_unit)]);
+      }
+    });
+    RS = nextRS;
+    sv("rs", RS);
   }
 
   const since = dk(Date.now() - 60 * 86400000);
@@ -1637,42 +1660,47 @@ function confirmTopping(baseIdx, withToppings) {
   toast(addedTops ? `${MENU[baseIdx][1]} + ${addedTops} topping masuk keranjang.` : `${MENU[baseIdx][1]} masuk keranjang.`, "ok");
 }
 
-// ==================== KELOLA MENU ====================
-function openMenuManager() {
+// ==================== KELOLA MENU (CRUD LENGKAP) ====================
+function openMenuManager(editIdx = null) {
   const existingCats = getCats().filter(c => c !== "Semua");
+  const isEdit = editIdx !== null && MENU[editIdx];
+  const cur = isEdit ? MENU[editIdx] : null;
   openDlg(`
     <div class="card-hd" style="margin-bottom:8px">
       <div>
-        <h2>Kelola &amp; Tambah Menu</h2>
+        <h2>${isEdit ? "Edit Menu" : "Kelola &amp; Tambah Menu"}</h2>
         <p class="card-sub">Perubahan menu langsung tersimpan dan sinkron ke semua perangkat kasir.</p>
       </div>
       <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup">&times;</button>
     </div>
 
-    <form onsubmit="saveNewMenu(event)">
-      <label class="fld">Nama Menu Baru</label>
-      <input id="nm-name" required placeholder="Contoh: Croffle Keju Susu / Es Teh Manis">
+    <form onsubmit="saveMenu(event, ${isEdit ? editIdx : "null"})">
+      <label class="fld">Nama Menu</label>
+      <input id="nm-name" required placeholder="Contoh: Croffle Keju Susu / Es Teh Manis" value="${isEdit ? esc(cur[1]) : ""}">
 
       <label class="fld">Kategori</label>
-      <select id="nm-cat" onchange="onNewCatChange()">
-        ${existingCats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}
+      <select id="nm-cat" onchange="onNewCatChange(${isEdit ? "true" : "false"})">
+        ${existingCats.map(c => `<option value="${esc(c)}" ${isEdit && cur[0] === c ? "selected" : ""}>${esc(c)}</option>`).join("")}
         <option value="__new__">+ Buat Kategori Baru...</option>
       </select>
       <input id="nm-cat-new" style="display:none;margin-top:6px" placeholder="Ketik nama kategori baru (mis. Minuman)">
 
       <label class="fld">Harga Jual (Rp)</label>
-      <input id="nm-price" class="num" type="number" min="0" step="500" required placeholder="15000">
+      <input id="nm-price" class="num" type="number" min="0" step="500" required placeholder="15000" value="${isEdit ? cur[2] : ""}">
 
       <label class="chk-row">
-        <input type="checkbox" id="nm-top">
+        <input type="checkbox" id="nm-top" ${isEdit && menuHasTopping(cur) ? "checked" : ""}>
         <span>Tampilkan pilihan <b>Add-on Topping</b> saat menu diketuk</span>
       </label>
       <label class="chk-row">
-        <input type="checkbox" id="nm-kebab">
+        <input type="checkbox" id="nm-kebab" ${isEdit && cur[0].toLowerCase().includes("kebab") ? "checked" : ""}>
         <span>Hitung sebagai menu <b>Kebab</b> (audit anti-bocor Tortilla)</span>
       </label>
 
-      <button class="btn pri block" style="margin-top:12px" type="submit">Simpan Menu Baru</button>
+      <div class="flex-row" style="margin-top:12px">
+        <button class="btn pri" style="flex:1" type="submit">${isEdit ? "Simpan Perubahan" : "Simpan Menu Baru"}</button>
+        ${isEdit ? `<button class="btn" type="button" onclick="openMenuManager()">Batal</button>` : ""}
+      </div>
     </form>
 
     <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">
@@ -1684,24 +1712,29 @@ function openMenuManager() {
             <b style="font-size:13px">${esc(m[1])}</b>
             <div class="mu" style="font-size:11.5px">${esc(m[0])} &middot; ${rp(m[2])} ${menuHasTopping(m) ? `<span class="tag-top">+Topping</span>` : ""}</div>
           </div>
-          <button class="btn sm danger" type="button" onclick="deleteMenu(${i})">Hapus</button>
+          <div class="flex-row" style="flex-shrink:0">
+            <button class="btn sm" type="button" onclick="openMenuManager(${i})">Edit</button>
+            <button class="btn sm danger" type="button" onclick="deleteMenu(${i})">Hapus</button>
+          </div>
         </div>
       `).join("")}
     </div>
   `);
-  onNewCatChange();
+  if (!isEdit) onNewCatChange(false);
 }
 
-function onNewCatChange() {
+function onNewCatChange(keepFlags = false) {
   const sel = $("nm-cat");
   if (!sel) return;
   const v = sel.value;
   $("nm-cat-new").style.display = v === "__new__" ? "block" : "none";
-  $("nm-top").checked = v === "Croffle" || v === "Croffle Set";
-  $("nm-kebab").checked = v.toLowerCase().includes("kebab");
+  if (!keepFlags) {
+    $("nm-top").checked = v === "Croffle" || v === "Croffle Set";
+    $("nm-kebab").checked = v.toLowerCase().includes("kebab");
+  }
 }
 
-async function saveNewMenu(e) {
+async function saveMenu(e, editIdx = null) {
   e.preventDefault();
   const name = $("nm-name").value.trim();
   const selCat = $("nm-cat").value;
@@ -1711,11 +1744,20 @@ async function saveNewMenu(e) {
   const isKebab = $("nm-kebab").checked;
 
   if (!name || !catName) return toast("Mohon lengkapi nama menu dan kategorinya.", "bad");
-  if (MENU.some(m => m[1].toLowerCase() === name.toLowerCase())) {
-    return toast("Menu dengan nama tersebut sudah terdaftar.", "bad");
-  }
+  const dup = MENU.findIndex(m => m[1].toLowerCase() === name.toLowerCase());
+  if (dup >= 0 && dup !== editIdx) return toast("Menu dengan nama tersebut sudah terdaftar.", "bad");
 
-  MENU.push([catName, name, price, hasTop]);
+  const oldName = editIdx !== null && MENU[editIdx] ? MENU[editIdx][1] : null;
+  if (editIdx !== null && MENU[editIdx]) {
+    MENU[editIdx] = [catName, name, price, hasTop];
+    if (oldName && oldName !== name && RS[oldName]) {
+      RS[name] = RS[oldName];
+      delete RS[oldName];
+      sv("rs", RS);
+    }
+  } else {
+    MENU.push([catName, name, price, hasTop]);
+  }
   TOP_FLAGS[name] = hasTop;
   sv("menu", MENU);
   sv("top_flags", TOP_FLAGS);
@@ -1728,18 +1770,29 @@ async function saveNewMenu(e) {
         if (res.error) throw res.error;
         catRow = res.data;
       }
-      const { error } = await sb.from("menu_items").upsert({
-        category_id: catRow.id, name, unit: catName.includes("Set") ? "Box" : "Porsi",
-        price, is_kebab: isKebab, active: true
-      }, { onConflict: "name" });
-      if (error) throw error;
-      toast(`Menu "${name}" tersimpan ke cloud!`, "ok");
+      if (oldName && sbMenuMap[oldName]) {
+        const { error } = await sb.from("menu_items").update({
+          category_id: catRow.id, name, unit: catName.includes("Set") ? "Box" : "Porsi",
+          price, is_kebab: isKebab, active: true
+        }).eq("id", sbMenuMap[oldName]);
+        if (error) throw error;
+        sbMenuMap[name] = sbMenuMap[oldName];
+        if (oldName !== name) delete sbMenuMap[oldName];
+      } else {
+        const { data: inserted, error } = await sb.from("menu_items").upsert({
+          category_id: catRow.id, name, unit: catName.includes("Set") ? "Box" : "Porsi",
+          price, is_kebab: isKebab, active: true
+        }, { onConflict: "name" }).select("id").single();
+        if (error) throw error;
+        if (inserted) sbMenuMap[name] = inserted.id;
+      }
+      toast(oldName ? `Menu "${name}" berhasil diperbarui!` : `Menu "${name}" tersimpan ke cloud!`, "ok");
     } catch (err) {
       console.error(err);
       toast("Tersimpan lokal (gagal sinkron cloud: " + err.message + ")", "bad");
     }
   } else {
-    toast(`Menu "${name}" berhasil ditambahkan.`, "ok");
+    toast(oldName ? `Menu "${name}" diperbarui.` : `Menu "${name}" ditambahkan.`, "ok");
   }
 
   openMenuManager();
@@ -1968,6 +2021,7 @@ function rekap() {
                   <span><b>${esc(x.note)}</b></span>
                   <span class="flex-row">
                     <b class="bad num">${rp(x.amt)}</b>
+                    <button class="btn sm" onclick="editEx(${x.ts})">Edit</button>
                     <button class="btn sm danger" onclick="delEx(${x.ts}, ${x.sbId || "null"})">Hapus</button>
                   </span>
                 </div>`).join("")
@@ -2028,6 +2082,44 @@ async function delEx(t, sbId) {
   EX = EX.filter(x => x.ts !== t);
   sv("ex", EX);
   toast("Catatan pengeluaran dihapus.");
+  rekap();
+}
+
+function editEx(ts) {
+  const item = EX.find(x => x.ts === ts);
+  if (!item) return;
+  openDlg(`
+    <div class="card-hd" style="margin-bottom:8px">
+      <h2>Edit Pengeluaran</h2>
+      <button class="btn ghost sm" onclick="closeDlg()">&times;</button>
+    </div>
+    <form onsubmit="saveEditEx(event, ${ts})">
+      <label class="fld">Keterangan Pengeluaran</label>
+      <input id="ee-note" required value="${esc(item.note)}">
+      <label class="fld">Nominal (Rp)</label>
+      <input id="ee-amt" class="num" type="number" min="1" required value="${item.amt}">
+      <div class="flex-row" style="margin-top:14px">
+        <button class="btn pri" style="flex:1" type="submit">Simpan Perubahan</button>
+        <button class="btn" type="button" onclick="closeDlg()">Batal</button>
+      </div>
+    </form>
+  `);
+}
+
+async function saveEditEx(e, ts) {
+  e.preventDefault();
+  const item = EX.find(x => x.ts === ts);
+  if (!item) return;
+  const note = $("ee-note").value.trim() || "Pengeluaran Operasional";
+  const amt = Math.max(1, Math.round(Number($("ee-amt").value) || 0));
+  item.note = note;
+  item.amt = amt;
+  sv("ex", EX);
+  if (sb && sbConnected && item.sbId) {
+    await sb.from("expenses").update({ description: note, amount: amt }).eq("id", item.sbId);
+  }
+  closeDlg();
+  toast("Pengeluaran berhasil diperbarui.", "ok");
   rekap();
 }
 
@@ -2163,12 +2255,13 @@ function stok() {
             ${[["r","Ringkasan Stok"],["c","Belanja & Pakai"],["e","Atur Resep"]].map(s =>
               `<button class="chip sm ${sub === s[0] ? "on" : ""}" onclick="sub='${s[0]}';stok()">${s[1]}</button>`
             ).join("")}
+            <button class="btn sm pri" onclick="openIngredientManager()">+ Bahan Baku</button>
           </div>
         </div>
 
         ${lowItems.length
           ? `<div class="alert-banner warn">Perlu perhatian: Ada <b>${lowItems.length} bahan</b> berstatus RESTOCK / HABIS (${lowItems.slice(0, 3).map(x => esc(x.name)).join(", ")}${lowItems.length > 3 ? ", dll" : ""}).</div>`
-          : `<div class="alert-banner ok">Semua 32 bahan baku dalam kondisi <b>AMAN</b> untuk operasional outlet.</div>`}
+          : `<div class="alert-banner ok">Semua ${STOK.length} bahan baku dalam kondisi <b>AMAN</b> untuk operasional outlet.</div>`}
 
         ${sub === "r" ? sRing(ym) : sub === "c" ? sCat(ym) : sRes()}
       </section>
@@ -2261,7 +2354,8 @@ function sCat(ym) {
               <div class="mu" style="font-size:12px">${dk(l.ts)}</div>
             </div>
             <div class="flex-row">
-              <b class="num">${l.t === "m" ? "+" : "-"}${f2(l.q)} ${esc(STOK[l.i][1])}</b>
+              <b class="num">${l.t === "m" ? "+" : "-"}${f2(l.q)} ${esc(STOK[l.i] ? STOK[l.i][1] : "")}</b>
+              <button class="btn sm" onclick="editL(${l.ts})">Edit</button>
               <button class="btn sm danger" onclick="delL(${l.ts}, ${l.sbId || "null"})">Hapus</button>
             </div>
           </div>`).join("")
@@ -2300,6 +2394,191 @@ async function delL(t, sbId) {
   stok();
 }
 
+function editL(ts) {
+  const l = SL.find(x => x.ts === ts);
+  if (!l) return;
+  openDlg(`
+    <div class="card-hd" style="margin-bottom:8px">
+      <h2>Edit Catatan Stok</h2>
+      <button class="btn ghost sm" onclick="closeDlg()">&times;</button>
+    </div>
+    <form onsubmit="saveEditL(event, ${ts})">
+      <label class="fld">Tanggal</label>
+      <input id="el-dt" type="date" required value="${dk(l.ts)}">
+      <label class="fld">Bahan Baku</label>
+      <select id="el-b">${STOK.map((s, i) => `<option value="${i}" ${i === l.i ? "selected" : ""}>${esc(s[0])} (${esc(s[1])})</option>`).join("")}</select>
+      <label class="fld">Jenis Pergerakan</label>
+      <select id="el-j">
+        <option value="m" ${l.t === "m" ? "selected" : ""}>Belanja Masuk (+)</option>
+        <option value="p" ${l.t === "p" ? "selected" : ""}>Pemakaian Manual (-)</option>
+      </select>
+      <label class="fld">Jumlah</label>
+      <input id="el-q" class="num" type="number" step="any" min="0.001" required value="${l.q}">
+      <div class="flex-row" style="margin-top:14px">
+        <button class="btn pri" style="flex:1" type="submit">Simpan Perubahan</button>
+        <button class="btn" type="button" onclick="closeDlg()">Batal</button>
+      </div>
+    </form>
+  `);
+}
+
+async function saveEditL(e, ts) {
+  e.preventDefault();
+  const l = SL.find(x => x.ts === ts);
+  if (!l) return;
+  const dt = $("el-dt").value;
+  const idx = +$("el-b").value;
+  const tVal = $("el-j").value;
+  const q = +$("el-q").value;
+  if (!q || q <= 0) return toast("Masukkan jumlah yang valid.", "bad");
+
+  l.ts = new Date(dt + "T12:00:00").getTime() + (l.ts % 1000);
+  l.i = idx;
+  l.t = tVal;
+  l.q = q;
+  sv("sl", SL);
+
+  if (sb && sbConnected && l.sbId && sbIngMap[STOK[idx][0]]) {
+    await sb.from("stock_movements").update({
+      ingredient_id: sbIngMap[STOK[idx][0]],
+      business_date: dt,
+      type: tVal === "m" ? "purchase" : "usage_manual",
+      qty: tVal === "m" ? q : -q
+    }).eq("id", l.sbId);
+  }
+  closeDlg();
+  toast("Catatan stok berhasil diperbarui.", "ok");
+  stok();
+}
+
+// ==================== CRUD MASTER BAHAN BAKU ====================
+function openIngredientManager(editIdx = null) {
+  const isEdit = editIdx !== null && STOK[editIdx];
+  const cur = isEdit ? STOK[editIdx] : null;
+  openDlg(`
+    <div class="card-hd" style="margin-bottom:8px">
+      <div>
+        <h2>${isEdit ? "Edit Bahan Baku" : "Kelola &amp; Tambah Bahan Baku"}</h2>
+        <p class="card-sub">Tambah, ubah, atau hapus bahan baku outlet Anda.</p>
+      </div>
+      <button class="btn ghost sm" onclick="closeDlg()">&times;</button>
+    </div>
+    <form onsubmit="saveIngredient(event, ${isEdit ? editIdx : "null"})">
+      <label class="fld">Nama Bahan Baku</label>
+      <input id="ing-name" required placeholder="Contoh: Susu Kental Manis" value="${isEdit ? esc(cur[0]) : ""}">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div>
+          <label class="fld">Satuan</label>
+          <input id="ing-unit" required placeholder="Kg / Pcs / Kaleng" value="${isEdit ? esc(cur[1]) : ""}">
+        </div>
+        <div>
+          <label class="fld">Batas Minimal (RESTOCK)</label>
+          <input id="ing-min" class="num" type="number" step="any" min="0" value="${isEdit ? Mn(editIdx) : 5}">
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div>
+          <label class="fld">Stok Awal</label>
+          <input id="ing-awal" class="num" type="number" step="any" min="0" value="${isEdit ? A(editIdx) : 0}">
+        </div>
+        <div>
+          <label class="fld">Stok Masuk Awal</label>
+          <input id="ing-in" class="num" type="number" step="any" min="0" value="${isEdit ? Mx(editIdx) : 0}">
+        </div>
+      </div>
+      <div class="flex-row" style="margin-top:12px">
+        <button class="btn pri" style="flex:1" type="submit">${isEdit ? "Simpan Perubahan" : "Simpan Bahan Baru"}</button>
+        ${isEdit ? `<button class="btn" type="button" onclick="openIngredientManager()">Batal</button>` : ""}
+      </div>
+    </form>
+
+    <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">
+    <div style="font-weight:800;font-size:13.5px;margin-bottom:6px">Daftar Bahan Baku (${STOK.length})</div>
+    <div style="max-height:210px;overflow-y:auto">
+      ${STOK.map((s, i) => `
+        <div class="row" style="padding:7px 0">
+          <div style="min-width:0">
+            <b style="font-size:13px">${esc(s[0])}</b>
+            <div class="mu" style="font-size:11.5px">Satuan: ${esc(s[1])} &middot; Min: ${Mn(i)}</div>
+          </div>
+          <div class="flex-row" style="flex-shrink:0">
+            <button class="btn sm" type="button" onclick="openIngredientManager(${i})">Edit</button>
+            <button class="btn sm danger" type="button" onclick="deleteIngredient(${i})">Hapus</button>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `);
+}
+
+async function saveIngredient(e, editIdx = null) {
+  e.preventDefault();
+  const name = $("ing-name").value.trim();
+  const unit = $("ing-unit").value.trim() || "Pcs";
+  const awal = Math.max(0, Number($("ing-awal").value) || 0);
+  const masuk = Math.max(0, Number($("ing-in").value) || 0);
+  const minS = Math.max(0, Number($("ing-min").value) || 0);
+  if (!name) return toast("Nama bahan baku wajib diisi.", "bad");
+
+  const dup = STOK.findIndex(s => s[0].toLowerCase() === name.toLowerCase());
+  if (dup >= 0 && dup !== editIdx) return toast("Bahan baku dengan nama tersebut sudah ada.", "bad");
+
+  const oldName = editIdx !== null && STOK[editIdx] ? STOK[editIdx][0] : null;
+  const idx = editIdx !== null && STOK[editIdx] ? editIdx : STOK.length;
+  STOK[idx] = [name, unit, awal, masuk];
+  SS[idx] = { a: awal, m: masuk, n: minS };
+  sv("stok_list", STOK);
+  sv("sk", SS);
+
+  if (sb && sbConnected) {
+    try {
+      if (oldName && sbIngMap[oldName]) {
+        const { error } = await sb.from("ingredients").update({
+          name, unit, initial_stock: awal, default_in: masuk, min_stock: minS, active: true
+        }).eq("id", sbIngMap[oldName]);
+        if (error) throw error;
+        sbIngMap[name] = sbIngMap[oldName];
+        if (oldName !== name) delete sbIngMap[oldName];
+      } else {
+        const { data, error } = await sb.from("ingredients").upsert({
+          name, unit, group_name: "Tambahan", initial_stock: awal, default_in: masuk, min_stock: minS, active: true
+        }, { onConflict: "name" }).select("id").single();
+        if (error) throw error;
+        if (data) sbIngMap[name] = data.id;
+      }
+      toast(oldName ? `Bahan "${name}" diperbarui di cloud!` : `Bahan "${name}" tersimpan ke cloud!`, "ok");
+    } catch (err) {
+      toast("Tersimpan lokal (gagal sinkron cloud: " + err.message + ")", "bad");
+    }
+  } else {
+    toast(oldName ? `Bahan "${name}" diperbarui.` : `Bahan "${name}" ditambahkan.`, "ok");
+  }
+
+  openIngredientManager();
+  stok();
+}
+
+async function deleteIngredient(idx) {
+  const target = STOK[idx];
+  if (!target) return;
+  const name = target[0];
+  STOK.splice(idx, 1);
+  // Perbaiki index referensi di SL & RS agar tetap konsisten
+  SL = SL.filter(l => l.i !== idx).map(l => (l.i > idx ? Object.assign({}, l, { i: l.i - 1 }) : l));
+  Object.keys(RS).forEach(mName => {
+    RS[mName] = (RS[mName] || []).filter(r => r[0] !== idx).map(r => [r[0] > idx ? r[0] - 1 : r[0], r[1]]);
+  });
+  sv("stok_list", STOK);
+  sv("sl", SL);
+  sv("rs", RS);
+  if (sb && sbConnected && sbIngMap[name]) {
+    await sb.from("ingredients").update({ active: false }).eq("id", sbIngMap[name]);
+  }
+  toast(`Bahan "${name}" dihapus.`);
+  openIngredientManager();
+  stok();
+}
+
 function sRes() {
   const R = RS[rm] || [];
   return `
@@ -2330,9 +2609,51 @@ function sRes() {
   `;
 }
 
-function setR(k, v) { RS[rm][k][1] = +v || 0; sv("rs", RS); toast("Takaran resep diperbarui."); }
-function delR(k) { RS[rm].splice(k, 1); sv("rs", RS); stok(); }
-function addR() { const q = +$("rq").value; if (!q) return toast("Isi takaran bahan per porsi.", "bad"); (RS[rm] = RS[rm] || []).push([+$("rb").value, q]); sv("rs", RS); stok(); }
+async function setR(k, v) {
+  const val = +v || 0;
+  RS[rm][k][1] = val;
+  sv("rs", RS);
+  const ingIdx = RS[rm][k][0];
+  if (sb && sbConnected && sbMenuMap[rm] && STOK[ingIdx] && sbIngMap[STOK[ingIdx][0]] && val > 0) {
+    await sb.from("recipes").upsert({
+      menu_item_id: sbMenuMap[rm],
+      ingredient_id: sbIngMap[STOK[ingIdx][0]],
+      qty_per_unit: val
+    }, { onConflict: "menu_item_id,ingredient_id" });
+  }
+  toast("Takaran resep diperbarui.", "ok");
+}
+
+async function delR(k) {
+  const item = RS[rm][k];
+  RS[rm].splice(k, 1);
+  sv("rs", RS);
+  if (sb && sbConnected && item && sbMenuMap[rm] && STOK[item[0]] && sbIngMap[STOK[item[0]][0]]) {
+    await sb.from("recipes").delete().eq("menu_item_id", sbMenuMap[rm]).eq("ingredient_id", sbIngMap[STOK[item[0]][0]]);
+  }
+  toast("Bahan dihapus dari resep.");
+  stok();
+}
+
+async function addR() {
+  const q = +$("rq").value;
+  if (!q || q <= 0) return toast("Isi takaran bahan per porsi.", "bad");
+  const ingIdx = +$("rb").value;
+  RS[rm] = RS[rm] || [];
+  const existing = RS[rm].findIndex(r => r[0] === ingIdx);
+  if (existing >= 0) RS[rm][existing][1] = q;
+  else RS[rm].push([ingIdx, q]);
+  sv("rs", RS);
+  if (sb && sbConnected && sbMenuMap[rm] && STOK[ingIdx] && sbIngMap[STOK[ingIdx][0]]) {
+    await sb.from("recipes").upsert({
+      menu_item_id: sbMenuMap[rm],
+      ingredient_id: sbIngMap[STOK[ingIdx][0]],
+      qty_per_unit: q
+    }, { onConflict: "menu_item_id,ingredient_id" });
+  }
+  toast("Bahan ditambahkan ke resep.", "ok");
+  stok();
+}
 function resetResep() {
   openDlg(`
     <h2 style="margin:0 0 6px">Reset Semua Resep?</h2>
@@ -2383,7 +2704,8 @@ function setting() {
 
           <div class="flex-row">
             ${sbConnected ? `<button class="btn pri" onclick="syncNow()">Sinkronkan Data Sekarang</button>` : ""}
-            <button class="btn" onclick="openMenuManager()">Kelola Daftar Menu</button>
+            <button class="btn" onclick="openMenuManager()">Kelola Menu</button>
+            <button class="btn" onclick="openIngredientManager()">Kelola Bahan Baku</button>
             ${authUser ? `<button class="btn danger" onclick="confirmLogout()">Keluar Akun</button>` : ""}
           </div>
         </section>
