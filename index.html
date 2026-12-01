@@ -928,19 +928,25 @@
     .ex-form { display: flex; gap: 8px; align-items: center; margin: 8px 0 12px; }
     .toolbar-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 10px; }
 
-    /* Samakan tinggi & hirarki visual semua kontrol toolbar (input date/month, select, button, chip) = 36px */
+    /* Samakan tinggi & hirarki visual semua kontrol toolbar (input date/month/text, select, button, chip) = 36px */
     .rekap-tools .btn.sm, .rekap-tools .chip.sm, .rekap-tools input[type="date"],
     .stok-tools .btn.sm, .stok-tools .chip.sm, .stok-tools input[type="month"],
-    .toolbar-row .btn.sm, .toolbar-row .chip.sm, .toolbar-row select {
+    .toolbar-row .btn.sm, .toolbar-row .chip.sm, .toolbar-row select, .toolbar-row input {
       height: 36px;
       padding: 0 12px;
       font-size: 13px;
       border-radius: 9px;
       line-height: 1;
     }
-    .rekap-tools input[type="date"], .stok-tools input[type="month"], .toolbar-row select {
+    .rekap-tools input[type="date"], .stok-tools input[type="month"], .toolbar-row select, .toolbar-row input {
       background: var(--sf);
       width: auto;
+    }
+    .toolbar-search { min-width: 210px; }
+    @media (max-width: 768px) {
+      .toolbar-row { gap: 8px; }
+      .toolbar-row .flex-row { width: 100%; }
+      .toolbar-search { flex: 1; min-width: 150px; }
     }
 
     /* ==================== RESPONSIVE BREAKPOINTS ==================== */
@@ -1243,6 +1249,8 @@ let day = dk(Date.now());
 let cartDrawerOpen = false;
 let onlyRestock = false;
 let onlyWhRestock = false;
+let stokQ = "";
+let whQ = "";
 let pickedToppings = new Set();
 
 const ROLE_TABS = {
@@ -2633,15 +2641,16 @@ function stok() {
   `;
 }
 
-function sRing(ym) {
-  const on = CFG.mode !== "manual";
+function stokRowsHtml(ym) {
   const isOwner = userRole === "owner";
   const cellVal = (i, k, v) => isOwner
     ? `<input type="number" step="any" min="0" class="num" value="${v}" onchange="setS(${i},'${k}',this.value)" style="width:72px;padding:5px 7px;font-size:13px">`
     : `<span class="num">${f2(v)}</span>`;
-  const rows = STOK.map((s, i) => {
+  const sq = stokQ.trim().toLowerCase();
+  const html = STOK.map((s, i) => {
     const c = calc(i, ym), [label, cls] = stt(i, c.s);
     if (onlyRestock && label === "AMAN") return "";
+    if (sq && !s[0].toLowerCase().includes(sq) && !s[1].toLowerCase().includes(sq)) return "";
     return `<tr>
       <td><b>${i + 1}. ${esc(s[0])}</b></td>
       <td class="mu">${esc(s[1])}</td>
@@ -2656,23 +2665,31 @@ function sRing(ym) {
       <td><span class="badge ${cls}">${label}</span></td>
     </tr>`;
   }).join("");
+  return html || `<tr><td colspan="11"><div class="empty"><b>Bahan tidak ditemukan</b><p>Coba kata kunci lain atau nonaktifkan filter restock.</p></div></td></tr>`;
+}
 
+function sRing(ym) {
+  const on = CFG.mode !== "manual";
+  const isOwner = userRole === "owner";
   const a = audit(ym), T1 = SM(a.map(r => r[1])), T2 = SM(a.map(r => r[2])), bd = a.filter(r => Math.abs(r[3]) > 0.01);
 
   return `
     <div class="toolbar-row">
       <div class="flex-row">
-        ${isOwner
-          ? `<select onchange="CFG.mode=this.value;sv('cfg',CFG);render()">
-               <option value="auto" ${on ? "selected" : ""}>Potong Otomatis (Resep) + Manual</option>
-               <option value="manual" ${on ? "" : "selected"}>Catat Manual Saja</option>
-             </select>`
-          : `<span class="badge mu">Mode: ${on ? "Potong Otomatis + Manual" : "Manual"}</span>`}
+        <input class="toolbar-search" placeholder="Cari bahan baku..." value="${esc(stokQ)}" oninput="stokQ=this.value;$('stok-tbody').innerHTML=stokRowsHtml('${ym}')">
         <button class="chip sm ${onlyRestock ? "on" : ""}" onclick="onlyRestock=!onlyRestock;render()">
-          ${onlyRestock ? "✓ Hanya Perlu Restock" : "Filter Perlu Restock"}
+          ${onlyRestock ? "✓ Perlu Restock" : "Filter Perlu Restock"}
         </button>
       </div>
-      ${isOwner ? `<button class="btn sm" onclick="csvStok()">Unduh CSV Stok</button>` : ""}
+      <div class="flex-row">
+        ${isOwner
+          ? `<select onchange="CFG.mode=this.value;sv('cfg',CFG);render()">
+               <option value="auto" ${on ? "selected" : ""}>Potong Otomatis + Manual</option>
+               <option value="manual" ${on ? "" : "selected"}>Catat Manual Saja</option>
+             </select>
+             <button class="btn sm" onclick="csvStok()">Unduh CSV Stok</button>`
+          : `<span class="mu" style="font-size:12.5px">Pemotongan otomatis sesuai resep aktif</span>`}
+      </div>
     </div>
 
     <div class="tbl-wrap">
@@ -2680,7 +2697,7 @@ function sRing(ym) {
         <thead>
           <tr><th>Bahan Baku</th><th>Satuan</th><th>Awal</th><th>Masuk</th><th>Belanja</th><th>Otomatis</th><th>Manual</th><th>Terpakai</th><th>Sisa</th><th>Batas Min</th><th>Status</th></tr>
         </thead>
-        <tbody>${rows || `<tr><td colspan="11"><div class="empty"><b>Semua stok aman!</b><p>Tidak ada bahan baku yang perlu restock saat ini.</p></div></td></tr>`}</tbody>
+        <tbody id="stok-tbody">${stokRowsHtml(ym)}</tbody>
       </table>
     </div>
 
@@ -3167,11 +3184,13 @@ function gudang() {
   `;
 }
 
-function wRing() {
-  const inp = (i, k, v) => `<input type="number" step="any" class="num" value="${v}" onchange="setWS(${i},'${k}',this.value)" style="width:76px;padding:5px 7px;font-size:13px">`;
-  const rows = STOK.map((s, i) => {
+function whRowsHtml() {
+  const inp = (i, k, v) => `<input type="number" step="any" min="0" class="num" value="${v}" onchange="setWS(${i},'${k}',this.value)" style="width:76px;padding:5px 7px;font-size:13px">`;
+  const wq = whQ.trim().toLowerCase();
+  const html = STOK.map((s, i) => {
     const c = calcWh(i), [label, cls] = wstt(i, c.sisa);
     if (onlyWhRestock && label === "AMAN") return "";
+    if (wq && !s[0].toLowerCase().includes(wq) && !s[1].toLowerCase().includes(wq)) return "";
     return `<tr>
       <td><b>${i + 1}. ${esc(s[0])}</b></td>
       <td class="mu">${esc(s[1])}</td>
@@ -3183,12 +3202,18 @@ function wRing() {
       <td><span class="badge ${cls}">${label}</span></td>
     </tr>`;
   }).join("");
+  return html || `<tr><td colspan="8"><div class="empty"><b>Bahan tidak ditemukan</b><p>Coba kata kunci lain atau nonaktifkan filter restock.</p></div></td></tr>`;
+}
 
+function wRing() {
   return `
     <div class="toolbar-row">
-      <button class="chip sm ${onlyWhRestock ? "on" : ""}" onclick="onlyWhRestock=!onlyWhRestock;gudang()">
-        ${onlyWhRestock ? "✓ Hanya Perlu Restock" : "Filter Perlu Restock"}
-      </button>
+      <div class="flex-row">
+        <input class="toolbar-search" placeholder="Cari bahan gudang..." value="${esc(whQ)}" oninput="whQ=this.value;$('wh-tbody').innerHTML=whRowsHtml()">
+        <button class="chip sm ${onlyWhRestock ? "on" : ""}" onclick="onlyWhRestock=!onlyWhRestock;gudang()">
+          ${onlyWhRestock ? "✓ Perlu Restock" : "Filter Perlu Restock"}
+        </button>
+      </div>
       <button class="btn sm" onclick="csvGudang()">Unduh CSV Gudang</button>
     </div>
 
@@ -3197,7 +3222,7 @@ function wRing() {
         <thead>
           <tr><th>Bahan Baku</th><th>Satuan</th><th>Awal Gudang</th><th>Belanja Masuk</th><th>Kirim ke Outlet</th><th>Sisa Gudang</th><th>Batas Min</th><th>Status</th></tr>
         </thead>
-        <tbody>${rows || `<tr><td colspan="8"><div class="empty"><b>Semua stok gudang aman!</b><p>Tidak ada bahan yang perlu restock saat ini.</p></div></td></tr>`}</tbody>
+        <tbody id="wh-tbody">${whRowsHtml()}</tbody>
       </table>
     </div>
   `;
