@@ -1002,6 +1002,7 @@
     /* ==================== RESPONSIVE BREAKPOINTS ==================== */
     @media (max-width: 960px) {
       main, main.two { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+      .cart-panel:not(.pos-drawer) { position: static; }
       .cart-panel.pos-drawer {
         position: fixed;
         left: 0;
@@ -1040,8 +1041,8 @@
       .brand-tx small { display: none; }
       .sync-pill { padding: 5px 9px; font-size: 11px; }
       .icon-btn { width: 34px; height: 34px; }
-      main { padding: 10px 10px calc(var(--nav-h) + 38px + env(safe-area-inset-bottom, 0px)); }
-      body.has-cart-bar main { padding-bottom: calc(var(--nav-h) + 88px + env(safe-area-inset-bottom, 0px)); }
+      main, main.two, main.full { padding: 10px 10px calc(var(--nav-h) + 38px + env(safe-area-inset-bottom, 0px)); }
+      body.has-cart-bar main, body.has-cart-bar main.two { padding-bottom: calc(var(--nav-h) + 92px + env(safe-area-inset-bottom, 0px)); }
       input, select, textarea { font-size: 16px; padding: 10px 11px; }
       .card { padding: 13px; border-radius: 14px; }
       .card-hd { margin-bottom: 10px; }
@@ -1258,7 +1259,7 @@
         <text x="60" y="94.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="#c2410c" font-family="system-ui,sans-serif">S</text>
       </svg>
     </div>
-    <div class="splash-title">Shi Kebab &amp; Shi Croffle</div>
+    <div class="splash-title">SHI KEBAB</div>
     <div class="splash-sub">Menyiapkan kasir &amp; menyinkronkan data...</div>
     <div class="splash-bar"></div>
   </div>
@@ -1299,7 +1300,7 @@
         <div class="brand">
           <div class="brand-logo" aria-hidden="true">S</div>
           <div class="brand-tx">
-            <b id="hdr-outlet">Shi Kebab &amp; Shi Croffle</b>
+            <b id="hdr-outlet">SHI KEBAB</b>
             <small id="hdr-sub">Siap melayani pesanan hari ini</small>
           </div>
         </div>
@@ -1478,8 +1479,19 @@ const parseCartKey = k => {
   return item ? { idx, free, name: item[1], price: free ? 0 : item[2] } : null;
 };
 
-// ==================== HELPERS ====================
+// ==================== HELPERS & ICONS ====================
 const $ = id => document.getElementById(id);
+const ICO = {
+  plus: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+  filter: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>`,
+  dl: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
+  print: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>`,
+  sync: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>`,
+  edit: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`,
+  trash: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
+  logout: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+  check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+};
 const rp = n => "Rp " + Math.round(Number(n) || 0).toLocaleString("id-ID");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 const f2 = n => (+Number(n || 0).toFixed(2)).toLocaleString("id-ID");
@@ -1588,7 +1600,7 @@ function renderNav() {
 }
 
 function updateHeader() {
-  $("hdr-outlet").textContent = CFG.outlet || "Shi Kebab & Shi Croffle";
+  $("hdr-outlet").textContent = "SHI KEBAB";
   const activePic = CFG.pic || (authUser ? authUser.email.split("@")[0] : "");
   $("hdr-sub").textContent = userRole === "owner"
     ? `Dashboard Owner${authUser ? " · " + authUser.email : ""}`
@@ -1952,7 +1964,7 @@ function kasir() {
           </div>
           <div class="flex-row">
             <span class="badge mu">${filtered.length} menu</span>
-            ${userRole === "owner" ? `<button class="btn sm" onclick="openMenuManager()">+ Tambah Menu</button>` : ""}
+            ${userRole === "owner" ? `<button class="btn sm" onclick="openMenuManager()">${ICO.plus} Tambah Menu</button>` : ""}
           </div>
         </div>
 
@@ -2012,7 +2024,7 @@ function kasir() {
           <div id="ch"></div>
         ` : `<div class="alert-banner info" style="margin:8px 0 10px">Pembayaran <b>${methodLabel(meth)}</b> otomatis tercatat lunas sesuai total tagihan.</div>`}
 
-        <button class="btn pri lg block" onclick="pay()" ${cnt ? "" : "disabled"}>Proses Bayar &amp; Cetak Struk</button>
+        <button class="btn pri lg block" onclick="pay()" ${cnt ? "" : "disabled"}>${ICO.print} Proses Bayar &amp; Cetak Struk</button>
       </aside>
     </main>
 
@@ -2497,7 +2509,7 @@ function showRc(x) {
     ${rcHtml(x)}
     <div class="flex-row" style="margin-top:12px">
       <button class="btn" style="flex:1" onclick="closeDlg()">Transaksi Baru</button>
-      <button class="btn pri" style="flex:1" onclick="prn()">Cetak Struk</button>
+      <button class="btn pri" style="flex:1" onclick="prn()">${ICO.print} Cetak Struk</button>
     </div>
     <p class="mu" style="font-size:11.5px;margin:8px 0 0;text-align:center">Pilih printer thermal 58mm / 80mm pada dialog cetak browser.</p>
   `);
@@ -2638,8 +2650,8 @@ function rekap() {
               <button class="btn sm" onclick="day=dk(Date.now());rekap()">Hari Ini</button>
             </div>
             <div class="csv-grp">
-              <button class="btn sm" onclick="csvDay()">CSV Harian</button>
-              <button class="btn sm" onclick="csvMonth()">Rekap Bulanan</button>
+              <button class="btn sm" onclick="csvDay()">${ICO.dl} CSV Harian</button>
+              <button class="btn sm" onclick="csvMonth()">${ICO.dl} Rekap Bulanan</button>
             </div>
           </div>
         </div>
@@ -3006,7 +3018,7 @@ function sRing(ym) {
       <div class="flex-row">
         <input class="toolbar-search" placeholder="Cari bahan baku..." value="${esc(stokQ)}" oninput="stokQ=this.value;$('stok-tbody').innerHTML=stokRowsHtml('${ym}')">
         <button class="chip sm ${onlyRestock ? "on" : ""}" onclick="onlyRestock=!onlyRestock;render()">
-          ${onlyRestock ? "✓ Perlu Restock" : "Filter Perlu Restock"}
+          ${onlyRestock ? `${ICO.check} Perlu Restock` : `${ICO.filter} Perlu Restock`}
         </button>
       </div>
       <div class="flex-row">
@@ -3015,7 +3027,7 @@ function sRing(ym) {
                <option value="auto" ${on ? "selected" : ""}>Potong Otomatis + Manual</option>
                <option value="manual" ${on ? "" : "selected"}>Catat Manual Saja</option>
              </select>
-             <button class="btn sm" onclick="csvStok()">Unduh CSV Stok</button>`
+             <button class="btn sm" onclick="csvStok()">${ICO.dl} Unduh CSV</button>`
           : `<span class="mu" style="font-size:12.5px">Pemotongan otomatis sesuai resep aktif</span>`}
       </div>
     </div>
@@ -3433,7 +3445,7 @@ function sRes() {
           <label for="rq">Takaran / Porsi</label>
           <input id="rq" class="num" type="number" step="any" min="0.0001" placeholder="0.05">
         </div>
-        <button class="btn pri sf-submit sf-span-2" onclick="addR()">+ Tambah Bahan</button>
+        <button class="btn pri sf-submit sf-span-2" onclick="addR()">${ICO.plus} Tambah Bahan</button>
       </div>
     </div>
     <button class="btn sm ghost" style="margin-top:4px" onclick="resetResep()">Kembalikan semua resep ke takaran bawaan</button>
@@ -3526,13 +3538,41 @@ function calcWh(i) {
   return { masuk, keluar, sisa: WA(i) + masuk - keluar };
 }
 
-async function setWS(i, k, v) {
+function setWS(i, k, v) {
+  const val = Math.max(0, +v || 0);
+  const oldVal = k === "a" ? WA(i) : WMn(i);
+  if (val === oldVal) return;
+  const label = k === "a" ? "Stok Awal Gudang" : "Batas Minimal Gudang";
+  const ingName = STOK[i] ? STOK[i][0] : "Bahan";
+  const unit = STOK[i] ? STOK[i][1] : "";
+  openDlg(`
+    <h2 style="margin:0 0 6px">Simpan Perubahan Stok Gudang?</h2>
+    <p class="mu" style="margin:0 0 12px;font-size:13px">Anda akan mengubah <b>${label}</b> untuk <b>${esc(ingName)}</b>:</p>
+    <div class="tot-box" style="margin:0 0 14px">
+      <div>
+        <small>Nilai Lama &rarr; Baru</small>
+        <b class="num" style="font-size:16px;color:var(--tx)">${f2(oldVal)} &rarr; <span style="color:var(--ac)">${f2(val)} ${esc(unit)}</span></b>
+      </div>
+    </div>
+    <div class="flex-row">
+      <button class="btn" style="flex:1" onclick="closeDlg();gudang()">Batal</button>
+      <button class="btn pri" style="flex:1" onclick="confirmSetWS(${i},'${k}',${val})">Ya, Simpan</button>
+    </div>
+  `);
+}
+
+async function confirmSetWS(i, k, val) {
+  closeDlg();
   WS[i] = WS[i] || {};
-  WS[i][k] = +v || 0;
+  WS[i][k] = val;
   sv("ws", WS);
   if (sb && sbConnected && STOK[i] && sbIngMap[STOK[i][0]]) {
     const col = k === "a" ? "warehouse_initial" : "warehouse_min";
-    await sb.from("ingredients").update({ [col]: +v || 0 }).eq("id", sbIngMap[STOK[i][0]]);
+    const { error } = await sb.from("ingredients").update({ [col]: val }).eq("id", sbIngMap[STOK[i][0]]);
+    if (error) toast("Tersimpan lokal (gagal sinkron cloud: " + error.message + ")", "bad");
+    else toast("Stok gudang berhasil disimpan ke cloud!", "ok");
+  } else {
+    toast("Stok gudang berhasil disimpan.", "ok");
   }
   gudang();
 }
@@ -3599,12 +3639,12 @@ function wRing() {
       <div class="flex-row">
         <input class="toolbar-search" placeholder="Cari bahan gudang..." value="${esc(whQ)}" oninput="whQ=this.value;$('wh-tbody').innerHTML=whRowsHtml()">
         <button class="chip sm ${onlyWhRestock ? "on" : ""}" onclick="onlyWhRestock=!onlyWhRestock;gudang()">
-          ${onlyWhRestock ? "✓ Perlu Restock" : "Filter Perlu Restock"}
+          ${onlyWhRestock ? `${ICO.check} Perlu Restock` : `${ICO.filter} Perlu Restock`}
         </button>
       </div>
       <div class="flex-row">
-        <button class="btn sm" onclick="openIngredientManager()">+ Bahan Baku</button>
-        <button class="btn sm" onclick="csvGudang()">Unduh CSV Gudang</button>
+        <button class="btn sm" onclick="openIngredientManager()">${ICO.plus} Bahan Baku</button>
+        <button class="btn sm" onclick="csvGudang()">${ICO.dl} Unduh CSV</button>
       </div>
     </div>
 
@@ -3755,8 +3795,8 @@ function setting() {
             : `<div class="alert-banner info">Anda sedang berada di mode lokal.</div>`}
 
           <div class="set-actions">
-            ${sbConnected ? `<button class="btn" onclick="syncNow()">Sinkronkan Data</button>` : ""}
-            ${authUser ? `<button class="btn danger" onclick="confirmLogout()">Keluar Akun</button>` : ""}
+            ${sbConnected ? `<button class="btn" onclick="syncNow()">${ICO.sync} Sinkronkan</button>` : ""}
+            ${authUser ? `<button class="btn danger" onclick="confirmLogout()">${ICO.logout} Keluar Akun</button>` : ""}
           </div>
         </section>
 
@@ -3823,8 +3863,8 @@ function setting() {
             </div>
           </div>
           <div class="set-actions">
-            <button class="btn" onclick="backupJson()">Unduh Backup</button>
-            <button class="btn danger" onclick="confirmResetAll()">Bersihkan Cache</button>
+            <button class="btn" onclick="backupJson()">${ICO.dl} Unduh Backup</button>
+            <button class="btn danger" onclick="confirmResetAll()">${ICO.trash} Bersihkan Cache</button>
           </div>
         </section>
       </div>
@@ -3835,7 +3875,7 @@ function setting() {
             <h2>Pratinjau Struk Thermal</h2>
             <p class="card-sub">Kertas thermal 58mm / 80mm.</p>
           </div>
-          <button class="btn sm" style="flex-shrink:0" onclick="testPrintReceipt()">Tes Cetak</button>
+          <button class="btn sm" style="flex-shrink:0" onclick="testPrintReceipt()">${ICO.print} Tes Cetak</button>
         </div>
         <div id="rc-preview">${rcHtml(sampleTx)}</div>
       </aside>
