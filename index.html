@@ -1234,11 +1234,11 @@
       <div id="auth-err" class="alert-banner bad" style="display:none"></div>
 
       <label class="fld" for="auth-email">Email Akun</label>
-      <input id="auth-email" type="email" required placeholder="kasir@shikebab.id" autocomplete="username">
+      <input id="auth-email" type="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="kasir@shikebab.id" autocomplete="username">
 
       <label class="fld" for="auth-pass">Kata Sandi</label>
       <div class="pw-wrap">
-        <input id="auth-pass" type="password" required placeholder="Masukkan kata sandi" autocomplete="current-password">
+        <input id="auth-pass" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="Masukkan kata sandi" autocomplete="current-password">
         <button type="button" class="pw-toggle" onclick="togglePw()" id="pw-btn">Lihat</button>
       </div>
 
@@ -1597,23 +1597,34 @@ async function doLogin(e) {
   btn.disabled = true;
   btn.textContent = "Memverifikasi akun...";
 
-  const { data, error } = await sb.auth.signInWithPassword({
-    email: $("auth-email").value.trim(),
-    password: $("auth-pass").value
-  });
+  try {
+    const emailVal = $("auth-email").value.trim().toLowerCase();
+    const passVal = $("auth-pass").value;
+    const { data, error } = await sb.auth.signInWithPassword({
+      email: emailVal,
+      password: passVal
+    });
 
-  btn.disabled = false;
-  btn.textContent = "Masuk & Mulai Shift";
+    if (error) {
+      const m = String(error.message || "");
+      if (m.toLowerCase().includes("invalid login")) {
+        return showAuthMsg("Email atau kata sandi salah. Cek huruf besar/kecil & pastikan tidak ada spasi tambahan.", "bad");
+      }
+      return showAuthMsg("Gagal masuk: " + m, "bad");
+    }
 
-  if (error) {
-    return showAuthMsg("Email atau kata sandi salah. Silakan cek kembali.", "bad");
+    authUser = data.user;
+    unlockApp(true);
+    await initSupabase(false);
+    render();
+    toast("Selamat bekerja! Akun berhasil masuk.", "ok");
+  } catch (err) {
+    console.error("Login error:", err);
+    showAuthMsg("Koneksi terputus / diblokir browser HP: " + (err.message || "Coba buka lewat Chrome/Safari langsung."), "bad");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Masuk & Mulai Shift";
   }
-
-  authUser = data.user;
-  unlockApp(true);
-  await initSupabase(false);
-  render();
-  toast("Selamat bekerja! Akun kasir berhasil masuk.", "ok");
 }
 
 function confirmLogout() {
