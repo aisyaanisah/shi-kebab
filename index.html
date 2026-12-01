@@ -2580,8 +2580,9 @@ function rekapKasir() {
           <div class="card-hd">
             <div>
               <h2>Catat Pengeluaran Shift</h2>
-              <p class="card-sub">Catat kas keluar hari ini (es batu, gas, kresek). Penghapusan/edit hanya oleh Owner.</p>
+              <p class="card-sub">Catat kas keluar hari ini (es batu, gas, kresek). Bisa diedit/hapus jika salah input.</p>
             </div>
+            <span class="badge mu">${E.length} item</span>
           </div>
 
           <div class="form-panel" style="margin-bottom:12px">
@@ -2603,39 +2604,55 @@ function rekapKasir() {
             </div>
           </div>
 
-          ${E.length
-            ? E.map(x => `
-                <div class="row">
-                  <span><b>${esc(x.note)}</b></span>
-                  <b class="bad num">${rp(x.amt)}</b>
-                </div>`).join("")
-            : `<div class="empty"><b>Belum ada pengeluaran hari ini</b><p>Kas keluar yang dicatat otomatis mengurangi hitungan setoran.</p></div>`}
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Keterangan</th><th>Nominal</th><th>Aksi</th></tr></thead>
+              <tbody>
+                ${E.length
+                  ? E.map(x => `
+                      <tr>
+                        <td><b>${esc(x.note)}</b></td>
+                        <td class="num bad"><b>${rp(x.amt)}</b></td>
+                        <td>
+                          <div class="flex-row" style="justify-content:flex-end">
+                            <button class="btn sm" onclick="editEx(${x.ts})">${ICO.edit} Edit</button>
+                            <button class="btn sm danger" onclick="confirmDelEx(${x.ts}, ${x.sbId || "null"})">${ICO.trash} Hapus</button>
+                          </div>
+                        </td>
+                      </tr>`).join("")
+                    + `<tr><td><b>Total Pengeluaran</b></td><td class="num bad"><b>${rp(ex)}</b></td><td></td></tr>`
+                  : `<tr><td colspan="3"><div class="empty"><b>Belum ada pengeluaran hari ini</b><p>Kas keluar yang dicatat otomatis mengurangi hitungan setoran.</p></div></td></tr>`}
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section class="card" style="margin-top:0">
           <div class="card-hd">
             <div>
-              <h2>Transaksi Hari Ini (${T.length})</h2>
+              <h2>Transaksi Hari Ini</h2>
               <p class="card-sub">Cetak ulang struk pelanggan bila diperlukan. Pembatalan (void) dilakukan oleh Owner.</p>
             </div>
+            <span class="badge mu">${T.length} struk</span>
           </div>
 
-          ${T.length
-            ? T.slice().reverse().map(x => `
-                <div class="row">
-                  <div style="min-width:0">
-                    <b class="num">${esc(x.id)}</b>
-                    <div class="mu" style="font-size:12px">
-                      ${new Date(x.ts).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" })}
-                      &middot; <span class="badge info">${esc(methodLabel(x.method))}</span>
-                    </div>
-                  </div>
-                  <div class="flex-row" style="flex-shrink:0">
-                    <b class="num">${rp(x.total)}</b>
-                    <button class="btn sm" onclick="rep('${esc(x.id)}')">Struk</button>
-                  </div>
-                </div>`).join("")
-            : `<div class="empty"><b>Belum ada transaksi hari ini</b><p>Transaksi dari tab Kasir akan langsung muncul di sini.</p></div>`}
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>No Struk</th><th>Waktu</th><th>Metode</th><th>Total</th><th>Aksi</th></tr></thead>
+              <tbody>
+                ${T.length
+                  ? T.slice().reverse().map(x => `
+                      <tr>
+                        <td><b class="num">${esc(x.id)}</b></td>
+                        <td class="mu num">${new Date(x.ts).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" })}</td>
+                        <td><span class="badge info">${esc(methodLabel(x.method))}</span></td>
+                        <td class="num"><b>${rp(x.total)}</b></td>
+                        <td><button class="btn sm" onclick="rep('${esc(x.id)}')">${ICO.print} Struk</button></td>
+                      </tr>`).join("")
+                  : `<tr><td colspan="5"><div class="empty"><b>Belum ada transaksi hari ini</b><p>Transaksi dari tab Kasir akan langsung muncul di sini.</p></div></td></tr>`}
+              </tbody>
+            </table>
+          </div>
         </section>
       </div>
     </main>
@@ -2738,44 +2755,60 @@ function rekap() {
             </div>
           </div>
 
-          ${E.length
-            ? E.map(x => `
-                <div class="row">
-                  <span><b>${esc(x.note)}</b></span>
-                  <span class="flex-row">
-                    <b class="bad num">${rp(x.amt)}</b>
-                    <button class="btn sm" onclick="editEx(${x.ts})">Edit</button>
-                    <button class="btn sm danger" onclick="delEx(${x.ts}, ${x.sbId || "null"})">Hapus</button>
-                  </span>
-                </div>`).join("")
-            : `<div class="empty"><b>Belum ada pengeluaran</b><p>Semua kas keluar yang dicatat otomatis mengurangi Setoran Bersih.</p></div>`}
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Keterangan</th><th>Nominal</th><th>Aksi</th></tr></thead>
+              <tbody>
+                ${E.length
+                  ? E.map(x => `
+                      <tr>
+                        <td><b>${esc(x.note)}</b></td>
+                        <td class="num bad"><b>${rp(x.amt)}</b></td>
+                        <td>
+                          <div class="flex-row" style="justify-content:flex-end">
+                            <button class="btn sm" onclick="editEx(${x.ts})">${ICO.edit} Edit</button>
+                            <button class="btn sm danger" onclick="confirmDelEx(${x.ts}, ${x.sbId || "null"})">${ICO.trash} Hapus</button>
+                          </div>
+                        </td>
+                      </tr>`).join("")
+                    + `<tr><td><b>Total Pengeluaran</b></td><td class="num bad"><b>${rp(ex)}</b></td><td></td></tr>`
+                  : `<tr><td colspan="3"><div class="empty"><b>Belum ada pengeluaran</b><p>Semua kas keluar yang dicatat otomatis mengurangi Setoran Bersih.</p></div></td></tr>`}
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section class="card" style="margin-top:0">
           <div class="card-hd">
             <div>
-              <h2>Riwayat Transaksi (${T.length})</h2>
+              <h2>Riwayat Transaksi</h2>
               <p class="card-sub">Cetak ulang struk pelanggan atau batalkan (void) jika ada salah input.</p>
             </div>
+            <span class="badge mu">${T.length} struk</span>
           </div>
 
-          ${T.length
-            ? T.slice().reverse().map(x => `
-                <div class="row">
-                  <div style="min-width:0">
-                    <b class="num">${esc(x.id)}</b>
-                    <div class="mu" style="font-size:12px">
-                      ${new Date(x.ts).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" })}
-                      &middot; <span class="badge info">${esc(methodLabel(x.method))}</span>
-                    </div>
-                  </div>
-                  <div class="flex-row" style="flex-shrink:0">
-                    <b class="num">${rp(x.total)}</b>
-                    <button class="btn sm" onclick="rep('${esc(x.id)}')">Struk</button>
-                    <button class="btn sm danger" onclick="confirmVoid('${esc(x.id)}')">Void</button>
-                  </div>
-                </div>`).join("")
-            : `<div class="empty"><b>Belum ada transaksi</b><p>Daftar struk transaksi harian akan muncul di sini.</p></div>`}
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>No Struk</th><th>Waktu</th><th>Metode</th><th>Total</th><th>Aksi</th></tr></thead>
+              <tbody>
+                ${T.length
+                  ? T.slice().reverse().map(x => `
+                      <tr>
+                        <td><b class="num">${esc(x.id)}</b></td>
+                        <td class="mu num">${new Date(x.ts).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" })}</td>
+                        <td><span class="badge info">${esc(methodLabel(x.method))}</span></td>
+                        <td class="num"><b>${rp(x.total)}</b></td>
+                        <td>
+                          <div class="flex-row" style="justify-content:flex-end">
+                            <button class="btn sm" onclick="rep('${esc(x.id)}')">${ICO.print} Struk</button>
+                            <button class="btn sm danger" onclick="confirmVoid('${esc(x.id)}')">Void</button>
+                          </div>
+                        </td>
+                      </tr>`).join("")
+                  : `<tr><td colspan="5"><div class="empty"><b>Belum ada transaksi</b><p>Daftar struk transaksi harian akan muncul di sini.</p></div></td></tr>`}
+              </tbody>
+            </table>
+          </div>
         </section>
       </div>
     </main>
@@ -2801,12 +2834,25 @@ async function addEx(targetDate = null) {
   render();
 }
 
+function confirmDelEx(t, sbId) {
+  const item = EX.find(x => x.ts === t);
+  if (!item) return;
+  openDlg(`
+    <h2 style="margin:0 0 6px">Hapus Catatan Pengeluaran?</h2>
+    <p class="mu" style="margin:0 0 14px;font-size:13px">Pengeluaran <b>${esc(item.note)} (${rp(item.amt)})</b> akan dihapus dari laporan kas.</p>
+    <div class="flex-row">
+      <button class="btn" style="flex:1" onclick="closeDlg()">Batal</button>
+      <button class="btn danger" style="flex:1" onclick="closeDlg();delEx(${t}, ${sbId || "null"})">Ya, Hapus</button>
+    </div>
+  `);
+}
+
 async function delEx(t, sbId) {
   if (sb && sbConnected && sbId) await sb.from("expenses").delete().eq("id", sbId);
   EX = EX.filter(x => x.ts !== t);
   sv("ex", EX);
   toast("Catatan pengeluaran dihapus.");
-  rekap();
+  render();
 }
 
 function editEx(ts) {
@@ -2844,7 +2890,7 @@ async function saveEditEx(e, ts) {
   }
   closeDlg();
   toast("Pengeluaran berhasil diperbarui.", "ok");
-  rekap();
+  render();
 }
 
 function rep(id) {
@@ -3126,42 +3172,40 @@ function sCat(ym) {
       </div>
     </div>
 
-    <div class="flex-row" style="justify-content:space-between;margin-bottom:6px">
+    <div class="flex-row" style="justify-content:space-between;margin-bottom:8px">
       <b style="font-size:14px">Riwayat Catatan Bulan Ini</b>
       <span class="badge mu">${L.length} catatan</span>
     </div>
-    ${L.length
-      ? `<div class="log-list">${L.map(l => {
-          const info = parseLogSender(l.note);
-          const canModify = isOwner || !info.fromOwner;
-          const tgl = new Date(l.ts).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
-          return `
-          <div class="log-card">
-            <div class="log-left">
-              <div class="log-top">
-                <span class="badge ${l.t === "m" ? (info.fromOwner ? "info" : "ok") : "warn"}">
-                  ${l.t === "m" ? (info.fromOwner ? "Kiriman Gudang" : "Stok Masuk") : "Pakai Manual"}
-                </span>
-                <b style="font-size:14px">${esc(STOK[l.i] ? STOK[l.i][0] : "-")}</b>
-              </div>
-              <div class="log-meta">
-                <span>${tgl}</span>
-                <span>&middot;</span>
-                <span>${esc(info.text)}</span>
-              </div>
-            </div>
-            <div class="log-right">
-              <span class="log-qty num ${l.t === "m" ? "in" : "out"}">${l.t === "m" ? "+" : "-"}${f2(l.q)} ${esc(STOK[l.i] ? STOK[l.i][1] : "")}</span>
-              ${canModify
-                ? `<div class="flex-row">
-                     <button class="btn sm" onclick="editL(${l.ts})">${ICO.edit} Edit</button>
-                     <button class="btn sm danger" onclick="delL(${l.ts}, ${l.sbId || "null"})">${ICO.trash} Hapus</button>
-                   </div>`
-                : `<span class="badge mu">Terkunci Owner</span>`}
-            </div>
-          </div>`;
-        }).join("")}</div>`
-      : `<div class="empty"><b>Belum ada catatan stok bulan ini</b><p>Isi form di atas saat menerima kiriman bahan atau mencatat pemakaian manual.</p></div>`}
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Bahan Baku</th><th>Tanggal</th><th>Jenis</th><th>Pengirim / Pencatat</th><th>Jumlah</th><th>Aksi</th></tr></thead>
+        <tbody>
+          ${L.length
+            ? L.map(l => {
+                const info = parseLogSender(l.note);
+                const canModify = isOwner || !info.fromOwner;
+                const tgl = new Date(l.ts).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+                return `
+                <tr>
+                  <td><b>${esc(STOK[l.i] ? STOK[l.i][0] : "-")}</b></td>
+                  <td class="mu num">${tgl}</td>
+                  <td><span class="badge ${l.t === "m" ? (info.fromOwner ? "info" : "ok") : "warn"}">${l.t === "m" ? (info.fromOwner ? "Kiriman Gudang" : "Stok Masuk") : "Pakai Manual"}</span></td>
+                  <td class="mu" style="text-align:left;white-space:normal;min-width:160px">${esc(info.text)}</td>
+                  <td class="num"><b class="${l.t === "m" ? "ok" : "bad"}">${l.t === "m" ? "+" : "-"}${f2(l.q)} ${esc(STOK[l.i] ? STOK[l.i][1] : "")}</b></td>
+                  <td>
+                    ${canModify
+                      ? `<div class="flex-row" style="justify-content:flex-end">
+                           <button class="btn sm" onclick="editL(${l.ts})">${ICO.edit} Edit</button>
+                           <button class="btn sm danger" onclick="delL(${l.ts}, ${l.sbId || "null"})">${ICO.trash} Hapus</button>
+                         </div>`
+                      : `<span class="badge mu">Terkunci Owner</span>`}
+                  </td>
+                </tr>`;
+              }).join("")
+            : `<tr><td colspan="6"><div class="empty"><b>Belum ada catatan stok bulan ini</b><p>Isi form di atas saat menerima kiriman bahan atau mencatat pemakaian manual.</p></div></td></tr>`}
+        </tbody>
+      </table>
+    </div>
   `;
 }
 
@@ -3474,21 +3518,24 @@ function sRes() {
     <label class="fld">Pilih Menu</label>
     <select onchange="rm=this.value;render()">${MENU.map(m => `<option ${m[1] === rm ? "selected" : ""}>${esc(m[1])}</option>`).join("")}</select>
 
-    <div style="margin:12px 0">
-      ${R.length
-        ? R.map((r, k) => {
-            if (!STOK[r[0]]) return "";
-            return `
-            <div class="row">
-              <b>${esc(STOK[r[0]][0])}</b>
-              <div class="flex-row">
-                <input type="number" step="any" min="0" class="num" value="${r[1]}" style="width:88px" onchange="setR(${k},this.value)">
-                <span class="mu" style="min-width:50px">${esc(STOK[r[0]][1])}</span>
-                <button class="btn sm danger" onclick="delR(${k})">Hapus</button>
-              </div>
-            </div>`;
-          }).join("")
-        : `<div class="empty"><b>Belum ada resep untuk menu ini</b><p>Tambahkan komposisi bahan baku di bawah.</p></div>`}
+    <div class="tbl-wrap" style="margin:12px 0">
+      <table>
+        <thead><tr><th>Bahan Baku</th><th>Takaran / Porsi</th><th>Satuan</th><th>Aksi</th></tr></thead>
+        <tbody>
+          ${R.length
+            ? R.map((r, k) => {
+                if (!STOK[r[0]]) return "";
+                return `
+                <tr>
+                  <td><b>${esc(STOK[r[0]][0])}</b></td>
+                  <td><input type="number" step="any" min="0" class="num" value="${r[1]}" style="width:92px;padding:5px 7px;font-size:13px" onchange="setR(${k},this.value)"></td>
+                  <td class="mu">${esc(STOK[r[0]][1])}</td>
+                  <td><button class="btn sm danger" onclick="delR(${k})">${ICO.trash} Hapus</button></td>
+                </tr>`;
+              }).join("")
+            : `<tr><td colspan="4"><div class="empty"><b>Belum ada resep untuk menu ini</b><p>Tambahkan komposisi bahan baku di bawah.</p></div></td></tr>`}
+        </tbody>
+      </table>
     </div>
 
     <div class="form-panel" style="margin-top:14px;margin-bottom:10px">
@@ -3751,33 +3798,31 @@ function wCat(ym) {
       </div>
     </div>
 
-    <div class="flex-row" style="justify-content:space-between;margin-bottom:6px">
+    <div class="flex-row" style="justify-content:space-between;margin-bottom:8px">
       <b style="font-size:14px">Riwayat Mutasi Gudang Bulan Ini</b>
       <span class="badge mu">${L.length} mutasi</span>
     </div>
-    ${L.length
-      ? `<div class="log-list">${L.map(w => {
-          const tgl = new Date(w.ts).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
-          return `
-          <div class="log-card">
-            <div class="log-left">
-              <div class="log-top">
-                <span class="badge ${w.t === "purchase" ? "ok" : "info"}">${w.t === "purchase" ? "Belanja Gudang" : "Kirim ke Outlet"}</span>
-                <b style="font-size:14px">${esc(STOK[w.i] ? STOK[w.i][0] : "-")}</b>
-              </div>
-              <div class="log-meta">
-                <span>${tgl}</span>
-                <span>&middot;</span>
-                <span>${esc(w.note || "Dicatat oleh Owner")}</span>
-              </div>
-            </div>
-            <div class="log-right">
-              <span class="log-qty num ${w.t === "purchase" ? "in" : "out"}">${w.t === "purchase" ? "+" : "-"}${f2(w.q)} ${esc(STOK[w.i] ? STOK[w.i][1] : "")}</span>
-              <button class="btn sm danger" onclick="delWh(${w.ts}, ${w.sbId || "null"})">${ICO.trash} Hapus</button>
-            </div>
-          </div>`;
-        }).join("")}</div>`
-      : `<div class="empty"><b>Belum ada mutasi gudang bulan ini</b><p>Catat belanja supplier atau pengiriman stok ke outlet di form atas.</p></div>`}
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Bahan Baku</th><th>Tanggal</th><th>Jenis</th><th>Pengirim / Catatan</th><th>Jumlah</th><th>Aksi</th></tr></thead>
+        <tbody>
+          ${L.length
+            ? L.map(w => {
+                const tgl = new Date(w.ts).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+                return `
+                <tr>
+                  <td><b>${esc(STOK[w.i] ? STOK[w.i][0] : "-")}</b></td>
+                  <td class="mu num">${tgl}</td>
+                  <td><span class="badge ${w.t === "purchase" ? "ok" : "info"}">${w.t === "purchase" ? "Belanja Gudang" : "Kirim ke Outlet"}</span></td>
+                  <td class="mu" style="text-align:left;white-space:normal;min-width:160px">${esc(w.note || "Dicatat oleh Owner")}</td>
+                  <td class="num"><b class="${w.t === "purchase" ? "ok" : "bad"}">${w.t === "purchase" ? "+" : "-"}${f2(w.q)} ${esc(STOK[w.i] ? STOK[w.i][1] : "")}</b></td>
+                  <td><button class="btn sm danger" onclick="delWh(${w.ts}, ${w.sbId || "null"})">${ICO.trash} Hapus</button></td>
+                </tr>`;
+              }).join("")
+            : `<tr><td colspan="6"><div class="empty"><b>Belum ada mutasi gudang bulan ini</b><p>Catat belanja supplier atau pengiriman stok ke outlet di form atas.</p></div></td></tr>`}
+        </tbody>
+      </table>
+    </div>
   `;
 }
 
