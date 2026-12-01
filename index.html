@@ -1160,12 +1160,20 @@ let onlyRestock = false;
 let pickedToppings = new Set();
 
 const getCats = () => ["Semua", ...new Set(MENU.map(m => m[0]))];
+const isBoxMenu = m => Boolean(m && (m[0] === "Croffle Set" || /\bbox\b/i.test(m[1])));
 const menuHasTopping = m => {
   if (m[1] in TOP_FLAGS) return Boolean(TOP_FLAGS[m[1]]);
   if (m[3] != null) return Boolean(m[3]);
   return m[0] === "Croffle" || m[0] === "Croffle Set";
 };
 const getToppings = () => MENU.map((m, i) => ({ m, i })).filter(({ m }) => m[0] === "Topping");
+const parseCartKey = k => {
+  const s = String(k);
+  const free = s.endsWith(":free");
+  const idx = parseInt(s, 10);
+  const item = MENU[idx];
+  return item ? { idx, free, name: item[1], price: free ? 0 : item[2] } : null;
+};
 
 // ==================== HELPERS ====================
 const $ = id => document.getElementById(id);
@@ -1176,7 +1184,10 @@ const dm = ym => new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate();
 const SM = a => a.reduce((x, y) => x + y, 0);
 const methodLabel = code => (METHODS.find(m => m.code === code || m.label === code) || { label: code }).label;
 const isCashMethod = m => m === "cash" || m === "Tunai";
-const total = () => Object.entries(cart).reduce((s, [i, q]) => s + (MENU[i] ? MENU[i][2] * q : 0), 0);
+const total = () => Object.entries(cart).reduce((s, [k, q]) => {
+  const info = parseCartKey(k);
+  return s + (info ? info.price * q : 0);
+}, 0);
 const cartCount = () => Object.values(cart).reduce((s, q) => s + q, 0);
 const gv = (i, k, d) => (SS[i] && SS[i][k] != null ? SS[i][k] : d);
 const A = i => gv(i, "a", STOK[i][2]);
@@ -1646,7 +1657,7 @@ function menuGridHtml(list) {
       </div>
       <div class="item-foot">
         <span class="item-price num">${rp(m[2])}</span>
-        ${menuHasTopping(m) ? `<span class="tag-top">+ Topping</span>` : ""}
+        ${menuHasTopping(m) ? `<span class="tag-top">${isBoxMenu(m) ? "Gratis Topping" : "+ Topping"}</span>` : ""}
       </div>
     </button>
   `).join("");
@@ -1666,18 +1677,22 @@ function renderGrid() {
 function cl() {
   const e = Object.entries(cart);
   $("cl").innerHTML = e.length
-    ? e.map(([i, q]) => `
+    ? e.map(([k, q]) => {
+        const info = parseCartKey(k);
+        if (!info) return "";
+        return `
         <div class="row">
           <div style="min-width:0">
-            <div style="font-weight:700;font-size:13.5px">${esc(MENU[i][1])}</div>
-            <small class="mu num">${rp(MENU[i][2])} &times; ${q} = <b>${rp(MENU[i][2] * q)}</b></small>
+            <div style="font-weight:700;font-size:13.5px">${esc(info.name)} ${info.free ? `<span class="badge ok" style="font-size:10px;padding:1px 6px">Gratis Box</span>` : ""}</div>
+            <small class="mu num">${rp(info.price)} &times; ${q} = <b>${rp(info.price * q)}</b></small>
           </div>
           <div class="qty-box">
-            <button onclick="add(${i},-1)" aria-label="Kurangi">&minus;</button>
+            <button onclick="add('${k}',-1)" aria-label="Kurangi">&minus;</button>
             <span class="num">${q}</span>
-            <button onclick="add(${i},1)" aria-label="Tambah">+</button>
+            <button onclick="add('${k}',1)" aria-label="Tambah">+</button>
           </div>
-        </div>`).join("")
+        </div>`;
+      }).join("")
     : `<div class="empty"><b>Pesanan masih kosong</b><p>Ketuk menu di samping untuk mulai mencatat pesanan pelanggan.</p></div>`;
   $("tt").textContent = rp(total());
 }
@@ -1696,18 +1711,21 @@ function pickMenu(i) {
 function openToppingModal(baseIdx) {
   const base = MENU[baseIdx];
   const tops = getToppings();
-  const extraPrice = [...pickedToppings].reduce((s, ti) => s + (MENU[ti] ? MENU[ti][2] : 0), 0);
+  const freeTop = isBoxMenu(base);
+  const extraPrice = freeTop ? 0 : [...pickedToppings].reduce((s, ti) => s + (MENU[ti] ? MENU[ti][2] : 0), 0);
   const totalWithTop = base[2] + extraPrice;
 
   openDlg(`
     <div class="card-hd" style="margin-bottom:6px">
       <div>
-        <h2>Mau Tambah Topping?</h2>
+        <h2>${freeTop ? "Pilih Topping Gratis Box" : "Mau Tambah Topping?"}</h2>
         <p class="card-sub"><b>${esc(base[1])}</b> &middot; <span class="num">${rp(base[2])}</span></p>
       </div>
       <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup">&times;</button>
     </div>
-    <p class="mu" style="font-size:12.5px;margin:0 0 8px">Pilih satu atau beberapa topping favorit pelanggan, atau lanjut tanpa topping.</p>
+    ${freeTop
+      ? `<div class="alert-banner ok" style="margin:6px 0 10px">Paket Box sudah termasuk <b>Add-on Topping Rp 0 (Gratis)</b>. Pilih varian topping yang diminta pelanggan!</div>`
+      : `<p class="mu" style="font-size:12.5px;margin:0 0 8px">Pilih satu atau beberapa topping favorit pelanggan, atau lanjut tanpa topping.</p>`}
 
     <div class="top-grid">
       ${tops.map(({ m, i }) => {
@@ -1715,7 +1733,7 @@ function openToppingModal(baseIdx) {
         const shortName = m[1].replace(/^Topping\s+/i, "");
         return `<button type="button" class="top-opt ${on ? "on" : ""}" onclick="toggleTopping(${i}, ${baseIdx})">
           <b>${on ? "✓ " : ""}${esc(shortName)}</b>
-          <small class="num">+ ${rp(m[2])}</small>
+          <small class="num" style="${freeTop ? "color:var(--ok)" : ""}">${freeTop ? "Rp 0 (Gratis)" : "+ " + rp(m[2])}</small>
         </button>`;
       }).join("")}
     </div>
@@ -1723,7 +1741,7 @@ function openToppingModal(baseIdx) {
     <div class="tot-box" style="margin:10px 0">
       <div>
         <small>Subtotal Item Ini</small>
-        <span class="mu" style="font-size:12px">${pickedToppings.size ? `${pickedToppings.size} topping dipilih` : "Tanpa tambahan topping"}</span>
+        <span class="mu" style="font-size:12px">${pickedToppings.size ? `${pickedToppings.size} topping ${freeTop ? "gratis " : ""}dipilih` : "Tanpa tambahan topping"}</span>
       </div>
       <b class="num" style="font-size:18px">${rp(totalWithTop)}</b>
     </div>
@@ -1744,16 +1762,20 @@ function toggleTopping(topIdx, baseIdx) {
 }
 
 function confirmTopping(baseIdx, withToppings) {
+  const freeTop = isBoxMenu(MENU[baseIdx]);
   cart[baseIdx] = (cart[baseIdx] || 0) + 1;
   if (withToppings && pickedToppings.size) {
-    pickedToppings.forEach(ti => { cart[ti] = (cart[ti] || 0) + 1; });
+    pickedToppings.forEach(ti => {
+      const key = freeTop ? `${ti}:free` : String(ti);
+      cart[key] = (cart[key] || 0) + 1;
+    });
   }
   const addedTops = withToppings ? pickedToppings.size : 0;
   pickedToppings = new Set();
   closeDlg();
   document.body.classList.toggle("has-cart-bar", tab === "k" && cartCount() > 0);
   kasir();
-  toast(addedTops ? `${MENU[baseIdx][1]} + ${addedTops} topping masuk keranjang.` : `${MENU[baseIdx][1]} masuk keranjang.`, "ok");
+  toast(addedTops ? `${MENU[baseIdx][1]} + ${addedTops} topping${freeTop ? " (Rp 0)" : ""} masuk keranjang.` : `${MENU[baseIdx][1]} masuk keranjang.`, "ok");
 }
 
 // ==================== KELOLA MENU (CRUD LENGKAP + UI/UX PREMIUM) ====================
@@ -2002,7 +2024,10 @@ async function pay() {
   const todayKey = dk(Date.now());
   const seq = TX.filter(x => dk(x.ts) === todayKey).length + 1;
   const orderNo = todayKey.replace(/-/g, "") + "-" + String(seq).padStart(3, "0");
-  const items = Object.entries(cart).map(([i, q]) => ({ n: MENU[i][1], q, p: MENU[i][2] }));
+  const items = Object.entries(cart).map(([k, q]) => {
+    const info = parseCartKey(k);
+    return info ? { n: info.name, q, p: info.price } : null;
+  }).filter(Boolean);
   const activePic = CFG.pic || (authUser ? authUser.email.split("@")[0] : "");
 
   const txObj = {
