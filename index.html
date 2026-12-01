@@ -1463,9 +1463,10 @@ let SB_CFG = HAS_ENV_SB
 let sb = null;
 let sbConnected = false;
 let authUser = null;
-let userRole = "cashier"; // 'cashier' (Kasir + Stok Outlet) | 'owner' (Rekap + Stok Gudang + Setelan)
+let userRole = "cashier"; // 'cashier' (Kasir + Rekap Shift + Stok Outlet) | 'owner' (Rekap + Stok Gudang + Setelan)
 let sbIngMap = {};
 let sbMenuMap = {};
+let isBusy = false;
 
 let cart = {}, cat = "Semua", searchQ = "", meth = "cash", paid = "";
 let tab = "k", sub = "r", wsub = "r", rm = (MENU[0] && MENU[0][1]) || "Kebab Sapi Kentang";
@@ -2441,11 +2442,14 @@ function chg() {
 }
 
 async function pay() {
+  if (isBusy) return;
   const t = total();
   if (!t) return toast("Pilih minimal 1 menu sebelum memproses pembayaran.", "bad");
   const isCash = meth === "cash";
   const p = isCash ? (+paid || 0) : t;
   if (p < t) return toast("Uang yang diterima masih kurang dari total tagihan.", "bad");
+  isBusy = true;
+  try {
 
   const todayKey = dk(Date.now());
   const todayPrefix = todayKey.replace(/-/g, "") + "-";
@@ -2505,6 +2509,9 @@ async function pay() {
   document.body.classList.remove("has-cart-bar");
   kasir();
   showRc(txObj);
+  } finally {
+    isBusy = false;
+  }
 }
 
 // ==================== STRUK THERMAL ====================
@@ -2821,22 +2828,27 @@ function rekap() {
 }
 
 async function addEx(targetDate = null) {
+  if (isBusy) return;
   const dt = targetDate || day;
   const amt = +$("ea").value;
   const note = ($("en").value || "").trim() || "Pengeluaran Operasional";
   if (!amt || amt <= 0) return toast("Masukkan nominal pengeluaran terlebih dahulu.", "bad");
-
-  const obj = { ts: new Date(dt + "T12:00:00").getTime() + EX.length, note, amt };
-  if (sb && sbConnected) {
-    const { data, error } = await sb.from("expenses").insert({
-      outlet_id: SB_CFG.outletId || 1, business_date: dt, description: note, amount: amt
-    }).select("id").single();
-    if (!error && data) obj.sbId = data.id;
+  isBusy = true;
+  try {
+    const obj = { ts: new Date(dt + "T12:00:00").getTime() + EX.length, note, amt };
+    if (sb && sbConnected) {
+      const { data, error } = await sb.from("expenses").insert({
+        outlet_id: SB_CFG.outletId || 1, business_date: dt, description: note, amount: amt
+      }).select("id").single();
+      if (!error && data) obj.sbId = data.id;
+    }
+    EX.push(obj);
+    sv("ex", EX);
+    toast("Pengeluaran berhasil dicatat.", "ok");
+    render();
+  } finally {
+    isBusy = false;
   }
-  EX.push(obj);
-  sv("ex", EX);
-  toast("Pengeluaran berhasil dicatat.", "ok");
-  render();
 }
 
 function confirmDelEx(t, sbId) {
@@ -3201,7 +3213,7 @@ function sCat(ym) {
                     ${canModify
                       ? `<div class="flex-row" style="justify-content:flex-end">
                            <button class="btn sm" onclick="editL(${l.ts})">${ICO.edit} Edit</button>
-                           <button class="btn sm danger" onclick="delL(${l.ts}, ${l.sbId || "null"})">${ICO.trash} Hapus</button>
+                           <button class="btn sm danger" onclick="confirmDelL(${l.ts}, ${l.sbId || "null"})">${ICO.trash} Hapus</button>
                          </div>`
                       : `<span class="badge mu">Terkunci Owner</span>`}
                   </td>
@@ -3215,27 +3227,47 @@ function sCat(ym) {
 }
 
 async function addL() {
+  if (isBusy) return;
   const q = +$("lq").value;
   if (!q || q <= 0) return toast("Masukkan jumlah bahan yang valid.", "bad");
-  const idx = +$("lb").value, tVal = $("lj").value, dt = $("lt").value;
-  const noteText = (tVal === "m" ? "Dicatat masuk oleh " : "Dicatat pakai oleh ") + actorLabel();
-  const obj = { ts: new Date(dt + "T12:00:00").getTime() + SL.length, i: idx, q, t: tVal, note: noteText };
+  isBusy = true;
+  try {
+    const idx = +$("lb").value, tVal = $("lj").value, dt = $("lt").value;
+    const noteText = (tVal === "m" ? "Dicatat masuk oleh " : "Dicatat pakai oleh ") + actorLabel();
+    const obj = { ts: new Date(dt + "T12:00:00").getTime() + SL.length, i: idx, q, t: tVal, note: noteText };
 
-  if (sb && sbConnected && STOK[idx] && sbIngMap[STOK[idx][0]]) {
-    const { data, error } = await sb.from("stock_movements").insert({
-      outlet_id: SB_CFG.outletId || 1,
-      ingredient_id: sbIngMap[STOK[idx][0]],
-      business_date: dt,
-      type: tVal === "m" ? "purchase" : "usage_manual",
-      qty: tVal === "m" ? q : -q,
-      note: noteText
-    }).select("id").single();
-    if (!error && data) obj.sbId = data.id;
+    if (sb && sbConnected && STOK[idx] && sbIngMap[STOK[idx][0]]) {
+      const { data, error } = await sb.from("stock_movements").insert({
+        outlet_id: SB_CFG.outletId || 1,
+        ingredient_id: sbIngMap[STOK[idx][0]],
+        business_date: dt,
+        type: tVal === "m" ? "purchase" : "usage_manual",
+        qty: tVal === "m" ? q : -q,
+        note: noteText
+      }).select("id").single();
+      if (!error && data) obj.sbId = data.id;
+    }
+    SL.push(obj);
+    sv("sl", SL);
+    toast("Pergerakan stok berhasil disimpan.", "ok");
+    render();
+  } finally {
+    isBusy = false;
   }
-  SL.push(obj);
-  sv("sl", SL);
-  toast("Pergerakan stok berhasil disimpan.", "ok");
-  render();
+}
+
+function confirmDelL(t, sbId) {
+  const item = SL.find(l => l.ts === t);
+  if (!item) return;
+  const nm = STOK[item.i] ? STOK[item.i][0] : "Bahan";
+  openDlg(`
+    <h2 style="margin:0 0 6px">Hapus Catatan Stok?</h2>
+    <p class="mu" style="margin:0 0 14px;font-size:13px">Catatan <b>${esc(nm)} (${f2(item.q)})</b> akan dihapus permanen dari riwayat stok outlet.</p>
+    <div class="flex-row">
+      <button class="btn" style="flex:1" onclick="closeDlg()">Batal</button>
+      <button class="btn danger" style="flex:1" onclick="closeDlg();delL(${t}, ${sbId || "null"})">Ya, Hapus</button>
+    </div>
+  `);
 }
 
 async function delL(t, sbId) {
@@ -3243,7 +3275,7 @@ async function delL(t, sbId) {
   SL = SL.filter(l => l.ts !== t);
   sv("sl", SL);
   toast("Catatan stok dihapus.");
-  stok();
+  render();
 }
 
 function editL(ts) {
@@ -3769,12 +3801,43 @@ function wRing() {
   `;
 }
 
+function quickFillWh(idx, type) {
+  const b = $("wb"), j = $("wj"), q = $("wq");
+  if (b) b.value = String(idx);
+  if (j) j.value = type;
+  if (q) { q.focus(); q.select(); }
+  toast(type === "purchase" ? `Siap catat belanja ${STOK[idx][0]} ke Gudang.` : `Siap kirim ${STOK[idx][0]} ke Outlet.`, "ok");
+}
+
 function wCat(ym) {
   const L = WH.filter(w => dk(w.ts).startsWith(ym)).sort((a, b) => b.ts - a.ts);
+  const needWh = STOK.map((s, i) => ({ i, name: s[0], unit: s[1], c: calcWh(i), st: wstt(i, calcWh(i).sisa) }))
+    .filter(x => x.st[0] !== "AMAN");
+  const needOut = STOK.map((s, i) => ({ i, name: s[0], unit: s[1], c: calc(i, ym), st: stt(i, calc(i, ym).s) }))
+    .filter(x => x.st[0] !== "AMAN");
+
+  const restockBox = (needWh.length || needOut.length) ? `
+    <div class="form-panel" style="background:var(--warn-soft);border-color:transparent">
+      <div class="form-panel-title" style="color:var(--warn)">Saran Restock Otomatis (Klik untuk langsung isi form)</div>
+      <div class="flex-row" style="gap:6px">
+        ${needWh.map(x => `
+          <button type="button" class="chip sm" style="background:var(--sf)" onclick="quickFillWh(${x.i},'purchase')">
+            <span class="badge ${x.st[1]}" style="font-size:10px;padding:1px 6px">${x.st[0]}</span>
+            <b>${esc(x.name)}</b> <span class="mu">(Gudang: ${f2(x.c.sisa)})</span> &rarr; Belanja +
+          </button>`).join("")}
+        ${needOut.map(x => `
+          <button type="button" class="chip sm" style="background:var(--sf)" onclick="quickFillWh(${x.i},'transfer_to_outlet')">
+            <span class="badge ${x.st[1]}" style="font-size:10px;padding:1px 6px">${x.st[0]}</span>
+            <b>${esc(x.name)}</b> <span class="mu">(Outlet: ${f2(x.c.s)})</span> &rarr; Kirim
+          </button>`).join("")}
+      </div>
+    </div>` : "";
+
   return `
+    ${restockBox}
     <div class="form-panel">
       <div class="form-panel-title">Catat Mutasi Gudang Pusat</div>
-      <div class="form-panel-sub">Pilih <b>Kirim ke Outlet (-)</b> untuk distribusi bahan (otomatis menambah Stok Outlet) atau <b>Belanja Masuk Gudang (+)</b>.</div>
+      <div class="form-panel-sub">Pilih <b>Kirim ke Outlet (-)</b> untuk distribusi bahan (otomatis menambah Stok Outlet) atau <b>Belanja Gudang (+)</b> untuk stok masuk dari supplier.</div>
       <div class="sf-grid wh">
         <div class="sf-field">
           <label for="wt">Tanggal</label>
@@ -3787,8 +3850,8 @@ function wCat(ym) {
         <div class="sf-field sf-mob-full">
           <label for="wj">Jenis Mutasi</label>
           <select id="wj">
-            <option value="transfer_to_outlet">Kirim ke Outlet (- Gudang, + Outlet)</option>
-            <option value="purchase">Belanja Masuk Gudang (+)</option>
+            <option value="transfer_to_outlet">Kirim ke Outlet (-)</option>
+            <option value="purchase">Belanja Gudang (+)</option>
           </select>
         </div>
         <div class="sf-field">
@@ -3821,7 +3884,7 @@ function wCat(ym) {
                   <td><span class="badge ${w.t === "purchase" ? "ok" : "info"}">${w.t === "purchase" ? "Belanja Gudang" : "Kirim ke Outlet"}</span></td>
                   <td class="mu" style="text-align:left;white-space:normal;min-width:160px">${esc(w.note || "Dicatat oleh Owner")}</td>
                   <td class="num"><b class="${w.t === "purchase" ? "ok" : "bad"}">${w.t === "purchase" ? "+" : "-"}${f2(w.q)} ${esc(STOK[w.i] ? STOK[w.i][1] : "")}</b></td>
-                  <td><button class="btn sm danger" onclick="delWh(${w.ts}, ${w.sbId || "null"})">${ICO.trash} Hapus</button></td>
+                  <td><button class="btn sm danger" onclick="confirmDelWh(${w.ts}, ${w.sbId || "null"})">${ICO.trash} Hapus</button></td>
                 </tr>`;
               }).join("")
             : `<tr><td colspan="6"><div class="empty"><b>Belum ada mutasi gudang bulan ini</b><p>Catat belanja supplier atau pengiriman stok ke outlet di form atas.</p></div></td></tr>`}
@@ -3832,39 +3895,65 @@ function wCat(ym) {
 }
 
 async function addWh() {
+  if (isBusy) return;
   const q = +$("wq").value;
   if (!q || q <= 0) return toast("Masukkan jumlah stok yang valid.", "bad");
   const idx = +$("wb").value, tVal = $("wj").value, dt = $("wt").value;
-  const rawNote = ($("wn").value || "").trim();
-  const sender = actorLabel();
-  const note = tVal === "purchase"
-    ? `Belanja masuk oleh ${sender}${rawNote ? " · " + rawNote : ""}`
-    : `Dikirim ke Outlet oleh ${sender}${rawNote ? " · " + rawNote : ""}`;
-  const obj = { ts: new Date(dt + "T12:00:00").getTime() + WH.length, i: idx, q, t: tVal, note };
-
-  if (sb && sbConnected && STOK[idx] && sbIngMap[STOK[idx][0]]) {
-    const { data, error } = await sb.from("warehouse_movements").insert({
-      ingredient_id: sbIngMap[STOK[idx][0]],
-      outlet_id: SB_CFG.outletId || 1,
-      business_date: dt,
-      type: tVal,
-      qty: tVal === "purchase" ? q : -q,
-      note
-    }).select("id").single();
-    if (error) return toast("Gagal simpan ke Supabase: " + error.message, "bad");
-    if (data) obj.sbId = data.id;
-  }
-
-  WH.push(obj);
-  sv("wh", WH);
   if (tVal === "transfer_to_outlet") {
-    SL.push({ ts: obj.ts + 1, i: idx, q, t: "m", note });
-    sv("sl", SL);
-    toast(`Berhasil kirim ${f2(q)} ${STOK[idx][1]} ${STOK[idx][0]} ke Outlet!`, "ok");
-  } else {
-    toast("Belanja masuk gudang tersimpan.", "ok");
+    const sisaWh = calcWh(idx).sisa;
+    if (q > sisaWh) {
+      return toast(`Stok gudang ${STOK[idx][0]} tidak cukup (sisa: ${f2(sisaWh)} ${STOK[idx][1]}).`, "bad");
+    }
   }
-  gudang();
+  isBusy = true;
+  try {
+    const rawNote = ($("wn").value || "").trim();
+    const sender = actorLabel();
+    const note = tVal === "purchase"
+      ? `Belanja masuk oleh ${sender}${rawNote ? " · " + rawNote : ""}`
+      : `Dikirim ke Outlet oleh ${sender}${rawNote ? " · " + rawNote : ""}`;
+    const obj = { ts: new Date(dt + "T12:00:00").getTime() + WH.length, i: idx, q, t: tVal, note };
+
+    if (sb && sbConnected && STOK[idx] && sbIngMap[STOK[idx][0]]) {
+      const { data, error } = await sb.from("warehouse_movements").insert({
+        ingredient_id: sbIngMap[STOK[idx][0]],
+        outlet_id: SB_CFG.outletId || 1,
+        business_date: dt,
+        type: tVal,
+        qty: tVal === "purchase" ? q : -q,
+        note
+      }).select("id").single();
+      if (error) return toast("Gagal simpan ke Supabase: " + error.message, "bad");
+      if (data) obj.sbId = data.id;
+    }
+
+    WH.push(obj);
+    sv("wh", WH);
+    if (tVal === "transfer_to_outlet") {
+      SL.push({ ts: obj.ts + 1, i: idx, q, t: "m", note });
+      sv("sl", SL);
+      toast(`Berhasil kirim ${f2(q)} ${STOK[idx][1]} ${STOK[idx][0]} ke Outlet!`, "ok");
+    } else {
+      toast("Belanja masuk gudang tersimpan.", "ok");
+    }
+    gudang();
+  } finally {
+    isBusy = false;
+  }
+}
+
+function confirmDelWh(ts, sbId) {
+  const item = WH.find(w => w.ts === ts);
+  if (!item) return;
+  const nm = STOK[item.i] ? STOK[item.i][0] : "Bahan";
+  openDlg(`
+    <h2 style="margin:0 0 6px">Hapus Catatan Mutasi Gudang?</h2>
+    <p class="mu" style="margin:0 0 14px;font-size:13px">Mutasi <b>${esc(nm)} (${f2(item.q)})</b> akan dihapus dari riwayat gudang.</p>
+    <div class="flex-row">
+      <button class="btn" style="flex:1" onclick="closeDlg()">Batal</button>
+      <button class="btn danger" style="flex:1" onclick="closeDlg();delWh(${ts}, ${sbId || "null"})">Ya, Hapus</button>
+    </div>
+  `);
 }
 
 async function delWh(ts, sbId) {
