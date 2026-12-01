@@ -926,6 +926,22 @@
     .stok-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .stok-subtabs { display: flex; gap: 6px; align-items: center; }
     .ex-form { display: flex; gap: 8px; align-items: center; margin: 8px 0 12px; }
+    .toolbar-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 10px; }
+
+    /* Samakan tinggi & hirarki visual semua kontrol toolbar (input date/month, select, button, chip) = 36px */
+    .rekap-tools .btn.sm, .rekap-tools .chip.sm, .rekap-tools input[type="date"],
+    .stok-tools .btn.sm, .stok-tools .chip.sm, .stok-tools input[type="month"],
+    .toolbar-row .btn.sm, .toolbar-row .chip.sm, .toolbar-row select {
+      height: 36px;
+      padding: 0 12px;
+      font-size: 13px;
+      border-radius: 9px;
+      line-height: 1;
+    }
+    .rekap-tools input[type="date"], .stok-tools input[type="month"], .toolbar-row select {
+      background: var(--sf);
+      width: auto;
+    }
 
     /* ==================== RESPONSIVE BREAKPOINTS ==================== */
     @media (max-width: 960px) {
@@ -2555,7 +2571,8 @@ function calc(i, ym) {
 }
 
 function audit(ym) {
-  const c = calc(0, ym), k = Array(dm(ym)).fill(0);
+  const tortIdx = STOK.findIndex(s => /tortilla/i.test(s[0]));
+  const c = calc(tortIdx >= 0 ? tortIdx : 0, ym), k = Array(dm(ym)).fill(0);
   TX.forEach(x => {
     const q = dk(x.ts);
     if (q.startsWith(ym)) x.items.forEach(t => { if (t.n.startsWith("Kebab ")) k[+q.slice(8) - 1] += t.q; });
@@ -2564,14 +2581,15 @@ function audit(ym) {
 }
 
 async function setS(i, k, v) {
+  const val = Math.max(0, +v || 0);
   SS[i] = SS[i] || {};
-  SS[i][k] = +v || 0;
+  SS[i][k] = val;
   sv("sk", SS);
-  if (sb && sbConnected && sbIngMap[STOK[i][0]]) {
+  if (sb && sbConnected && STOK[i] && sbIngMap[STOK[i][0]]) {
     const col = k === "a" ? "initial_stock" : k === "m" ? "default_in" : "min_stock";
-    await sb.from("ingredients").update({ [col]: +v || 0 }).eq("id", sbIngMap[STOK[i][0]]);
+    await sb.from("ingredients").update({ [col]: val }).eq("id", sbIngMap[STOK[i][0]]);
   }
-  stok();
+  render();
 }
 
 function stok() {
@@ -2638,13 +2656,13 @@ function sRing(ym) {
   const a = audit(ym), T1 = SM(a.map(r => r[1])), T2 = SM(a.map(r => r[2])), bd = a.filter(r => Math.abs(r[3]) > 0.01);
 
   return `
-    <div class="flex-row" style="justify-content:space-between;margin-bottom:10px">
+    <div class="toolbar-row">
       <div class="flex-row">
-        <select style="width:auto" onchange="CFG.mode=this.value;sv('cfg',CFG);stok()">
+        <select onchange="CFG.mode=this.value;sv('cfg',CFG);render()">
           <option value="auto" ${on ? "selected" : ""}>Potong Otomatis (Resep) + Manual</option>
           <option value="manual" ${on ? "" : "selected"}>Catat Manual Saja</option>
         </select>
-        <button class="chip sm ${onlyRestock ? "on" : ""}" onclick="onlyRestock=!onlyRestock;stok()">
+        <button class="chip sm ${onlyRestock ? "on" : ""}" onclick="onlyRestock=!onlyRestock;render()">
           ${onlyRestock ? "✓ Hanya Perlu Restock" : "Filter Perlu Restock"}
         </button>
       </div>
@@ -2695,7 +2713,7 @@ function sCat(ym) {
           <div class="row">
             <div>
               <span class="badge ${l.t === "m" ? "ok" : "warn"}">${l.t === "m" ? "Belanja Masuk" : "Pakai Manual"}</span>
-              <b style="margin-left:6px">${esc(STOK[l.i][0])}</b>
+              <b style="margin-left:6px">${esc(STOK[l.i] ? STOK[l.i][0] : "-")}</b>
               <div class="mu" style="font-size:12px">${dk(l.ts)}</div>
             </div>
             <div class="flex-row">
@@ -3161,7 +3179,7 @@ function wRing() {
   }).join("");
 
   return `
-    <div class="flex-row" style="justify-content:space-between;margin-bottom:10px">
+    <div class="toolbar-row">
       <button class="chip sm ${onlyWhRestock ? "on" : ""}" onclick="onlyWhRestock=!onlyWhRestock;gudang()">
         ${onlyWhRestock ? "✓ Hanya Perlu Restock" : "Filter Perlu Restock"}
       </button>
