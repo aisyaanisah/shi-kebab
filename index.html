@@ -2581,6 +2581,7 @@ function audit(ym) {
 }
 
 async function setS(i, k, v) {
+  if (userRole !== "owner") return;
   const val = Math.max(0, +v || 0);
   SS[i] = SS[i] || {};
   SS[i][k] = val;
@@ -2634,21 +2635,24 @@ function stok() {
 
 function sRing(ym) {
   const on = CFG.mode !== "manual";
-  const inp = (i, k, v) => `<input type="number" step="any" class="num" value="${v}" onchange="setS(${i},'${k}',this.value)" style="width:72px;padding:5px 7px;font-size:13px">`;
+  const isOwner = userRole === "owner";
+  const cellVal = (i, k, v) => isOwner
+    ? `<input type="number" step="any" min="0" class="num" value="${v}" onchange="setS(${i},'${k}',this.value)" style="width:72px;padding:5px 7px;font-size:13px">`
+    : `<span class="num">${f2(v)}</span>`;
   const rows = STOK.map((s, i) => {
     const c = calc(i, ym), [label, cls] = stt(i, c.s);
     if (onlyRestock && label === "AMAN") return "";
     return `<tr>
       <td><b>${i + 1}. ${esc(s[0])}</b></td>
       <td class="mu">${esc(s[1])}</td>
-      <td>${inp(i, "a", A(i))}</td>
-      <td>${inp(i, "m", Mx(i))}</td>
+      <td>${cellVal(i, "a", A(i))}</td>
+      <td>${cellVal(i, "m", Mx(i))}</td>
       <td class="num">${f2(c.b)}</td>
       <td class="num">${f2(c.sa)}</td>
       <td class="num">${f2(c.sp)}</td>
       <td class="num"><b>${f2(c.t)}</b></td>
       <td class="num"><b>${f2(c.s)}</b></td>
-      <td>${inp(i, "n", Mn(i))}</td>
+      <td>${cellVal(i, "n", Mn(i))}</td>
       <td><span class="badge ${cls}">${label}</span></td>
     </tr>`;
   }).join("");
@@ -2658,15 +2662,17 @@ function sRing(ym) {
   return `
     <div class="toolbar-row">
       <div class="flex-row">
-        <select onchange="CFG.mode=this.value;sv('cfg',CFG);render()">
-          <option value="auto" ${on ? "selected" : ""}>Potong Otomatis (Resep) + Manual</option>
-          <option value="manual" ${on ? "" : "selected"}>Catat Manual Saja</option>
-        </select>
+        ${isOwner
+          ? `<select onchange="CFG.mode=this.value;sv('cfg',CFG);render()">
+               <option value="auto" ${on ? "selected" : ""}>Potong Otomatis (Resep) + Manual</option>
+               <option value="manual" ${on ? "" : "selected"}>Catat Manual Saja</option>
+             </select>`
+          : `<span class="badge mu">Mode: ${on ? "Potong Otomatis + Manual" : "Manual"}</span>`}
         <button class="chip sm ${onlyRestock ? "on" : ""}" onclick="onlyRestock=!onlyRestock;render()">
           ${onlyRestock ? "✓ Hanya Perlu Restock" : "Filter Perlu Restock"}
         </button>
       </div>
-      <button class="btn sm" onclick="csvStok()">Unduh CSV Stok</button>
+      ${isOwner ? `<button class="btn sm" onclick="csvStok()">Unduh CSV Stok</button>` : ""}
     </div>
 
     <div class="tbl-wrap">
