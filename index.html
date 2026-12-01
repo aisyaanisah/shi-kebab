@@ -5,6 +5,7 @@
   <title>POS Shi Kebab &amp; Shi Croffle — Kasir &amp; Stok Pintar</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#c2410c">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="manifest" href="./manifest.json">
@@ -37,12 +38,11 @@
       --info: #1d4ed8;
       --info-soft: #dbeafe;
       --shadow: 0 2px 10px rgba(31, 27, 22, 0.05);
-      --shadow-lg: 0 12px 32px rgba(31, 27, 22, 0.14);
+      --shadow-lg: 0 14px 36px rgba(31, 27, 22, 0.18);
       --r: 14px;
       --r-sm: 10px;
+      --nav-h: 64px;
       box-sizing: border-box;
-      padding-top: env(safe-area-inset-top, 0px);
-      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
@@ -65,8 +65,8 @@
         --bad-soft: rgba(248, 113, 113, 0.15);
         --info: #60a5fa;
         --info-soft: rgba(96, 165, 250, 0.15);
-        --shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
-        --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.45);
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+        --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.5);
       }
     }
     :root[data-theme="dark"] {
@@ -89,38 +89,41 @@
       --bad-soft: rgba(248, 113, 113, 0.15);
       --info: #60a5fa;
       --info-soft: rgba(96, 165, 250, 0.15);
-      --shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
-      --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.45);
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+      --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.5);
     }
 
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { overflow-x: hidden; }
     body {
       margin: 0;
       background: var(--bg);
       color: var(--tx);
       font: 14px/1.5 "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
       -webkit-font-smoothing: antialiased;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
     button, input, select, textarea { font: inherit; color: inherit; }
+    button { touch-action: manipulation; }
     .num { font-variant-numeric: tabular-nums; }
 
     /* Top Header */
     header {
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
       background: var(--sf);
       border-bottom: 1px solid var(--bd);
       box-shadow: var(--shadow);
     }
     .hdr-in {
-      max-width: 1280px;
+      max-width: 1320px;
       margin: auto;
       padding: 10px 16px;
       display: flex;
       align-items: center;
       gap: 12px;
-      flex-wrap: wrap;
     }
     .brand {
       display: flex;
@@ -156,17 +159,18 @@
       display: block;
       font-size: 11.5px;
       color: var(--mu);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .nav {
       display: flex;
       gap: 6px;
-      overflow-x: auto;
-      padding: 2px 0;
     }
     .nav .tab {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       padding: 8px 14px;
       border-radius: 10px;
       font-weight: 600;
@@ -182,31 +186,34 @@
     .nav .tab.on {
       background: var(--ac);
       color: var(--ac2);
-      box-shadow: 0 3px 10px rgba(194, 65, 12, 0.25);
+      box-shadow: 0 3px 10px rgba(194, 65, 12, 0.24);
     }
     .hdr-right {
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-shrink: 0;
     }
     .sync-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       font-size: 12px;
-      font-weight: 600;
-      padding: 5px 10px;
+      font-weight: 700;
+      padding: 6px 11px;
       border-radius: 999px;
       border: 1px solid var(--bd);
       background: var(--bg);
       cursor: pointer;
       white-space: nowrap;
+      transition: all .15s;
     }
     .sync-dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
       background: var(--mu);
+      flex-shrink: 0;
     }
     .sync-pill.online { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
     .sync-pill.online .sync-dot { background: var(--ok); }
@@ -222,36 +229,72 @@
       place-items: center;
       cursor: pointer;
       transition: background .15s;
+      flex-shrink: 0;
     }
     .icon-btn:hover { background: var(--bg); }
 
+    /* Mobile Bottom Navigation */
+    .mob-nav {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 35;
+      background: var(--sf);
+      border-top: 1px solid var(--bd);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+    }
+    .mob-nav button {
+      border: 0;
+      background: transparent;
+      color: var(--mu);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 4px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .mob-nav button.on {
+      color: var(--ac);
+      background: var(--ac-soft);
+    }
+
     /* Layout & Cards */
     main {
-      max-width: 1280px;
+      max-width: 1320px;
       margin: 0 auto;
       padding: 16px;
       display: grid;
-      grid-template-columns: 1fr 370px;
+      grid-template-columns: minmax(0, 1fr) 380px;
       gap: 16px;
       align-items: start;
     }
-    main.full { grid-template-columns: 1fr; }
-    main.two { grid-template-columns: 1.25fr 0.75fr; }
-    @media (max-width: 900px) {
-      main, main.two { grid-template-columns: 1fr; }
-    }
+    main.full { grid-template-columns: minmax(0, 1fr); }
+    main.two { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); }
+
     .card {
       background: var(--sf);
       border: 1px solid var(--bd);
       border-radius: var(--r);
       padding: 16px;
       box-shadow: var(--shadow);
+      min-width: 0;
     }
     .card + .card { margin-top: 14px; }
     .card-hd {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       gap: 10px;
       flex-wrap: wrap;
       margin-bottom: 12px;
@@ -282,23 +325,23 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: all .15s ease;
+      transition: all .14s ease;
     }
     .btn:hover, .chip:hover { background: var(--bg); }
-    .btn:active, .chip:active { transform: scale(0.98); }
+    .btn:active, .chip:active { transform: scale(0.97); }
     .btn.pri {
       background: var(--ac);
       color: var(--ac2);
       border-color: var(--ac);
-      box-shadow: 0 3px 10px rgba(194, 65, 12, 0.22);
+      box-shadow: 0 3px 10px rgba(194, 65, 12, 0.24);
     }
     .btn.pri:hover { background: var(--ac-hover); border-color: var(--ac-hover); }
     .btn.danger { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
     .btn.danger:hover { filter: brightness(0.95); }
     .btn.ghost { background: transparent; border-color: transparent; color: var(--mu); }
     .btn.ghost:hover { background: var(--bg); color: var(--tx); }
-    .btn.sm, .chip.sm { padding: 5px 10px; font-size: 12.5px; border-radius: 8px; }
-    .btn.lg { padding: 13px 18px; font-size: 15px; border-radius: 12px; }
+    .btn.sm, .chip.sm { padding: 6px 11px; font-size: 12.5px; border-radius: 9px; }
+    .btn.lg { padding: 13px 18px; font-size: 15px; border-radius: 12px; font-weight: 700; }
     .btn.block { width: 100%; }
 
     .chip.on {
@@ -312,15 +355,15 @@
       border-radius: 999px;
       background: rgba(0, 0, 0, 0.08);
     }
-    .chip.on .cnt { background: rgba(255, 255, 255, 0.22); }
+    .chip.on .cnt { background: rgba(255, 255, 255, 0.24); }
 
     input, select, textarea {
       width: 100%;
-      padding: 9px 12px;
+      padding: 10px 12px;
       border: 1px solid var(--bd);
       border-radius: var(--r-sm);
       background: var(--bg);
-      transition: border-color .15s, box-shadow .15s;
+      transition: border-color .15s, box-shadow .15s, background .15s;
     }
     input:focus, select:focus, textarea:focus {
       outline: none;
@@ -335,14 +378,14 @@
       color: var(--tx);
       margin: 10px 0 4px;
     }
-    .fld-hint { font-size: 11.5px; color: var(--mu); margin-top: 3px; }
+    .fld-hint { font-size: 11.5px; color: var(--mu); margin-top: 4px; }
 
     /* Search & Categories */
     .search-wrap {
       position: relative;
       margin-bottom: 12px;
     }
-    .search-wrap svg {
+    .search-wrap .srch-ico {
       position: absolute;
       left: 12px;
       top: 50%;
@@ -350,15 +393,33 @@
       color: var(--mu);
       pointer-events: none;
     }
-    .search-wrap input { padding-left: 36px; }
+    .search-wrap input { padding-left: 38px; padding-right: 36px; }
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--bg2);
+      color: var(--mu);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+    }
     .cats {
       display: flex;
       gap: 6px;
       overflow-x: auto;
-      padding-bottom: 4px;
+      padding-bottom: 6px;
       margin-bottom: 12px;
+      scrollbar-width: none;
     }
-    .cats .chip { white-space: nowrap; }
+    .cats::-webkit-scrollbar { display: none; }
+    .cats .chip { white-space: nowrap; flex-shrink: 0; }
 
     /* Menu Grid */
     .grid {
@@ -377,15 +438,15 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      min-height: 98px;
-      transition: all .15s ease;
+      min-height: 104px;
+      transition: border-color .15s, background .15s, transform .12s, box-shadow .15s;
     }
     .item-card:hover {
       border-color: var(--ac);
       background: var(--sf-hover);
-      transform: translateY(-1px);
       box-shadow: var(--shadow);
     }
+    .item-card:active { transform: scale(0.98); }
     .item-card.in-cart {
       border-color: var(--ac);
       background: var(--ac-soft);
@@ -397,12 +458,19 @@
       letter-spacing: 0.04em;
       color: var(--mu);
       margin-bottom: 4px;
+      padding-right: 26px;
     }
     .item-name {
       font-weight: 700;
       font-size: 13.5px;
-      line-height: 1.3;
-      margin-bottom: 8px;
+      line-height: 1.32;
+      margin-bottom: 10px;
+    }
+    .item-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
     }
     .item-price {
       font-weight: 800;
@@ -423,17 +491,27 @@
       font-weight: 800;
       display: grid;
       place-items: center;
+      box-shadow: 0 2px 6px rgba(194, 65, 12, 0.3);
     }
 
-    /* Cart Panel */
+    /* Cart Panel (Desktop Sticky, Mobile Slide-Up Sheet) */
     .cart-panel {
       position: sticky;
       top: 74px;
     }
+    .cart-close-mob { display: none; }
+    .cart-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 44;
+      background: rgba(15, 12, 9, 0.55);
+      backdrop-filter: blur(2px);
+    }
     .cart-list {
-      max-height: 300px;
+      max-height: 290px;
       overflow-y: auto;
-      margin: 8px 0;
+      margin: 6px 0;
     }
     .row {
       display: flex;
@@ -450,16 +528,18 @@
       gap: 4px;
       background: var(--bg);
       padding: 3px;
-      border-radius: 9px;
+      border-radius: 10px;
       border: 1px solid var(--bd);
+      flex-shrink: 0;
     }
     .qty-box button {
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
       border-radius: 7px;
       border: 0;
       background: var(--sf);
       font-weight: 800;
+      font-size: 15px;
       cursor: pointer;
     }
     .qty-box button:hover { background: var(--ac); color: var(--ac2); }
@@ -474,7 +554,7 @@
       justify-content: space-between;
       align-items: center;
     }
-    .tot-box small { display: block; color: var(--mu); font-size: 12px; }
+    .tot-box small { display: block; color: var(--mu); font-size: 12px; font-weight: 600; }
     .tot-box b { font-size: 22px; font-weight: 800; color: var(--ac); }
 
     .pay-methods {
@@ -483,7 +563,7 @@
       gap: 6px;
       margin: 8px 0 10px;
     }
-    .pay-methods .chip { padding: 7px 6px; font-size: 12px; }
+    .pay-methods .chip { padding: 8px 6px; font-size: 12px; }
     .quick-cash {
       display: flex;
       gap: 6px;
@@ -491,19 +571,41 @@
       margin: 8px 0;
     }
     .change-box {
-      padding: 8px 12px;
+      padding: 9px 12px;
       border-radius: 10px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       margin-bottom: 10px;
     }
     .change-box.ok { background: var(--ok-soft); color: var(--ok); }
     .change-box.bad { background: var(--bad-soft); color: var(--bad); }
 
+    /* Mobile Floating Cart Bar */
+    .mob-cart-bar {
+      display: none;
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(var(--nav-h) + 10px + env(safe-area-inset-bottom, 0px));
+      z-index: 34;
+      background: var(--ac);
+      color: var(--ac2);
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 16px;
+      box-shadow: 0 10px 26px rgba(194, 65, 12, 0.36);
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .mob-cart-bar b { font-size: 15px; display: block; }
+    .mob-cart-bar small { opacity: .9; font-size: 12px; }
+
     /* KPI & Badges */
     .stats {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
       gap: 10px;
       margin: 12px 0;
     }
@@ -514,7 +616,7 @@
       padding: 12px 14px;
     }
     .stat small { display: block; color: var(--mu); font-size: 12px; font-weight: 600; }
-    .stat b { display: block; font-size: 19px; font-weight: 800; margin-top: 3px; }
+    .stat b { display: block; font-size: 18px; font-weight: 800; margin-top: 3px; }
     .stat.ok { background: var(--ok-soft); border-color: transparent; }
     .stat.ok b { color: var(--ok); }
     .stat.bad { background: var(--bad-soft); border-color: transparent; }
@@ -527,6 +629,7 @@
       border-radius: 999px;
       font-size: 11.5px;
       font-weight: 700;
+      white-space: nowrap;
     }
     .badge.ok { background: var(--ok-soft); color: var(--ok); }
     .badge.warn { background: var(--warn-soft); color: var(--warn); }
@@ -550,19 +653,29 @@
     .alert-banner.info { background: var(--info-soft); color: var(--info); }
 
     /* Tables */
-    .tbl-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-    th, td { padding: 9px 8px; border-bottom: 1px solid var(--bd); text-align: right; }
+    .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; border: 1px solid var(--bd); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--bd); text-align: right; white-space: nowrap; }
     th {
-      font-size: 11.5px;
+      font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--mu);
       font-weight: 700;
       background: var(--bg);
     }
-    th:first-child, td:first-child { text-align: left; }
-    tbody tr:hover { background: var(--sf-hover); }
+    th:first-child, td:first-child {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      background: var(--sf);
+      z-index: 1;
+      white-space: normal;
+      min-width: 150px;
+    }
+    th:first-child { background: var(--bg); z-index: 2; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover td { background: var(--sf-hover); }
 
     .bar-bg { height: 6px; background: var(--bg2); border-radius: 999px; overflow: hidden; margin-top: 4px; }
     .bar-fill { height: 100%; background: var(--ac); border-radius: 999px; }
@@ -570,7 +683,7 @@
     /* Empty State */
     .empty {
       text-align: center;
-      padding: 26px 14px;
+      padding: 24px 14px;
       color: var(--mu);
     }
     .empty b { display: block; color: var(--tx); font-size: 14.5px; margin-bottom: 4px; }
@@ -585,7 +698,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      z-index: 50;
+      z-index: 60;
       padding: 16px;
     }
     #dlg > div {
@@ -593,21 +706,22 @@
       border: 1px solid var(--bd);
       border-radius: 16px;
       padding: 18px;
-      max-height: 92vh;
+      max-height: 90vh;
       overflow-y: auto;
       width: 100%;
-      max-width: 390px;
+      max-width: 400px;
       box-shadow: var(--shadow-lg);
     }
     #toast {
       position: fixed;
-      bottom: 20px;
-      right: 20px;
-      z-index: 60;
+      top: 72px;
+      right: 16px;
+      z-index: 90;
       display: flex;
       flex-direction: column;
       gap: 8px;
       pointer-events: none;
+      max-width: calc(100vw - 32px);
     }
     .toast-item {
       background: var(--tx);
@@ -617,12 +731,12 @@
       font-size: 13px;
       font-weight: 600;
       box-shadow: var(--shadow-lg);
-      animation: fadeUp .2s ease;
+      animation: fadeDown .2s ease;
     }
     .toast-item.ok { background: var(--ok); color: #fff; }
     .toast-item.bad { background: var(--bad); color: #fff; }
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(8px); }
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-8px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
@@ -645,14 +759,6 @@
       #rc .rcp { border: 0; width: 72mm; padding: 0; }
       @page { margin: 2mm; }
     }
-
-    .mu { color: var(--mu); }
-    .ok { color: var(--ok); }
-    .bad { color: var(--bad); }
-    .flex-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .steps-list { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--mu); }
-    .steps-list li { margin-bottom: 6px; }
-    .steps-list b { color: var(--tx); }
 
     /* Auth Gate */
     #auth-gate {
@@ -678,6 +784,58 @@
     .auth-head .brand-logo { width: 48px; height: 48px; font-size: 20px; margin: 0 auto 10px; }
     .auth-head h1 { margin: 0; font-size: 19px; font-weight: 800; }
     .auth-head p { margin: 4px 0 0; font-size: 13px; color: var(--mu); }
+
+    .mu { color: var(--mu); }
+    .ok { color: var(--ok); }
+    .bad { color: var(--bad); }
+    .flex-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .two-col-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .steps-list { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--mu); }
+    .steps-list li { margin-bottom: 6px; }
+    .steps-list b { color: var(--tx); }
+
+    /* ==================== RESPONSIVE BREAKPOINTS ==================== */
+    @media (max-width: 960px) {
+      main { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+      main.two { grid-template-columns: minmax(0, 1fr); }
+      .cart-panel.pos-drawer {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        top: auto;
+        z-index: 45;
+        border-radius: 20px 20px 0 0;
+        max-height: 86vh;
+        overflow-y: auto;
+        padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+        transform: translateY(105%);
+        transition: transform .24s cubic-bezier(0.22, 1, 0.36, 1);
+        box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.25);
+      }
+      .cart-panel.pos-drawer.open { transform: translateY(0); }
+      .cart-backdrop.open { display: block; }
+      .cart-close-mob { display: inline-flex; }
+      .mob-cart-bar.show { display: flex; }
+      body.has-cart-bar main { padding-bottom: 145px; }
+    }
+
+    @media (max-width: 768px) {
+      .nav { display: none; }
+      .mob-nav { display: grid; }
+      .hdr-in { padding: 10px 12px; gap: 8px; }
+      .brand-tx small { display: none; }
+      .sync-pill { padding: 5px 9px; font-size: 11.5px; }
+      main { padding: 12px 12px calc(var(--nav-h) + 22px + env(safe-area-inset-bottom, 0px)); }
+      body.has-cart-bar main { padding-bottom: calc(var(--nav-h) + 86px + env(safe-area-inset-bottom, 0px)); }
+      input, select, textarea { font-size: 16px; } /* cegah auto-zoom iOS */
+      .card { padding: 14px; }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .item-card { min-height: 96px; padding: 10px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .stat b { font-size: 16px; }
+      .two-col-cards { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -738,10 +896,31 @@
       <label class="fld">Kata Sandi</label>
       <input id="auth-pass" type="password" required placeholder="••••••••" autocomplete="current-password">
       <button id="auth-submit" class="btn pri lg block" style="margin-top:16px" type="submit">Masuk ke Kasir</button>
+      <button id="auth-cancel" class="btn ghost block" style="margin-top:8px;display:none" type="button" onclick="setAuthGate(false)">Kembali ke Pengaturan</button>
     </form>
   </div>
 
   <div id="v"></div>
+
+  <nav class="mob-nav" aria-label="Navigasi bawah">
+    <button class="on" data-t="k" onclick="goTab('k')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 10h20"/></svg>
+      <span>Kasir</span>
+    </button>
+    <button data-t="r" onclick="goTab('r')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+      <span>Rekap</span>
+    </button>
+    <button data-t="t" onclick="goTab('t')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+      <span>Stok</span>
+    </button>
+    <button data-t="s" onclick="goTab('s')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      <span>Setelan</span>
+    </button>
+  </nav>
+
   <div id="dlg" onclick="if(event.target===this)closeDlg()"><div id="dc"></div></div>
   <div id="rc"></div>
   <div id="toast" aria-live="polite"></div>
@@ -826,7 +1005,6 @@ const sv = (k, v) => { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(
 const ENV = window.__ENV__ || {};
 const HAS_ENV_SB = Boolean(ENV.SUPABASE_URL && ENV.SUPABASE_ANON_KEY);
 const REQUIRE_AUTH = Boolean(ENV.REQUIRE_AUTH);
-let authUser = null;
 
 let TX = ld("tx", []);
 let EX = ld("ex", []);
@@ -847,11 +1025,13 @@ let SB_CFG = HAS_ENV_SB
 
 let sb = null;
 let sbConnected = false;
-let sbIngMap = {}; // name -> id
+let authUser = null;
+let sbIngMap = {};
 
 let cart = {}, cat = "Semua", searchQ = "", meth = "cash", paid = "";
 let tab = "k", sub = "r", rm = MENU[0][1];
 let day = dk(Date.now());
+let cartDrawerOpen = false;
 
 // ==================== HELPERS ====================
 const $ = id => document.getElementById(id);
@@ -873,6 +1053,15 @@ const stt = (i, s) => s <= 0 ? ["HABIS", "bad"] : s <= Mn(i) ? ["RESTOCK", "warn
 function dk(t) {
   const d = new Date(t);
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function smartCashOptions(t) {
+  const base = [20000, 50000, 100000];
+  if (t > 0) {
+    const round10 = Math.ceil(t / 10000) * 10000;
+    if (round10 > t && !base.includes(round10)) base.unshift(round10);
+  }
+  return [...new Set(base)].filter(n => n >= t || t === 0).slice(0, 3);
 }
 
 function toast(msg, type = "") {
@@ -900,33 +1089,50 @@ function toggleTheme() {
 
 function updateHeader() {
   $("hdr-outlet").textContent = CFG.outlet || "Shi Kebab & Shi Croffle";
-  $("hdr-sub").textContent = CFG.pic ? `Kasir aktif: ${CFG.pic}` : "Kasir Cepat, Rekap Rapi, Stok Anti-Bocor";
+  const activePic = CFG.pic || (authUser ? authUser.email.split("@")[0] : "");
+  $("hdr-sub").textContent = activePic ? `Kasir aktif: ${activePic}` : "Kasir Cepat, Rekap Rapi, Stok Anti-Bocor";
   const pill = $("sync-badge"), txt = $("sync-text");
   pill.className = "sync-pill" + (sbConnected ? " online" : "");
   txt.textContent = sbConnected ? "Supabase Terhubung" : "Mode Lokal";
+  $("logout-btn").style.display = authUser ? "grid" : "none";
 }
 
 function goTab(t) {
   tab = t;
-  document.querySelectorAll(".nav .tab").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  cartDrawerOpen = false;
+  document.querySelectorAll(".nav .tab, .mob-nav button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
   render();
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 document.querySelectorAll(".nav .tab").forEach(b => b.onclick = () => goTab(b.dataset.t));
 
-// ==================== SUPABASE CLIENT ====================
+// ==================== SUPABASE CLIENT & AUTH ====================
 function setSyncState(state, label) {
   const pill = $("sync-badge"), txt = $("sync-text");
   pill.className = "sync-pill " + state;
   txt.textContent = label;
 }
 
-function setAuthGate(show) {
+function setAuthGate(show, infoMsg = "") {
   $("auth-gate").style.display = show ? "flex" : "none";
+  const cancelBtn = $("auth-cancel");
+  if (cancelBtn) cancelBtn.style.display = REQUIRE_AUTH ? "none" : "inline-flex";
+  const errBox = $("auth-err");
+  if (show && infoMsg) {
+    errBox.className = "alert-banner info";
+    errBox.textContent = infoMsg;
+    errBox.style.display = "flex";
+  } else if (!show) {
+    errBox.style.display = "none";
+  }
 }
 
 async function doLogin(e) {
   e.preventDefault();
-  if (!sb) return;
+  if (!sb && SB_CFG.url && SB_CFG.key && window.supabase?.createClient) {
+    sb = window.supabase.createClient(SB_CFG.url.trim(), SB_CFG.key.trim());
+  }
+  if (!sb) return toast("Konfigurasi Supabase belum diisi.", "bad");
   const btn = $("auth-submit"), errBox = $("auth-err");
   errBox.style.display = "none";
   btn.disabled = true;
@@ -938,12 +1144,12 @@ async function doLogin(e) {
   btn.disabled = false;
   btn.textContent = "Masuk ke Kasir";
   if (error) {
+    errBox.className = "alert-banner bad";
     errBox.textContent = "Login gagal: " + error.message;
     errBox.style.display = "flex";
     return;
   }
   authUser = data.user;
-  $("logout-btn").style.display = "grid";
   setAuthGate(false);
   await initSupabase(false);
   render();
@@ -953,10 +1159,10 @@ async function doLogout() {
   if (sb) await sb.auth.signOut();
   authUser = null;
   sbConnected = false;
-  $("logout-btn").style.display = "none";
   updateHeader();
   toast("Anda telah keluar dari akun kasir.");
   if (REQUIRE_AUTH) setAuthGate(true);
+  else render();
 }
 
 async function initSupabase(silent = false) {
@@ -974,16 +1180,27 @@ async function initSupabase(silent = false) {
     if (!sb) sb = window.supabase.createClient(SB_CFG.url.trim(), SB_CFG.key.trim());
     const { data: sessData } = await sb.auth.getSession();
     authUser = sessData?.session?.user || null;
-    $("logout-btn").style.display = authUser ? "grid" : "none";
+
     if (REQUIRE_AUTH && !authUser) {
       sbConnected = false;
       updateHeader();
       setAuthGate(true);
       return false;
     }
-    setAuthGate(false);
+
     const { data: outlet, error } = await sb.from("outlets").select("*").eq("id", SB_CFG.outletId || 1).maybeSingle();
-    if (error) throw error;
+    if (error) {
+      const msg = (error.message || "").toLowerCase();
+      if (!authUser && (error.code === "42501" || msg.includes("permission denied"))) {
+        sbConnected = false;
+        updateHeader();
+        setAuthGate(true, "Database menggunakan mode aman (RLS Auth). Silakan login dengan akun kasir/owner Supabase Anda.");
+        return false;
+      }
+      throw error;
+    }
+
+    setAuthGate(false);
     sbConnected = true;
     if (outlet) {
       CFG.outlet = outlet.name || CFG.outlet;
@@ -1001,7 +1218,7 @@ async function initSupabase(silent = false) {
     console.error("Supabase error:", err);
     sbConnected = false;
     updateHeader();
-    if (!silent) toast("Gagal terhubung ke Supabase: " + (err.message || "Cek URL/Key & jalankan SQL"), "bad");
+    if (!silent) toast("Gagal terhubung: " + (err.message || "Pastikan URL & Legacy Anon Key (eyJ...) benar"), "bad");
     return false;
   }
 }
@@ -1010,21 +1227,17 @@ async function pullFromSupabase() {
   if (!sb || !sbConnected) return;
   const oid = SB_CFG.outletId || 1;
 
-  // 1. Ingredients mapping & stock config
   const { data: ings } = await sb.from("ingredients").select("id,name,initial_stock,default_in,min_stock");
   if (ings) {
     sbIngMap = {};
     ings.forEach(row => {
       sbIngMap[row.name] = row.id;
       const idx = STOK.findIndex(s => s[0] === row.name);
-      if (idx >= 0) {
-        SS[idx] = { a: Number(row.initial_stock), m: Number(row.default_in), n: Number(row.min_stock) };
-      }
+      if (idx >= 0) SS[idx] = { a: Number(row.initial_stock), m: Number(row.default_in), n: Number(row.min_stock) };
     });
     sv("sk", SS);
   }
 
-  // 2. Orders + Items + Payments (last 60 days)
   const since = dk(Date.now() - 60 * 86400000);
   const { data: ords } = await sb
     .from("orders")
@@ -1051,7 +1264,6 @@ async function pullFromSupabase() {
     sv("tx", TX);
   }
 
-  // 3. Expenses
   const { data: exps } = await sb
     .from("expenses")
     .select("id,business_date,description,amount,created_at")
@@ -1067,7 +1279,6 @@ async function pullFromSupabase() {
     sv("ex", EX);
   }
 
-  // 4. Manual stock movements
   const { data: movs } = await sb
     .from("stock_movements")
     .select("id,ingredient_id,business_date,type,qty,created_at")
@@ -1091,6 +1302,7 @@ async function pullFromSupabase() {
 // ==================== RENDER ROUTER ====================
 function render() {
   updateHeader();
+  document.body.classList.toggle("has-cart-bar", tab === "k" && cartCount() > 0);
   if (tab === "k") kasir();
   else if (tab === "r") rekap();
   else if (tab === "t") stok();
@@ -1098,6 +1310,13 @@ function render() {
 }
 
 // ==================== TAB 1: KASIR ====================
+function openCartDrawer(open) {
+  cartDrawerOpen = open;
+  const p = $("cart-drawer"), b = $("cart-backdrop");
+  if (p) p.classList.toggle("open", open);
+  if (b) b.classList.toggle("open", open);
+}
+
 function kasir() {
   const q = searchQ.trim().toLowerCase();
   const filtered = MENU.map((m, i) => ({ m, i })).filter(({ m }) => {
@@ -1105,6 +1324,8 @@ function kasir() {
     const matchQ = !q || m[1].toLowerCase().includes(q) || m[0].toLowerCase().includes(q);
     return matchCat && matchQ;
   });
+  const cnt = cartCount(), tot = total();
+  const cashOpts = smartCashOptions(tot);
 
   $("v").innerHTML = `
     <main>
@@ -1114,31 +1335,37 @@ function kasir() {
             <h2>Pilih Menu Pesanan</h2>
             <p class="card-sub">Ketuk kartu menu untuk langsung menambahkan ke keranjang.</p>
           </div>
-          <span class="badge mu">${filtered.length} menu tersedia</span>
+          <span class="badge mu">${filtered.length} menu</span>
         </div>
 
         <div class="search-wrap">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="srch" placeholder="Cari menu cepat... (mis. kebab sapi, croffle, nutella)" value="${esc(searchQ)}" oninput="searchQ=this.value;renderGrid()">
+          <svg class="srch-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="srch" placeholder="Cari menu cepat... (kebab, croffle, nutella)" value="${esc(searchQ)}" oninput="searchQ=this.value;renderGrid()">
+          ${searchQ ? `<button class="search-clear" type="button" onclick="searchQ='';kasir()" aria-label="Hapus pencarian">&times;</button>` : ""}
         </div>
 
         <div class="cats">
           ${CATS.map(c => {
-            const cnt = c === "Semua" ? MENU.length : MENU.filter(m => m[0] === c).length;
-            return `<button class="chip sm ${c === cat ? "on" : ""}" onclick="cat='${esc(c)}';kasir()">${esc(c)} <span class="cnt">${cnt}</span></button>`;
+            const cNum = c === "Semua" ? MENU.length : MENU.filter(m => m[0] === c).length;
+            return `<button class="chip sm ${c === cat ? "on" : ""}" onclick="cat='${esc(c)}';kasir()">${esc(c)} <span class="cnt">${cNum}</span></button>`;
           }).join("")}
         </div>
 
         <div id="menu-grid" class="grid">${menuGridHtml(filtered)}</div>
       </section>
 
-      <aside class="card cart-panel">
+      <div id="cart-backdrop" class="cart-backdrop ${cartDrawerOpen ? "open" : ""}" onclick="openCartDrawer(false)"></div>
+
+      <aside id="cart-drawer" class="card cart-panel pos-drawer ${cartDrawerOpen ? "open" : ""}">
         <div class="card-hd">
           <div>
             <h2>Pesanan Saat Ini</h2>
-            <p class="card-sub">${cartCount() ? `${cartCount()} item siap diproses` : "Belum ada pesanan dipilih"}</p>
+            <p class="card-sub">${cnt ? `${cnt} item siap diproses` : "Belum ada pesanan dipilih"}</p>
           </div>
-          ${cartCount() ? `<button class="btn ghost sm" onclick="clearCart()">Kosongkan</button>` : ""}
+          <div class="flex-row">
+            ${cnt ? `<button class="btn ghost sm" onclick="clearCart()">Kosongkan</button>` : ""}
+            <button class="btn sm cart-close-mob" onclick="openCartDrawer(false)">Tutup</button>
+          </div>
         </div>
 
         <div id="cl" class="cart-list"></div>
@@ -1146,9 +1373,9 @@ function kasir() {
         <div class="tot-box">
           <div>
             <small>Total Tagihan</small>
-            <span class="mu" style="font-size:12px">${cartCount()} porsi / item</span>
+            <span class="mu" style="font-size:12px">${cnt} porsi / item</span>
           </div>
-          <b id="tt" class="num">${rp(total())}</b>
+          <b id="tt" class="num">${rp(tot)}</b>
         </div>
 
         <label class="fld" style="margin-top:4px">Metode Pembayaran</label>
@@ -1161,16 +1388,22 @@ function kasir() {
           <input id="pd" class="num" inputmode="numeric" placeholder="Masukkan nominal uang pelanggan" value="${esc(paid)}" oninput="paid=this.value;chg()">
           <div class="quick-cash">
             <button class="btn sm" onclick="paid=total();kasir()">Uang Pas</button>
-            ${[20000, 50000, 100000].map(n => `<button class="btn sm num" onclick="paid=${n};kasir()">${n/1000}rb</button>`).join("")}
+            ${cashOpts.map(n => `<button class="btn sm num" onclick="paid=${n};kasir()">${n/1000}rb</button>`).join("")}
           </div>
           <div id="ch"></div>
         ` : `<div class="alert-banner info" style="margin:8px 0 10px">Pembayaran via <b>${methodLabel(meth)}</b> otomatis tercatat sesuai total tagihan.</div>`}
 
-        <button class="btn pri lg block" onclick="pay()">
-          Bayar &amp; Cetak Struk
-        </button>
+        <button class="btn pri lg block" onclick="pay()">Bayar &amp; Cetak Struk</button>
       </aside>
     </main>
+
+    <button class="mob-cart-bar ${cnt ? "show" : ""}" onclick="openCartDrawer(true)">
+      <div style="text-align:left">
+        <small>${cnt} item di keranjang</small>
+        <b class="num">${rp(tot)}</b>
+      </div>
+      <span style="font-weight:800;font-size:13.5px">Lihat &amp; Bayar &rarr;</span>
+    </button>
   `;
   cl();
   chg();
@@ -1187,7 +1420,9 @@ function menuGridHtml(list) {
         <div class="item-cat">${esc(m[0])}</div>
         <div class="item-name">${esc(m[1])}</div>
       </div>
-      <div class="item-price num">${rp(m[2])}</div>
+      <div class="item-foot">
+        <span class="item-price num">${rp(m[2])}</span>
+      </div>
     </button>
   `).join("");
 }
@@ -1218,18 +1453,21 @@ function cl() {
             <button onclick="add(${i},1)" aria-label="Tambah">+</button>
           </div>
         </div>`).join("")
-    : `<div class="empty"><b>Keranjang masih kosong</b><p>Ketuk menu di sebelah kiri untuk mulai mencatat pesanan pelanggan.</p></div>`;
+    : `<div class="empty"><b>Keranjang masih kosong</b><p>Ketuk menu untuk mulai mencatat pesanan pelanggan.</p></div>`;
   $("tt").textContent = rp(total());
 }
 
 function add(i, d) {
   cart[i] = (cart[i] || 0) + d;
   if (cart[i] <= 0) delete cart[i];
+  if (cartCount() === 0) cartDrawerOpen = false;
+  document.body.classList.toggle("has-cart-bar", tab === "k" && cartCount() > 0);
   kasir();
 }
 
 function clearCart() {
-  cart = {}; paid = "";
+  cart = {}; paid = ""; cartDrawerOpen = false;
+  document.body.classList.remove("has-cart-bar");
   kasir();
   toast("Keranjang dikosongkan.");
 }
@@ -1255,6 +1493,7 @@ async function pay() {
   const seq = TX.filter(x => dk(x.ts) === todayKey).length + 1;
   const orderNo = todayKey.replace(/-/g, "") + "-" + String(seq).padStart(3, "0");
   const items = Object.entries(cart).map(([i, q]) => ({ n: MENU[i][1], q, p: MENU[i][2] }));
+  const activePic = CFG.pic || (authUser ? authUser.email.split("@")[0] : "");
 
   const txObj = {
     id: orderNo,
@@ -1264,7 +1503,7 @@ async function pay() {
     method: meth,
     paid: p,
     change: p - t,
-    pic: CFG.pic || ""
+    pic: activePic
   };
 
   if (sb && sbConnected) {
@@ -1273,7 +1512,7 @@ async function pay() {
         p_outlet_id: SB_CFG.outletId || 1,
         p_order_no: orderNo,
         p_business_date: todayKey,
-        p_cashier_name: CFG.pic || "",
+        p_cashier_name: activePic,
         p_method: meth,
         p_total: t,
         p_cash_received: isCash ? p : null,
@@ -1295,6 +1534,8 @@ async function pay() {
   sv("tx", TX);
   cart = {};
   paid = "";
+  cartDrawerOpen = false;
+  document.body.classList.remove("has-cart-bar");
   kasir();
   showRc(txObj);
 }
@@ -1331,7 +1572,7 @@ function showRc(x) {
     ${rcHtml(x)}
     <div class="flex-row" style="margin-top:12px">
       <button class="btn pri" style="flex:1" onclick="prn()">Cetak Struk</button>
-      <button class="btn" style="flex:1" onclick="closeDlg()">Selesai</button>
+      <button class="btn" style="flex:1" onclick="closeDlg()">Transaksi Baru</button>
     </div>
     <p class="mu" style="font-size:11.5px;margin:8px 0 0;text-align:center">Tips: Pilih printer thermal 58mm / 80mm di dialog cetak browser.</p>
   `);
@@ -1370,8 +1611,8 @@ function rekap() {
           <div class="flex-row">
             <input type="date" id="dy" value="${day}" style="width:auto" onchange="day=this.value;rekap()">
             <button class="btn sm" onclick="day=dk(Date.now());rekap()">Hari Ini</button>
-            <button class="btn sm" onclick="csvDay()">Ekspor CSV Harian</button>
-            <button class="btn sm pri" onclick="csvMonth()">Ekspor Rekap Bulanan</button>
+            <button class="btn sm" onclick="csvDay()">CSV Harian</button>
+            <button class="btn sm pri" onclick="csvMonth()">Rekap Bulanan</button>
           </div>
         </div>
 
@@ -1380,7 +1621,7 @@ function rekap() {
           <div class="stat"><small>Omzet Kotor</small><b class="num">${rp(om)}</b></div>
           <div class="stat"><small>Tunai (Cash di Laci)</small><b class="num">${rp(cash)}</b></div>
           <div class="stat"><small>Non-Tunai (QRIS/Online)</small><b class="num">${rp(nc)}</b></div>
-          <div class="stat bad"><small>Pengeluaran Operasional</small><b class="num">${rp(ex)}</b></div>
+          <div class="stat bad"><small>Pengeluaran</small><b class="num">${rp(ex)}</b></div>
           <div class="stat ok"><small>Setoran Bersih</small><b class="num">${rp(om - ex)}</b></div>
         </div>
 
@@ -1398,18 +1639,18 @@ function rekap() {
                       <td class="num"><b>${rp(v.o)}</b></td>
                     </tr>`;
                   }).join("")
-                : `<tr><td colspan="3"><div class="empty"><b>Belum ada penjualan di tanggal ini</b><p>Transaksi yang selesai di tab Kasir akan otomatis masuk ke laporan ini.</p></div></td></tr>`}
+                : `<tr><td colspan="3"><div class="empty"><b>Belum ada penjualan di tanggal ini</b><p>Transaksi yang selesai di tab Kasir otomatis tampil di sini.</p></div></td></tr>`}
             </tbody>
           </table>
         </div>
       </section>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px">
+      <div class="two-col-cards">
         <section class="card" style="margin-top:0">
           <div class="card-hd">
             <div>
               <h2>Pengeluaran Operasional</h2>
-              <p class="card-sub">Catat belanja dadakan seperti es batu, gas LPG, kresek, atau kebersihan.</p>
+              <p class="card-sub">Catat belanja harian seperti es batu, gas LPG, kresek, atau kebersihan.</p>
             </div>
           </div>
 
@@ -1421,7 +1662,7 @@ function rekap() {
 
           <div class="flex-row" style="margin:8px 0 12px">
             <input id="en" placeholder="Keterangan pengeluaran" style="flex:1;min-width:140px">
-            <input id="ea" class="num" inputmode="numeric" placeholder="Nominal (Rp)" style="width:135px">
+            <input id="ea" class="num" inputmode="numeric" placeholder="Nominal (Rp)" style="width:130px">
             <button class="btn pri" onclick="addEx()">Catat</button>
           </div>
 
@@ -1434,28 +1675,28 @@ function rekap() {
                     <button class="btn sm danger" onclick="delEx(${x.ts}, ${x.sbId || "null"})">Hapus</button>
                   </span>
                 </div>`).join("")
-            : `<div class="empty"><b>Belum ada pengeluaran tercatat</b><p>Semua kas keluar yang dicatat di sini otomatis memotong Setoran Bersih.</p></div>`}
+            : `<div class="empty"><b>Belum ada pengeluaran tercatat</b><p>Kas keluar otomatis memotong Setoran Bersih.</p></div>`}
         </section>
 
         <section class="card" style="margin-top:0">
           <div class="card-hd">
             <div>
               <h2>Daftar Transaksi (${T.length})</h2>
-              <p class="card-sub">Cetak ulang struk pelanggan atau batalkan (void) jika ada salah input.</p>
+              <p class="card-sub">Cetak ulang struk atau batalkan (void) jika ada salah input.</p>
             </div>
           </div>
 
           ${T.length
             ? T.slice().reverse().map(x => `
                 <div class="row">
-                  <div>
+                  <div style="min-width:0">
                     <b class="num">${esc(x.id)}</b>
                     <div class="mu" style="font-size:12px">
                       ${new Date(x.ts).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" })}
                       &middot; <span class="badge info">${esc(methodLabel(x.method))}</span>
                     </div>
                   </div>
-                  <div class="flex-row">
+                  <div class="flex-row" style="flex-shrink:0">
                     <b class="num">${rp(x.total)}</b>
                     <button class="btn sm" onclick="rep('${esc(x.id)}')">Struk</button>
                     <button class="btn sm danger" onclick="confirmVoid('${esc(x.id)}')">Void</button>
@@ -1490,9 +1731,7 @@ async function addEx() {
 }
 
 async function delEx(t, sbId) {
-  if (sb && sbConnected && sbId) {
-    await sb.from("expenses").delete().eq("id", sbId);
-  }
+  if (sb && sbConnected && sbId) await sb.from("expenses").delete().eq("id", sbId);
   EX = EX.filter(x => x.ts !== t);
   sv("ex", EX);
   toast("Catatan pengeluaran dihapus.");
@@ -1630,7 +1869,7 @@ function stok() {
           </div>
           <div class="flex-row">
             <input type="month" value="${ym}" style="width:auto" onchange="day=this.value+'-01';stok()">
-            ${[["r","Ringkasan Stok"],["c","Catat Manual"],["e","Resep Otomatis"]].map(s =>
+            ${[["r","Ringkasan"],["c","Catat Manual"],["e","Resep"]].map(s =>
               `<button class="chip sm ${sub === s[0] ? "on" : ""}" onclick="sub='${s[0]}';stok()">${s[1]}</button>`
             ).join("")}
           </div>
@@ -1648,7 +1887,7 @@ function stok() {
 
 function sRing(ym) {
   const on = CFG.mode !== "manual";
-  const inp = (i, k, v) => `<input type="number" step="any" class="num" value="${v}" onchange="setS(${i},'${k}',this.value)" style="width:74px;padding:5px 7px">`;
+  const inp = (i, k, v) => `<input type="number" step="any" class="num" value="${v}" onchange="setS(${i},'${k}',this.value)" style="width:72px;padding:5px 7px;font-size:13px">`;
   const rows = STOK.map((s, i) => {
     const c = calc(i, ym), [label, cls] = stt(i, c.s);
     return `<tr>
@@ -1671,9 +1910,9 @@ function sRing(ym) {
   return `
     <div class="flex-row" style="justify-content:space-between;margin-bottom:10px">
       <div class="flex-row">
-        <span class="mu" style="font-size:13px">Mode pemotongan stok:</span>
+        <span class="mu" style="font-size:13px">Mode stok:</span>
         <select style="width:auto" onchange="CFG.mode=this.value;sv('cfg',CFG);stok()">
-          <option value="auto" ${on ? "selected" : ""}>Otomatis (Resep) + Manual Tambahan</option>
+          <option value="auto" ${on ? "selected" : ""}>Otomatis (Resep) + Manual</option>
           <option value="manual" ${on ? "" : "selected"}>Manual Saja</option>
         </select>
       </div>
@@ -1683,7 +1922,7 @@ function sRing(ym) {
     <div class="tbl-wrap">
       <table>
         <thead>
-          <tr><th>Bahan Baku</th><th>Satuan</th><th>Awal</th><th>Masuk</th><th>Belanja</th><th>Otomatis</th><th>Manual</th><th>Terpakai</th><th>Sisa</th><th>Batas Min</th><th>Status</th></tr>
+          <tr><th>Bahan Baku</th><th>Satuan</th><th>Awal</th><th>Masuk</th><th>Belanja</th><th>Otomatis</th><th>Manual</th><th>Terpakai</th><th>Sisa</th><th>Min</th><th>Status</th></tr>
         </thead>
         <tbody>${rows}</tbody>
       </table>
@@ -1711,7 +1950,7 @@ function sCat(ym) {
   const L = SL.filter(l => dk(l.ts).startsWith(ym)).sort((a, b) => b.ts - a.ts);
   const t = dk(Date.now());
   return `
-    <p class="card-sub" style="margin-bottom:10px">Gunakan form ini untuk mencatat <b>belanja stok masuk</b> atau <b>pemakaian di luar resep</b> (bahan rusak, tumpah, ganti tabung gas, kresek).</p>
+    <p class="card-sub" style="margin-bottom:10px">Catat <b>belanja stok masuk</b> atau <b>pemakaian di luar resep</b> (bahan rusak, tumpah, ganti gas, kresek).</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:14px">
       <input type="date" id="lt" value="${t.startsWith(ym) ? t : ym + "-01"}">
       <select id="lb">${STOK.map((s, i) => `<option value="${i}">${esc(s[0])} (${esc(s[1])})</option>`).join("")}</select>
@@ -1760,9 +1999,7 @@ async function addL() {
 }
 
 async function delL(t, sbId) {
-  if (sb && sbConnected && sbId) {
-    await sb.from("stock_movements").delete().eq("id", sbId);
-  }
+  if (sb && sbConnected && sbId) await sb.from("stock_movements").delete().eq("id", sbId);
   SL = SL.filter(l => l.ts !== t);
   sv("sl", SL);
   toast("Catatan stok dihapus.");
@@ -1772,7 +2009,7 @@ async function delL(t, sbId) {
 function sRes() {
   const R = RS[rm] || [];
   return `
-    <p class="card-sub" style="margin-bottom:10px">Sesuaikan takaran bahan baku per 1 porsi menu. Setiap kali menu terjual, bahan di bawah ini otomatis terpotong.</p>
+    <p class="card-sub" style="margin-bottom:10px">Sesuaikan takaran bahan baku per 1 porsi menu. Setiap transaksi otomatis memotong bahan di bawah ini.</p>
     <label class="fld">Pilih Menu</label>
     <select onchange="rm=this.value;stok()">${MENU.map(m => `<option ${m[1] === rm ? "selected" : ""}>${esc(m[1])}</option>`).join("")}</select>
 
@@ -1782,8 +2019,8 @@ function sRes() {
             <div class="row">
               <b>${esc(STOK[r[0]][0])}</b>
               <div class="flex-row">
-                <input type="number" step="any" class="num" value="${r[1]}" style="width:92px" onchange="setR(${k},this.value)">
-                <span class="mu" style="min-width:52px">${esc(STOK[r[0]][1])}</span>
+                <input type="number" step="any" class="num" value="${r[1]}" style="width:88px" onchange="setR(${k},this.value)">
+                <span class="mu" style="min-width:50px">${esc(STOK[r[0]][1])}</span>
                 <button class="btn sm danger" onclick="delR(${k})">Hapus</button>
               </div>
             </div>`).join("")
@@ -1791,8 +2028,8 @@ function sRes() {
     </div>
 
     <div class="flex-row" style="margin-top:10px">
-      <select id="rb" style="flex:1">${STOK.map((s, i) => `<option value="${i}">${esc(s[0])} (${esc(s[1])})</option>`).join("")}</select>
-      <input id="rq" class="num" type="number" step="any" placeholder="Takaran / porsi" style="width:150px">
+      <select id="rb" style="flex:1;min-width:160px">${STOK.map((s, i) => `<option value="${i}">${esc(s[0])} (${esc(s[1])})</option>`).join("")}</select>
+      <input id="rq" class="num" type="number" step="any" placeholder="Takaran / porsi" style="width:140px">
       <button class="btn pri" onclick="addR()">+ Tambah Bahan</button>
     </div>
     <button class="btn sm ghost" style="margin-top:12px" onclick="resetResep()">Kembalikan semua resep ke takaran bawaan</button>
@@ -1846,27 +2083,20 @@ function setting() {
             <span class="badge ${sbConnected ? "ok" : "mu"}">${sbConnected ? "Terhubung" : "Belum Terhubung"}</span>
           </div>
 
-          ${HAS_ENV_SB ? `<div class="alert-banner info" style="margin-bottom:10px">Kredensial Supabase otomatis dimuat dari file <b>env.js</b>. Anda tidak perlu mengetik ulang saat membuka aplikasi.</div>` : ""}
+          ${HAS_ENV_SB ? `<div class="alert-banner info" style="margin-bottom:10px">Kredensial Supabase otomatis dimuat dari environment (<b>env.js / Vercel</b>).</div>` : ""}
+          ${authUser ? `<div class="alert-banner ok" style="margin-bottom:10px">Login aktif sebagai <b>${esc(authUser.email)}</b>.</div>` : ""}
 
           <label class="fld">Supabase Project URL</label>
           <input id="sb-url" placeholder="https://xxxxxxxxxxxx.supabase.co" value="${esc(SB_CFG.url)}">
 
-          <label class="fld">Supabase Anon / Publishable Key</label>
+          <label class="fld">Supabase Anon Key (Legacy / Public)</label>
           <input id="sb-key" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." value="${esc(SB_CFG.key)}">
-          <div class="fld-hint">Ambil dari Supabase Dashboard &rarr; Project Settings &rarr; API.</div>
+          <div class="fld-hint">Ambil dari Supabase Dashboard &rarr; Project Settings &rarr; API Keys &rarr; tab <b>Legacy anon</b> (diawali <code>eyJ...</code>).</div>
 
           <div class="flex-row" style="margin-top:12px">
             <button class="btn pri" onclick="connectSb()">Hubungkan &amp; Sinkronkan</button>
+            ${SB_CFG.url && SB_CFG.key && !authUser ? `<button class="btn" onclick="openLoginModal()">Login Akun Kasir</button>` : ""}
             ${sbConnected ? `<button class="btn" onclick="syncNow()">Tarik Data Terbaru</button><button class="btn danger" onclick="disconnectSb()">Putuskan</button>` : ""}
-          </div>
-
-          <div style="margin-top:14px;padding:12px;border-radius:10px;background:var(--bg)">
-            <b style="font-size:13px">Cara Hubungkan ke Supabase dalam 3 Langkah:</b>
-            <ol class="steps-list">
-              <li>Buka proyek Anda di <b>Supabase Dashboard &rarr; SQL Editor</b>, lalu jalankan seluruh isi file <b>supabase-pos-shi.sql</b>.</li>
-              <li>Salin <b>Project URL</b> dan <b>anon public key</b> dari menu <b>Project Settings &rarr; API</b>.</li>
-              <li>Tempel di kolom di atas lalu klik <b>Hubungkan &amp; Sinkronkan</b>. Selesai!</li>
-            </ol>
           </div>
         </section>
 
@@ -1917,6 +2147,13 @@ function setting() {
   `;
 }
 
+function openLoginModal() {
+  if (!sb && SB_CFG.url && SB_CFG.key && window.supabase?.createClient) {
+    sb = window.supabase.createClient(SB_CFG.url.trim(), SB_CFG.key.trim());
+  }
+  setAuthGate(true);
+}
+
 function livePreview() {
   const prev = Object.assign({}, CFG, {
     outlet: $("c1").value, pic: $("c2").value, foot: $("c3").value, address: $("c4").value
@@ -1952,6 +2189,7 @@ async function connectSb() {
   if (!url || !key) return toast("Isi Project URL dan Anon Key Supabase terlebih dahulu.", "bad");
   SB_CFG = { url, key, outletId: 1 };
   sv("sb_cfg", SB_CFG);
+  sb = null;
   await initSupabase(false);
   setting();
 }
@@ -1967,7 +2205,7 @@ async function syncNow() {
 function disconnectSb() {
   SB_CFG = { url: "", key: "", outletId: 1 };
   sv("sb_cfg", SB_CFG);
-  sb = null; sbConnected = false;
+  sb = null; sbConnected = false; authUser = null;
   updateHeader();
   toast("Koneksi Supabase diputus. Beralih ke Mode Lokal.");
   setting();
