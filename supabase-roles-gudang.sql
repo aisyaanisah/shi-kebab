@@ -44,18 +44,23 @@ CREATE TABLE IF NOT EXISTS warehouse_movements (
 );
 CREATE INDEX IF NOT EXISTS idx_wh_mov_main ON warehouse_movements (ingredient_id, business_date);
 
+-- Hubungkan stock_movements ke warehouse_movements agar saat mutasi dihapus, kiriman di outlet ikut terhapus otomatis (anti stok hantu)
+ALTER TABLE stock_movements
+  ADD COLUMN IF NOT EXISTS warehouse_movement_id BIGINT REFERENCES warehouse_movements(id) ON DELETE CASCADE;
+
 -- 4. TRIGGER OTOMATIS: KIRIM DARI GUDANG -> OTOMATIS MASUK KE STOK OUTLET
 CREATE OR REPLACE FUNCTION fn_warehouse_transfer_to_outlet() RETURNS trigger AS $$
 BEGIN
   IF NEW.type = 'transfer_to_outlet' AND NEW.qty < 0 THEN
-    INSERT INTO stock_movements (outlet_id, ingredient_id, business_date, type, qty, note)
+    INSERT INTO stock_movements (outlet_id, ingredient_id, business_date, type, qty, note, warehouse_movement_id)
     VALUES (
       NEW.outlet_id,
       NEW.ingredient_id,
       NEW.business_date,
       'purchase',
       ABS(NEW.qty),
-      COALESCE(NULLIF(NEW.note, ''), 'Kiriman dari Gudang')
+      COALESCE(NULLIF(NEW.note, ''), 'Kiriman dari Gudang'),
+      NEW.id
     );
   END IF;
   RETURN NEW;

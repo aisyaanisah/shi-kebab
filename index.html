@@ -3034,8 +3034,8 @@ function stok() {
   const isOwner = userRole === "owner";
   if (!isOwner && sub === "e") sub = "r";
   const subList = isOwner
-    ? [["r","Ringkasan"],["c","Belanja & Pakai"],["e","Atur Resep"]]
-    : [["r","Ringkasan Outlet"],["c","Catat Pakai / Terima"]];
+    ? [["r","Ringkasan"],["c","Catat Manual"],["e","Atur Resep"]]
+    : [["r","Ringkasan Outlet"],["c","Catat Manual"]];
 
   $("v").innerHTML = `
     <main class="full">
@@ -3167,7 +3167,7 @@ function sCat(ym) {
   return `
     <div class="form-panel">
       <div class="form-panel-title">Catat Pergerakan Stok Outlet</div>
-      <div class="form-panel-sub">Catat <b>belanja/terima stok masuk (+)</b> atau <b>pemakaian di luar resep (-)</b> seperti bahan rusak, tumpah, ganti gas, atau kresek.</div>
+      <div class="form-panel-sub">Catat <b>pemakaian di luar resep (-)</b> (bahan rusak, tumpah, gas, kresek) atau <b>belanja mendadak di luar gudang (+)</b>. <b>Kiriman dari Gudang Pusat sudah otomatis masuk</b>, tidak perlu dicatat ulang di sini.</div>
       <div class="sf-grid">
         <div class="sf-field">
           <label for="lt">Tanggal</label>
@@ -3179,7 +3179,7 @@ function sCat(ym) {
         </div>
         <div class="sf-field sf-mob-full">
           <label for="lj">Jenis Pergerakan</label>
-          <select id="lj"><option value="m">Belanja / Terima (+)</option><option value="p">Pemakaian Manual (-)</option></select>
+          <select id="lj"><option value="p">Pemakaian Manual (-)</option><option value="m">Belanja Mendadak Outlet (+)</option></select>
         </div>
         <div class="sf-field">
           <label for="lq">Jumlah</label>
@@ -3957,15 +3957,20 @@ function confirmDelWh(ts, sbId) {
 }
 
 async function delWh(ts, sbId) {
-  if (sb && sbConnected && sbId) await sb.from("warehouse_movements").delete().eq("id", sbId);
-  const removed = WH.find(w => w.ts === ts);
-  WH = WH.filter(w => w.ts !== ts);
-  sv("wh", WH);
-  if (removed && removed.t === "transfer_to_outlet") {
-    SL = SL.filter(l => l.ts !== ts + 1);
-    sv("sl", SL);
+  if (sb && sbConnected && sbId) {
+    const { error } = await sb.from("warehouse_movements").delete().eq("id", sbId);
+    if (error) return toast("Gagal hapus mutasi di cloud: " + error.message, "bad");
+    await pullFromSupabase();
+  } else {
+    const removed = WH.find(w => w.ts === ts);
+    WH = WH.filter(w => w.ts !== ts);
+    sv("wh", WH);
+    if (removed && removed.t === "transfer_to_outlet") {
+      SL = SL.filter(l => l.ts !== ts + 1);
+      sv("sl", SL);
+    }
   }
-  toast("Catatan gudang dihapus.");
+  toast("Mutasi gudang dihapus & stok outlet ikut disesuaikan.", "ok");
   gudang();
 }
 
