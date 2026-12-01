@@ -44,54 +44,6 @@
       --nav-h: 64px;
       box-sizing: border-box;
     }
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) {
-        --bg: #13110f;
-        --bg2: #1c1915;
-        --sf: #211e1a;
-        --sf-hover: #2a2621;
-        --tx: #f5f0e8;
-        --mu: #a89f94;
-        --bd: #36312a;
-        --ac: #f97316;
-        --ac-hover: #fb923c;
-        --ac-soft: rgba(249, 115, 22, 0.16);
-        --ac2: #1c0f06;
-        --ok: #4ade80;
-        --ok-soft: rgba(74, 222, 128, 0.15);
-        --warn: #fbbf24;
-        --warn-soft: rgba(251, 191, 36, 0.15);
-        --bad: #f87171;
-        --bad-soft: rgba(248, 113, 113, 0.15);
-        --info: #60a5fa;
-        --info-soft: rgba(96, 165, 250, 0.15);
-        --shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
-        --shadow-lg: 0 20px 44px rgba(0, 0, 0, 0.55);
-      }
-    }
-    :root[data-theme="dark"] {
-      --bg: #13110f;
-      --bg2: #1c1915;
-      --sf: #211e1a;
-      --sf-hover: #2a2621;
-      --tx: #f5f0e8;
-      --mu: #a89f94;
-      --bd: #36312a;
-      --ac: #f97316;
-      --ac-hover: #fb923c;
-      --ac-soft: rgba(249, 115, 22, 0.16);
-      --ac2: #1c0f06;
-      --ok: #4ade80;
-      --ok-soft: rgba(74, 222, 128, 0.15);
-      --warn: #fbbf24;
-      --warn-soft: rgba(251, 191, 36, 0.15);
-      --bad: #f87171;
-      --bad-soft: rgba(248, 113, 113, 0.15);
-      --info: #60a5fa;
-      --info-soft: rgba(96, 165, 250, 0.15);
-      --shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
-      --shadow-lg: 0 20px 44px rgba(0, 0, 0, 0.55);
-    }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html { scrollbar-gutter: stable; overflow-y: scroll; overflow-x: hidden; min-height: 100%; }
@@ -1115,9 +1067,145 @@
       .item-price { font-size: 13px; }
       .tag-top { font-size: 9.5px; padding: 2px 5px; }
     }
+
+    /* ==================== PREMIUM KEBAB SPLASH LOADER ==================== */
+    #kebab-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(249, 115, 22, 0.14), transparent 55%),
+        var(--bg);
+      transition: opacity .38s ease, transform .38s ease, visibility .38s ease;
+    }
+    #kebab-splash.hide {
+      opacity: 0;
+      transform: scale(1.03);
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .kebab-stage {
+      position: relative;
+      width: 118px;
+      height: 118px;
+      display: grid;
+      place-items: center;
+    }
+    .kebab-svg {
+      width: 108px;
+      height: 108px;
+      animation: kebabFloat 1.9s ease-in-out infinite;
+      filter: drop-shadow(0 12px 18px rgba(194, 65, 12, 0.22));
+    }
+    .kebab-shadow {
+      position: absolute;
+      bottom: 4px;
+      width: 64px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(194, 65, 12, 0.18);
+      filter: blur(3px);
+      animation: shadowPulse 1.9s ease-in-out infinite;
+    }
+    .steam {
+      fill: none;
+      stroke: var(--ac);
+      stroke-width: 2.6;
+      stroke-linecap: round;
+      opacity: 0;
+      animation: steamRise 1.8s ease-out infinite;
+    }
+    .steam.s2 { animation-delay: .45s; }
+    .steam.s3 { animation-delay: .9s; }
+    .splash-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--tx);
+      text-align: center;
+    }
+    .splash-sub {
+      font-size: 12.5px;
+      color: var(--mu);
+      margin-top: -8px;
+      text-align: center;
+    }
+    .splash-bar {
+      width: 168px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--bg2);
+      overflow: hidden;
+      position: relative;
+    }
+    .splash-bar::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 -45%;
+      width: 48%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--ac), #fb923c, var(--ac));
+      animation: shimmerBar 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    @keyframes kebabFloat {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50% { transform: translateY(-9px) rotate(2deg); }
+    }
+    @keyframes shadowPulse {
+      0%, 100% { transform: scaleX(1); opacity: 0.7; }
+      50% { transform: scaleX(0.72); opacity: 0.32; }
+    }
+    @keyframes steamRise {
+      0% { transform: translateY(6px); opacity: 0; }
+      35% { opacity: 0.7; }
+      100% { transform: translateY(-14px); opacity: 0; }
+    }
+    @keyframes shimmerBar {
+      0% { left: -48%; }
+      100% { left: 105%; }
+    }
   </style>
 </head>
 <body>
+  <!-- ANIMASI LOADING PREMIUM KEBAB SAAT REFRESH -->
+  <div id="kebab-splash" role="status" aria-label="Memuat aplikasi POS Shi Kebab">
+    <div class="kebab-stage">
+      <div class="kebab-shadow"></div>
+      <svg class="kebab-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <!-- Uap hangat kebab -->
+        <path class="steam s1" d="M44 28 C41 21, 47 16, 44 10"/>
+        <path class="steam s2" d="M60 25 C57 18, 63 13, 60 7"/>
+        <path class="steam s3" d="M76 28 C73 21, 79 16, 76 10"/>
+        <!-- Isian selada & daging kebab -->
+        <path d="M32 54 C28 42, 42 35, 50 42 C56 32, 70 33, 74 43 C84 37, 92 46, 87 56 Z" fill="#22c55e"/>
+        <ellipse cx="47" cy="48" rx="10" ry="6.5" fill="#7c2d12"/>
+        <ellipse cx="64" cy="46" rx="11" ry="7" fill="#9a3412"/>
+        <ellipse cx="75" cy="51" rx="8" ry="5.5" fill="#7c2d12"/>
+        <!-- Saus sambal & mayo -->
+        <path d="M39 50 Q48 43, 57 50 T77 49" fill="none" stroke="#fef3c7" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M44 53 Q55 47, 68 53" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round"/>
+        <!-- Kulit tortilla panggang -->
+        <path d="M29 52 L91 52 L77 101 C75 106, 45 106, 43 101 Z" fill="#f5d090" stroke="#c2410c" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M35 60 L85 60 L77 101 C75 106, 45 106, 43 101 Z" fill="#eab668" opacity=".55"/>
+        <!-- Garis panggang (grill marks) -->
+        <path d="M42 66 L54 63 M50 76 L68 72 M48 86 L72 81" stroke="#b45309" stroke-width="2.5" stroke-linecap="round" opacity=".65"/>
+        <!-- Kertas bungkus Shi Kebab -->
+        <path d="M39 81 L81 81 L76 101 C74 106, 46 106, 44 101 Z" fill="#c2410c"/>
+        <circle cx="60" cy="92" r="5.5" fill="#fff"/>
+        <text x="60" y="94.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="#c2410c" font-family="system-ui,sans-serif">S</text>
+      </svg>
+    </div>
+    <div class="splash-title">Shi Kebab &amp; Shi Croffle</div>
+    <div class="splash-sub">Menyiapkan kasir &amp; menyinkronkan data...</div>
+    <div class="splash-bar"></div>
+  </div>
+
   <!-- LAYAR LOGIN WAJIB (TAMPIL PERTAMA KALI) -->
   <div id="auth-gate">
     <form class="auth-card" onsubmit="doLogin(event)">
@@ -1169,9 +1257,6 @@
           </button>
           <button class="icon-btn" id="logout-btn" style="display:none" onclick="confirmLogout()" title="Keluar akun kasir" aria-label="Keluar">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          </button>
-          <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Ganti tema Terang / Gelap" aria-label="Ganti tema">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
           </button>
         </div>
       </div>
@@ -1401,18 +1486,6 @@ function togglePw() {
   const isPw = inp.type === "password";
   inp.type = isPw ? "text" : "password";
   btn.textContent = isPw ? "Tutup" : "Lihat";
-}
-
-function applyTheme() {
-  if (CFG.theme) document.documentElement.setAttribute("data-theme", CFG.theme);
-  else document.documentElement.removeAttribute("data-theme");
-}
-function toggleTheme() {
-  const isDark = document.documentElement.getAttribute("data-theme") === "dark" ||
-    (!CFG.theme && window.matchMedia("(prefers-color-scheme: dark)").matches);
-  CFG.theme = isDark ? "light" : "dark";
-  sv("cfg", CFG);
-  applyTheme();
 }
 
 function unlockApp(unlocked) {
@@ -3690,7 +3763,15 @@ function confirmResetAll() {
 }
 
 // ==================== BOOT ====================
-applyTheme();
+const splashStart = Date.now();
+function hideSplash() {
+  const el = $("kebab-splash");
+  if (!el || el.classList.contains("hide")) return;
+  const wait = Math.max(0, 550 - (Date.now() - splashStart));
+  setTimeout(() => el.classList.add("hide"), wait);
+}
+setTimeout(hideSplash, 3500); // pengaman agar tidak pernah macet
+
 if (!REQUIRE_AUTH) {
   unlockApp(true);
   render();
@@ -3699,9 +3780,13 @@ window.addEventListener("load", () => {
   if (SB_CFG.url && SB_CFG.key) {
     initSupabase(true).then(() => {
       if (document.body.classList.contains("unlocked")) render();
+      hideSplash();
     });
-  } else if (REQUIRE_AUTH) {
-    showAuthMsg("Konfigurasi Supabase belum terdeteksi. Isi SUPABASE_URL & SUPABASE_ANON_KEY di Vercel Environment Variables lalu Redeploy.", "warn");
+  } else {
+    if (REQUIRE_AUTH) {
+      showAuthMsg("Konfigurasi Supabase belum terdeteksi. Isi SUPABASE_URL & SUPABASE_ANON_KEY di Vercel Environment Variables lalu Redeploy.", "warn");
+    }
+    hideSplash();
   }
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
