@@ -1013,15 +1013,19 @@
     }
     @media (max-width: 560px) {
       .form-panel { padding: 12px; }
-      .sf-grid, .sf-grid.wh, .sf-grid.res, .sf-grid.ex { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .sf-grid, .sf-grid.wh { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .sf-grid.ex, .sf-grid.res { grid-template-columns: 1fr; gap: 8px; }
       .sf-mob-full { grid-column: 1 / -1; }
       .sf-submit { grid-column: 1 / -1; width: 100%; height: 44px; }
     }
     .tbl-wrap td .flex-row { flex-wrap: nowrap; }
     @media (max-width: 768px) {
-      .toolbar-row { gap: 8px; }
-      .toolbar-row .flex-row { width: 100%; }
-      .toolbar-search { flex: 1; min-width: 150px; }
+      .toolbar-row { gap: 6px; flex-wrap: nowrap; }
+      .toolbar-row .flex-row { gap: 6px; flex-wrap: nowrap; }
+      .toolbar-row > .flex-row:first-child { flex: 1; min-width: 0; }
+      .toolbar-search { flex: 1; min-width: 0; width: 100%; }
+      .btn-ico-mob { width: 36px; min-width: 36px; padding: 0 !important; justify-content: center; }
+      .btn-ico-mob .ico-lbl { display: none; }
     }
 
     /* ==================== RESPONSIVE BREAKPOINTS ==================== */
@@ -2578,12 +2582,12 @@ function rekapKasir() {
 
       <div class="two-col-cards">
         <section class="card" style="margin-top:0">
-          <div class="card-hd">
-            <div>
+          <div class="card-hd card-hd-inline">
+            <div style="min-width:0">
               <h2>Catat Pengeluaran Shift</h2>
               <p class="card-sub">Catat kas keluar hari ini (es batu, gas, kresek). Bisa diedit/hapus jika salah input.</p>
             </div>
-            <span class="badge mu">${E.length} item</span>
+            <span class="badge mu" style="flex-shrink:0">${E.length} item</span>
           </div>
 
           <div class="form-panel" style="margin-bottom:12px">
@@ -2629,12 +2633,12 @@ function rekapKasir() {
         </section>
 
         <section class="card" style="margin-top:0">
-          <div class="card-hd">
-            <div>
+          <div class="card-hd card-hd-inline">
+            <div style="min-width:0">
               <h2>Transaksi Hari Ini</h2>
               <p class="card-sub">Cetak ulang struk pelanggan bila diperlukan. Pembatalan (void) dilakukan oleh Owner.</p>
             </div>
-            <span class="badge mu">${T.length} struk</span>
+            <span class="badge mu" style="flex-shrink:0">${T.length} struk</span>
           </div>
 
           <div class="tbl-wrap">
@@ -2780,12 +2784,12 @@ function rekap() {
         </section>
 
         <section class="card" style="margin-top:0">
-          <div class="card-hd">
-            <div>
+          <div class="card-hd card-hd-inline">
+            <div style="min-width:0">
               <h2>Riwayat Transaksi</h2>
               <p class="card-sub">Cetak ulang struk pelanggan atau batalkan (void) jika ada salah input.</p>
             </div>
-            <span class="badge mu">${T.length} struk</span>
+            <span class="badge mu" style="flex-shrink:0">${T.length} struk</span>
           </div>
 
           <div class="tbl-wrap">
@@ -3089,18 +3093,18 @@ function sRing(ym) {
     <div class="toolbar-row">
       <div class="flex-row">
         <input class="toolbar-search" placeholder="Cari bahan baku..." value="${esc(stokQ)}" oninput="stokQ=this.value;$('stok-tbody').innerHTML=stokRowsHtml('${ym}')">
-        <button class="chip sm ${onlyRestock ? "on" : ""}" onclick="onlyRestock=!onlyRestock;render()">
-          ${onlyRestock ? `${ICO.check} Perlu Restock` : `${ICO.filter} Perlu Restock`}
+        <button class="chip sm btn-ico-mob ${onlyRestock ? "on" : ""}" title="Filter Perlu Restock" aria-label="Filter Perlu Restock" onclick="onlyRestock=!onlyRestock;render()">
+          ${onlyRestock ? ICO.check : ICO.filter}<span class="ico-lbl"> Perlu Restock</span>
         </button>
       </div>
       <div class="flex-row">
         ${isOwner
-          ? `<select onchange="setStockMode(this.value)">
-               <option value="auto" ${on ? "selected" : ""}>Potong Otomatis + Manual</option>
-               <option value="manual" ${on ? "" : "selected"}>Catat Manual Saja</option>
+          ? `<select onchange="setStockMode(this.value)" style="max-width:140px">
+               <option value="auto" ${on ? "selected" : ""}>Otomatis + Manual</option>
+               <option value="manual" ${on ? "" : "selected"}>Manual Saja</option>
              </select>
-             <button class="btn sm" onclick="csvStok()">${ICO.dl} Unduh CSV</button>`
-          : `<span class="mu" style="font-size:12.5px">Pemotongan otomatis sesuai resep aktif</span>`}
+             <button class="btn sm btn-ico-mob" title="Unduh CSV Stok" aria-label="Unduh CSV Stok" onclick="csvStok()">${ICO.dl}<span class="ico-lbl"> Unduh CSV</span></button>`
+          : `<span class="mu ico-lbl" style="font-size:12.5px">Pemotongan otomatis sesuai resep aktif</span>`}
       </div>
     </div>
 
@@ -3743,13 +3747,13 @@ function wRing() {
     <div class="toolbar-row">
       <div class="flex-row">
         <input class="toolbar-search" placeholder="Cari bahan gudang..." value="${esc(whQ)}" oninput="whQ=this.value;$('wh-tbody').innerHTML=whRowsHtml()">
-        <button class="chip sm ${onlyWhRestock ? "on" : ""}" onclick="onlyWhRestock=!onlyWhRestock;gudang()">
-          ${onlyWhRestock ? `${ICO.check} Perlu Restock` : `${ICO.filter} Perlu Restock`}
+        <button class="chip sm btn-ico-mob ${onlyWhRestock ? "on" : ""}" title="Filter Perlu Restock" aria-label="Filter Perlu Restock" onclick="onlyWhRestock=!onlyWhRestock;gudang()">
+          ${onlyWhRestock ? ICO.check : ICO.filter}<span class="ico-lbl"> Perlu Restock</span>
         </button>
       </div>
       <div class="flex-row">
-        <button class="btn sm" onclick="openIngredientManager()">${ICO.plus} Bahan Baku</button>
-        <button class="btn sm" onclick="csvGudang()">${ICO.dl} Unduh CSV</button>
+        <button class="btn sm btn-ico-mob" title="Tambah Bahan Baku" aria-label="Tambah Bahan Baku" onclick="openIngredientManager()">${ICO.plus}<span class="ico-lbl"> Bahan Baku</span></button>
+        <button class="btn sm btn-ico-mob" title="Unduh CSV Gudang" aria-label="Unduh CSV Gudang" onclick="csvGudang()">${ICO.dl}<span class="ico-lbl"> Unduh CSV</span></button>
       </div>
     </div>
 
