@@ -928,8 +928,13 @@
     .master-tile b { font-size: 14px; }
     .master-tile small { font-size: 12px; color: var(--mu); line-height: 1.35; }
     .form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .set-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .card-hd-inline { flex-wrap: nowrap; align-items: center; }
     @media (max-width: 600px) {
       .master-grid, .form-2col { grid-template-columns: 1fr; }
+      .set-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .set-actions .btn { width: 100%; padding: 10px 8px; font-size: 13px; }
+      .btn-mob-full { width: 100%; }
     }
 
     /* Auto-Layout Form Panel (Catat Stok Outlet & Gudang) */
@@ -959,6 +964,12 @@
     }
     .sf-grid.wh {
       grid-template-columns: 150px minmax(190px, 1.4fr) 215px 105px minmax(140px, 1fr) auto;
+    }
+    .sf-grid.res {
+      grid-template-columns: minmax(200px, 1.5fr) 150px auto;
+    }
+    .sf-grid.ex {
+      grid-template-columns: minmax(160px, 1fr) 135px auto;
     }
     .sf-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     .sf-field label {
@@ -1029,7 +1040,7 @@
       .brand-tx small { display: none; }
       .sync-pill { padding: 5px 9px; font-size: 11px; }
       .icon-btn { width: 34px; height: 34px; }
-      main { padding: 10px 10px calc(var(--nav-h) + 22px + env(safe-area-inset-bottom, 0px)); }
+      main { padding: 10px 10px calc(var(--nav-h) + 38px + env(safe-area-inset-bottom, 0px)); }
       body.has-cart-bar main { padding-bottom: calc(var(--nav-h) + 88px + env(safe-area-inset-bottom, 0px)); }
       input, select, textarea { font-size: 16px; padding: 10px 11px; }
       .card { padding: 13px; border-radius: 14px; }
@@ -2536,16 +2547,23 @@ function rekapKasir() {
             </div>
           </div>
 
-          <div class="quick-cash" style="margin-top:0">
-            ${["Es Batu", "Gas LPG 3 Kg", "Plastik Kresek", "Parkir & Kebersihan"].map(p =>
-              `<button class="chip sm" onclick="$('en').value='${p}';$('ea').focus()">+ ${p}</button>`
-            ).join("")}
-          </div>
-
-          <div class="ex-form">
-            <input id="en" placeholder="Keterangan (mis. Beli es batu)" style="flex:1;min-width:140px">
-            <input id="ea" class="num" inputmode="numeric" placeholder="Nominal (Rp)" style="width:130px">
-            <button class="btn pri" onclick="addEx('${today}')">Catat</button>
+          <div class="form-panel" style="margin-bottom:12px">
+            <div class="quick-cash" style="margin:0 0 10px">
+              ${["Es Batu", "Gas LPG 3 Kg", "Plastik Kresek", "Parkir & Kebersihan"].map(p =>
+                `<button class="chip sm" onclick="$('en').value='${p}';$('ea').focus()">+ ${p}</button>`
+              ).join("")}
+            </div>
+            <div class="sf-grid ex">
+              <div class="sf-field sf-mob-full">
+                <label for="en">Keterangan</label>
+                <input id="en" placeholder="Mis. Beli es batu">
+              </div>
+              <div class="sf-field">
+                <label for="ea">Nominal (Rp)</label>
+                <input id="ea" class="num" inputmode="numeric" placeholder="0">
+              </div>
+              <button class="btn pri sf-submit sf-span-2" onclick="addEx('${today}')">Catat</button>
+            </div>
           </div>
 
           ${E.length
@@ -2664,16 +2682,23 @@ function rekap() {
             </div>
           </div>
 
-          <div class="quick-cash" style="margin-top:0">
-            ${["Es Batu", "Gas LPG 3 Kg", "Plastik Kresek", "Parkir & Kebersihan"].map(p =>
-              `<button class="chip sm" onclick="$('en').value='${p}';$('ea').focus()">+ ${p}</button>`
-            ).join("")}
-          </div>
-
-          <div class="ex-form">
-            <input id="en" placeholder="Keterangan (mis. Beli es batu)" style="flex:1;min-width:140px">
-            <input id="ea" class="num" inputmode="numeric" placeholder="Nominal (Rp)" style="width:130px">
-            <button class="btn pri" onclick="addEx()">Catat</button>
+          <div class="form-panel" style="margin-bottom:12px">
+            <div class="quick-cash" style="margin:0 0 10px">
+              ${["Es Batu", "Gas LPG 3 Kg", "Plastik Kresek", "Parkir & Kebersihan"].map(p =>
+                `<button class="chip sm" onclick="$('en').value='${p}';$('ea').focus()">+ ${p}</button>`
+              ).join("")}
+            </div>
+            <div class="sf-grid ex">
+              <div class="sf-field sf-mob-full">
+                <label for="en">Keterangan</label>
+                <input id="en" placeholder="Mis. Beli es batu">
+              </div>
+              <div class="sf-field">
+                <label for="ea">Nominal (Rp)</label>
+                <input id="ea" class="num" inputmode="numeric" placeholder="0">
+              </div>
+              <button class="btn pri sf-submit sf-span-2" onclick="addEx()">Catat</button>
+            </div>
           </div>
 
           ${E.length
@@ -3397,12 +3422,21 @@ function sRes() {
         : `<div class="empty"><b>Belum ada resep untuk menu ini</b><p>Tambahkan komposisi bahan baku di bawah.</p></div>`}
     </div>
 
-    <div class="flex-row" style="margin-top:10px">
-      <select id="rb" style="flex:1;min-width:160px">${STOK.map((s, i) => `<option value="${i}">${esc(s[0])} (${esc(s[1])})</option>`).join("")}</select>
-      <input id="rq" class="num" type="number" step="any" placeholder="Takaran / porsi" style="width:140px">
-      <button class="btn pri" onclick="addR()">+ Tambah Bahan</button>
+    <div class="form-panel" style="margin-top:14px;margin-bottom:10px">
+      <div class="form-panel-title">Tambah Komposisi Bahan ke Resep</div>
+      <div class="sf-grid res">
+        <div class="sf-field sf-mob-full">
+          <label for="rb">Bahan Baku</label>
+          <select id="rb">${STOK.map((s, i) => `<option value="${i}">${esc(s[0])} (${esc(s[1])})</option>`).join("")}</select>
+        </div>
+        <div class="sf-field">
+          <label for="rq">Takaran / Porsi</label>
+          <input id="rq" class="num" type="number" step="any" min="0.0001" placeholder="0.05">
+        </div>
+        <button class="btn pri sf-submit sf-span-2" onclick="addR()">+ Tambah Bahan</button>
+      </div>
     </div>
-    <button class="btn sm ghost" style="margin-top:12px" onclick="resetResep()">Kembalikan semua resep ke takaran bawaan</button>
+    <button class="btn sm ghost" style="margin-top:4px" onclick="resetResep()">Kembalikan semua resep ke takaran bawaan</button>
   `;
 }
 
@@ -3519,10 +3553,9 @@ function gudang() {
             <div class="date-grp">
               <input type="date" value="${day}" style="flex:1;width:auto" onchange="day=this.value;gudang()">
               <button class="btn sm" onclick="day=dk(Date.now());gudang()">Hari Ini</button>
-              <button class="btn sm" onclick="openIngredientManager()">+ Bahan Baku</button>
             </div>
             <div class="stok-subtabs" style="grid-template-columns:repeat(4,1fr)">
-              ${[["r","Gudang"],["c","Belanja & Kirim"],["o","Stok Outlet"],["e","Resep"]].map(s =>
+              ${[["r","Gudang"],["c","Mutasi"],["o","Outlet"],["e","Resep"]].map(s =>
                 `<button class="chip sm ${wsub === s[0] ? "on" : ""}" onclick="wsub='${s[0]}';gudang()">${s[1]}</button>`
               ).join("")}
             </div>
@@ -3569,7 +3602,10 @@ function wRing() {
           ${onlyWhRestock ? "✓ Perlu Restock" : "Filter Perlu Restock"}
         </button>
       </div>
-      <button class="btn sm" onclick="csvGudang()">Unduh CSV Gudang</button>
+      <div class="flex-row">
+        <button class="btn sm" onclick="openIngredientManager()">+ Bahan Baku</button>
+        <button class="btn sm" onclick="csvGudang()">Unduh CSV Gudang</button>
+      </div>
     </div>
 
     <div class="mu mob-scroll-hint" style="display:none;font-size:11.5px;margin:-4px 0 8px">Geser tabel ke kanan &rarr; untuk melihat <b>Sisa Gudang</b> &amp; <b>Status</b>.</div>
@@ -3718,7 +3754,7 @@ function setting() {
             ? `<div class="alert-banner ok">Masuk sebagai <b>${esc(authUser.email)}</b> (Owner). Seluruh data outlet &amp; gudang tersimpan otomatis ke cloud.</div>`
             : `<div class="alert-banner info">Anda sedang berada di mode lokal.</div>`}
 
-          <div class="flex-row">
+          <div class="set-actions">
             ${sbConnected ? `<button class="btn" onclick="syncNow()">Sinkronkan Data</button>` : ""}
             ${authUser ? `<button class="btn danger" onclick="confirmLogout()">Keluar Akun</button>` : ""}
           </div>
@@ -3776,7 +3812,7 @@ function setting() {
           <label class="fld">Pesan Penutup Struk</label>
           <input id="c3" value="${esc(CFG.foot)}" oninput="livePreview()">
 
-          <button class="btn pri" style="margin-top:14px" onclick="saveOutlet()">Simpan Profil Outlet</button>
+          <button class="btn pri btn-mob-full" style="margin-top:14px" onclick="saveOutlet()">Simpan Profil Outlet</button>
         </section>
 
         <section class="card">
@@ -3786,20 +3822,20 @@ function setting() {
               <p class="card-sub">Unduh cadangan data JSON atau bersihkan cache lokal browser (data di Supabase tetap aman).</p>
             </div>
           </div>
-          <div class="flex-row">
-            <button class="btn" onclick="backupJson()">Unduh Backup JSON</button>
-            <button class="btn danger" onclick="confirmResetAll()">Bersihkan Cache Lokal</button>
+          <div class="set-actions">
+            <button class="btn" onclick="backupJson()">Unduh Backup</button>
+            <button class="btn danger" onclick="confirmResetAll()">Bersihkan Cache</button>
           </div>
         </section>
       </div>
 
       <aside class="card cart-panel">
-        <div class="card-hd">
-          <div>
+        <div class="card-hd card-hd-inline">
+          <div style="min-width:0">
             <h2>Pratinjau Struk Thermal</h2>
-            <p class="card-sub">Tampilan langsung untuk kertas thermal 58mm / 80mm.</p>
+            <p class="card-sub">Kertas thermal 58mm / 80mm.</p>
           </div>
-          <button class="btn sm" onclick="testPrintReceipt()">Tes Cetak</button>
+          <button class="btn sm" style="flex-shrink:0" onclick="testPrintReceipt()">Tes Cetak</button>
         </div>
         <div id="rc-preview">${rcHtml(sampleTx)}</div>
       </aside>
