@@ -1,0 +1,6 @@
+# Rahasiakan file environment lokal & hasil build
+.env
+.env.local
+env.js
+dist/
+node_modules/

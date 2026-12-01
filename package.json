@@ -1,0 +1,9 @@
+{
+  "name": "pos-shi-kebab-croffle",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplikasi POS Kasir, Rekap & Stok Anti-Bocor untuk Shi Kebab & Shi Croffle",
+  "scripts": {
+    "build": "node scripts/build-env.js"
+  }
+}

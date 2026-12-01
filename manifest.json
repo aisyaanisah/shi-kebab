@@ -1,0 +1,18 @@
+{
+  "name": "POS Shi Kebab & Shi Croffle",
+  "short_name": "POS Shi",
+  "description": "Aplikasi kasir cepat, rekap harian, dan kontrol stok anti-bocor untuk Shi Kebab & Shi Croffle.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f3ee",
+  "theme_color": "#c2410c",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
