@@ -1256,7 +1256,8 @@ let pickedToppings = new Set();
 const ROLE_TABS = {
   cashier: [
     { id: "k", label: "Kasir", mob: "Kasir", ico: `<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 10h20"/>` },
-    { id: "t", label: "Stok Outlet", mob: "Stok Outlet", ico: `<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>` }
+    { id: "rk", label: "Rekap Shift", mob: "Rekap", ico: `<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>` },
+    { id: "t", label: "Stok Outlet", mob: "Stok", ico: `<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>` }
   ],
   owner: [
     { id: "r", label: "Rekap", mob: "Rekap", ico: `<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>` },
@@ -1715,6 +1716,7 @@ function render() {
   updateHeader();
   document.body.classList.toggle("has-cart-bar", tab === "k" && cartCount() > 0);
   if (tab === "k") kasir();
+  else if (tab === "rk") rekapKasir();
   else if (tab === "r") rekap();
   else if (tab === "t") stok();
   else if (tab === "w") gudang();
@@ -2305,7 +2307,97 @@ function prn() {
   catch { toast("Dialog cetak diblokir browser. Coba buka di tab baru.", "bad"); }
 }
 
-// ==================== TAB 2: REKAP ====================
+// ==================== TAB KASIR: REKAP SHIFT (LITE - HARI INI) ====================
+function rekapKasir() {
+  const today = dk(Date.now());
+  const T = TX.filter(x => dk(x.ts) === today);
+  const E = EX.filter(x => dk(x.ts) === today);
+  const om = T.reduce((s, x) => s + x.total, 0);
+  const cash = T.filter(x => isCashMethod(x.method)).reduce((s, x) => s + x.total, 0);
+  const nc = om - cash;
+  const ex = E.reduce((s, x) => s + x.amt, 0);
+  const tglLabel = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+  $("v").innerHTML = `
+    <main class="full">
+      <section class="card">
+        <div class="card-hd">
+          <div>
+            <h2>Rekap Shift Hari Ini</h2>
+            <p class="card-sub">${esc(tglLabel)} &middot; Ringkasan cepat untuk tutup kasir &amp; serah terima laci.</p>
+          </div>
+          <span class="badge info">Mode Kasir</span>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><small>Total Transaksi</small><b class="num">${T.length} struk</b><span class="hint">Pesanan hari ini</span></div>
+          <div class="stat"><small>Tunai di Laci</small><b class="num">${rp(cash)}</b><span class="hint">Uang fisik hasil jualan</span></div>
+          <div class="stat"><small>Non-Tunai</small><b class="num">${rp(nc)}</b><span class="hint">QRIS &amp; ojek online</span></div>
+          <div class="stat ok"><small>Setoran Bersih</small><b class="num">${rp(om - ex)}</b><span class="hint">Setelah potong pengeluaran (${rp(ex)})</span></div>
+        </div>
+      </section>
+
+      <div class="two-col-cards">
+        <section class="card" style="margin-top:0">
+          <div class="card-hd">
+            <div>
+              <h2>Catat Pengeluaran Shift</h2>
+              <p class="card-sub">Catat kas keluar hari ini (es batu, gas, kresek). Penghapusan/edit hanya oleh Owner.</p>
+            </div>
+          </div>
+
+          <div class="quick-cash" style="margin-top:0">
+            ${["Es Batu", "Gas LPG 3 Kg", "Plastik Kresek", "Parkir & Kebersihan"].map(p =>
+              `<button class="chip sm" onclick="$('en').value='${p}';$('ea').focus()">+ ${p}</button>`
+            ).join("")}
+          </div>
+
+          <div class="ex-form">
+            <input id="en" placeholder="Keterangan (mis. Beli es batu)" style="flex:1;min-width:140px">
+            <input id="ea" class="num" inputmode="numeric" placeholder="Nominal (Rp)" style="width:130px">
+            <button class="btn pri" onclick="addEx('${today}')">Catat</button>
+          </div>
+
+          ${E.length
+            ? E.map(x => `
+                <div class="row">
+                  <span><b>${esc(x.note)}</b></span>
+                  <b class="bad num">${rp(x.amt)}</b>
+                </div>`).join("")
+            : `<div class="empty"><b>Belum ada pengeluaran hari ini</b><p>Kas keluar yang dicatat otomatis mengurangi hitungan setoran.</p></div>`}
+        </section>
+
+        <section class="card" style="margin-top:0">
+          <div class="card-hd">
+            <div>
+              <h2>Transaksi Hari Ini (${T.length})</h2>
+              <p class="card-sub">Cetak ulang struk pelanggan bila diperlukan. Pembatalan (void) dilakukan oleh Owner.</p>
+            </div>
+          </div>
+
+          ${T.length
+            ? T.slice().reverse().map(x => `
+                <div class="row">
+                  <div style="min-width:0">
+                    <b class="num">${esc(x.id)}</b>
+                    <div class="mu" style="font-size:12px">
+                      ${new Date(x.ts).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" })}
+                      &middot; <span class="badge info">${esc(methodLabel(x.method))}</span>
+                    </div>
+                  </div>
+                  <div class="flex-row" style="flex-shrink:0">
+                    <b class="num">${rp(x.total)}</b>
+                    <button class="btn sm" onclick="rep('${esc(x.id)}')">Struk</button>
+                  </div>
+                </div>`).join("")
+            : `<div class="empty"><b>Belum ada transaksi hari ini</b><p>Transaksi dari tab Kasir akan langsung muncul di sini.</p></div>`}
+        </section>
+      </div>
+    </main>
+  `;
+}
+
+// ==================== TAB 2: REKAP (OWNER LENGKAP) ====================
 function rekap() {
   const T = TX.filter(x => dk(x.ts) === day);
   const E = EX.filter(x => dk(x.ts) === day);
@@ -2438,22 +2530,23 @@ function rekap() {
   `;
 }
 
-async function addEx() {
+async function addEx(targetDate = null) {
+  const dt = targetDate || day;
   const amt = +$("ea").value;
   const note = ($("en").value || "").trim() || "Pengeluaran Operasional";
   if (!amt || amt <= 0) return toast("Masukkan nominal pengeluaran terlebih dahulu.", "bad");
 
-  const obj = { ts: new Date(day + "T12:00:00").getTime() + EX.length, note, amt };
+  const obj = { ts: new Date(dt + "T12:00:00").getTime() + EX.length, note, amt };
   if (sb && sbConnected) {
     const { data, error } = await sb.from("expenses").insert({
-      outlet_id: SB_CFG.outletId || 1, business_date: day, description: note, amount: amt
+      outlet_id: SB_CFG.outletId || 1, business_date: dt, description: note, amount: amt
     }).select("id").single();
     if (!error && data) obj.sbId = data.id;
   }
   EX.push(obj);
   sv("ex", EX);
   toast("Pengeluaran berhasil dicatat.", "ok");
-  rekap();
+  render();
 }
 
 async function delEx(t, sbId) {
