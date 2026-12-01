@@ -1481,6 +1481,11 @@ async function doLogout() {
   if (sb) await sb.auth.signOut();
   authUser = null;
   sbConnected = false;
+  userRole = "cashier";
+  cart = {};
+  paid = "";
+  cartDrawerOpen = false;
+  document.body.classList.remove("has-cart-bar");
   $("auth-pass").value = "";
   updateHeader();
   if (REQUIRE_AUTH) {
@@ -2149,7 +2154,7 @@ async function saveMenu(e, editIdx = null) {
   }
 
   openMenuManager();
-  kasir();
+  render();
 }
 
 async function deleteMenu(idx) {
@@ -2162,7 +2167,7 @@ async function deleteMenu(idx) {
   if (sb && sbConnected) await sb.from("menu_items").update({ active: false }).eq("name", name);
   toast(`Menu "${name}" dihapus dari daftar.`);
   openMenuManager();
-  kasir();
+  render();
 }
 
 function add(i, d) {
@@ -2198,8 +2203,15 @@ async function pay() {
   if (p < t) return toast("Uang yang diterima masih kurang dari total tagihan.", "bad");
 
   const todayKey = dk(Date.now());
-  const seq = TX.filter(x => dk(x.ts) === todayKey).length + 1;
-  const orderNo = todayKey.replace(/-/g, "") + "-" + String(seq).padStart(3, "0");
+  const todayPrefix = todayKey.replace(/-/g, "") + "-";
+  const maxSeq = TX.reduce((mx, x) => {
+    if (String(x.id).startsWith(todayPrefix)) {
+      const num = parseInt(String(x.id).slice(todayPrefix.length), 10) || 0;
+      return Math.max(mx, num);
+    }
+    return mx;
+  }, 0);
+  let orderNo = todayPrefix + String(maxSeq + 1).padStart(3, "0");
   const items = Object.entries(cart).map(([k, q]) => {
     const info = parseCartKey(k);
     return info ? { n: info.name, q, p: info.price } : null;
@@ -2213,9 +2225,9 @@ async function pay() {
 
   if (sb && sbConnected) {
     try {
-      const { data: orderId, error } = await sb.rpc("create_pos_order", {
+      const rpcParams = no => ({
         p_outlet_id: SB_CFG.outletId || 1,
-        p_order_no: orderNo,
+        p_order_no: no,
         p_business_date: todayKey,
         p_cashier_name: activePic,
         p_method: meth,
@@ -2224,8 +2236,15 @@ async function pay() {
         p_change_given: isCash ? (p - t) : null,
         p_items: items.map(it => ({ name: it.n, qty: it.q, price: it.p }))
       });
-      if (error) throw error;
-      txObj.sbId = orderId;
+      let res = await sb.rpc("create_pos_order", rpcParams(orderNo));
+      // Jika terjadi bentrok nomor order (mis. setelah void atau 2 perangkat bersamaan), retry dengan nomor unik
+      if (res.error && (res.error.code === "23505" || String(res.error.message || "").includes("duplicate"))) {
+        orderNo = todayPrefix + String(maxSeq + 1).padStart(3, "0") + "-" + String(Date.now()).slice(-3);
+        txObj.id = orderNo;
+        res = await sb.rpc("create_pos_order", rpcParams(orderNo));
+      }
+      if (res.error) throw res.error;
+      txObj.sbId = res.data;
       toast(`Pembayaran #${orderNo} berhasil & tersimpan ke cloud!`, "ok");
     } catch (err) {
       console.error(err);
@@ -2684,7 +2703,7 @@ function sRing(ym) {
       </div>
       <div class="flex-row">
         ${isOwner
-          ? `<select onchange="CFG.mode=this.value;sv('cfg',CFG);render()">
+          ? `<select onchange="setStockMode(this.value)">
                <option value="auto" ${on ? "selected" : ""}>Potong Otomatis + Manual</option>
                <option value="manual" ${on ? "" : "selected"}>Catat Manual Saja</option>
              </select>
@@ -2726,7 +2745,7 @@ function sCat(ym) {
   return `
     <p class="card-sub" style="margin-bottom:10px">Catat <b>belanja restock masuk</b> atau <b>pemakaian di luar resep</b> (bahan rusak, tumpah, ganti tabung gas, kresek).</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:14px">
-      <input type="date" id="lt" value="${t.startsWith(ym) ? t : ym + "-01"}">
+      <input type="date" id="lt" value="${day}">
       <select id="lb">${STOK.map((s, i) => `<option value="${i}">${esc(s[0])} (${esc(s[1])})</option>`).join("")}</select>
       <select id="lj"><option value="m">Belanja Masuk (+)</option><option value="p">Pemakaian Manual (-)</option></select>
       <input id="lq" class="num" type="number" step="any" placeholder="Jumlah">
@@ -2999,7 +3018,17 @@ async function saveIngredient(e, editIdx = null) {
   }
 
   openIngredientManager();
-  stok();
+  render();
+}
+
+async function setStockMode(val) {
+  CFG.mode = val;
+  sv("cfg", CFG);
+  if (sb && sbConnected) {
+    await sb.from("outlets").update({ stock_mode: val }).eq("id", SB_CFG.outletId || 1);
+  }
+  toast("Mode pemotongan stok diperbarui.", "ok");
+  render();
 }
 
 async function deleteIngredient(idx) {
@@ -3007,20 +3036,38 @@ async function deleteIngredient(idx) {
   if (!target) return;
   const name = target[0];
   STOK.splice(idx, 1);
-  // Perbaiki index referensi di SL & RS agar tetap konsisten
+
+  // Re-index SS, WS, SL, WH, dan RS agar tidak ada indeks yang bergeser salah
+  const nextSS = {}, nextWS = {};
+  Object.keys(SS).forEach(k => {
+    const n = +k;
+    if (n < idx) nextSS[n] = SS[k];
+    else if (n > idx) nextSS[n - 1] = SS[k];
+  });
+  Object.keys(WS).forEach(k => {
+    const n = +k;
+    if (n < idx) nextWS[n] = WS[k];
+    else if (n > idx) nextWS[n - 1] = WS[k];
+  });
+  SS = nextSS;
+  WS = nextWS;
   SL = SL.filter(l => l.i !== idx).map(l => (l.i > idx ? Object.assign({}, l, { i: l.i - 1 }) : l));
+  WH = WH.filter(w => w.i !== idx).map(w => (w.i > idx ? Object.assign({}, w, { i: w.i - 1 }) : w));
   Object.keys(RS).forEach(mName => {
     RS[mName] = (RS[mName] || []).filter(r => r[0] !== idx).map(r => [r[0] > idx ? r[0] - 1 : r[0], r[1]]);
   });
   sv("stok_list", STOK);
+  sv("sk", SS);
+  sv("ws", WS);
   sv("sl", SL);
+  sv("wh", WH);
   sv("rs", RS);
   if (sb && sbConnected && sbIngMap[name]) {
     await sb.from("ingredients").update({ active: false }).eq("id", sbIngMap[name]);
   }
   toast(`Bahan "${name}" dihapus.`);
   openIngredientManager();
-  stok();
+  render();
 }
 
 function sRes() {
@@ -3032,15 +3079,18 @@ function sRes() {
 
     <div style="margin:12px 0">
       ${R.length
-        ? R.map((r, k) => `
+        ? R.map((r, k) => {
+            if (!STOK[r[0]]) return "";
+            return `
             <div class="row">
               <b>${esc(STOK[r[0]][0])}</b>
               <div class="flex-row">
-                <input type="number" step="any" class="num" value="${r[1]}" style="width:88px" onchange="setR(${k},this.value)">
+                <input type="number" step="any" min="0" class="num" value="${r[1]}" style="width:88px" onchange="setR(${k},this.value)">
                 <span class="mu" style="min-width:50px">${esc(STOK[r[0]][1])}</span>
                 <button class="btn sm danger" onclick="delR(${k})">Hapus</button>
               </div>
-            </div>`).join("")
+            </div>`;
+          }).join("")
         : `<div class="empty"><b>Belum ada resep untuk menu ini</b><p>Tambahkan komposisi bahan baku di bawah.</p></div>`}
     </div>
 
@@ -3236,7 +3286,7 @@ function wCat(ym) {
   return `
     <p class="card-sub" style="margin-bottom:10px">Catat <b>Belanja Masuk Gudang (+)</b> atau <b>Kirim ke Outlet (-)</b>. Saat mengirim ke outlet, stok di outlet otomatis bertambah!</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:14px">
-      <input type="date" id="wt" value="${t.startsWith(ym) ? t : ym + "-01"}">
+      <input type="date" id="wt" value="${day}">
       <select id="wb">${STOK.map((s, i) => `<option value="${i}">${esc(s[0])} (${esc(s[1])})</option>`).join("")}</select>
       <select id="wj">
         <option value="transfer_to_outlet">Kirim ke Outlet (- Gudang, + Outlet)</option>
@@ -3297,8 +3347,13 @@ async function addWh() {
 
 async function delWh(ts, sbId) {
   if (sb && sbConnected && sbId) await sb.from("warehouse_movements").delete().eq("id", sbId);
+  const removed = WH.find(w => w.ts === ts);
   WH = WH.filter(w => w.ts !== ts);
   sv("wh", WH);
+  if (removed && removed.t === "transfer_to_outlet") {
+    SL = SL.filter(l => l.ts !== ts + 1);
+    sv("sl", SL);
+  }
   toast("Catatan gudang dihapus.");
   gudang();
 }
