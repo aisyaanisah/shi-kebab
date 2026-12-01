@@ -94,7 +94,8 @@
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body { overflow-x: hidden; min-height: 100%; }
+    html { scrollbar-gutter: stable; overflow-y: scroll; overflow-x: hidden; min-height: 100%; }
+    body { overflow-x: hidden; min-height: 100%; }
     body {
       margin: 0;
       background: var(--bg);
@@ -1375,25 +1376,33 @@ function showAuthMsg(msg, type = "bad") {
   box.style.display = "flex";
 }
 
+let lastNavRole = "";
 function renderNav() {
   const items = ROLE_TABS[userRole] || ROLE_TABS.cashier;
   const dn = $("desk-nav"), mn = $("mob-nav");
-  if (dn) {
-    dn.innerHTML = items.map(it => `
-      <button class="tab ${tab === it.id ? "on" : ""}" data-t="${it.id}" onclick="goTab('${it.id}')">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">${it.ico}</svg>
-        ${it.label}
-      </button>
-    `).join("");
-  }
-  if (mn) {
-    mn.style.gridTemplateColumns = `repeat(${items.length}, 1fr)`;
-    mn.innerHTML = items.map(it => `
-      <button class="${tab === it.id ? "on" : ""}" data-t="${it.id}" onclick="goTab('${it.id}')">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">${it.ico}</svg>
-        <span>${it.mob}</span>
-      </button>
-    `).join("");
+  if (lastNavRole !== userRole || !dn?.children.length) {
+    lastNavRole = userRole;
+    if (dn) {
+      dn.innerHTML = items.map(it => `
+        <button class="tab ${tab === it.id ? "on" : ""}" data-t="${it.id}" onclick="goTab('${it.id}')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">${it.ico}</svg>
+          ${it.label}
+        </button>
+      `).join("");
+    }
+    if (mn) {
+      mn.style.gridTemplateColumns = `repeat(${items.length}, 1fr)`;
+      mn.innerHTML = items.map(it => `
+        <button class="${tab === it.id ? "on" : ""}" data-t="${it.id}" onclick="goTab('${it.id}')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">${it.ico}</svg>
+          <span>${it.mob}</span>
+        </button>
+      `).join("");
+    }
+  } else {
+    document.querySelectorAll("#desk-nav .tab, #mob-nav button").forEach(b => {
+      b.classList.toggle("on", b.dataset.t === tab);
+    });
   }
 }
 
