@@ -928,6 +928,30 @@
     .master-tile b { font-size: 14px; }
     .master-tile small { font-size: 12px; color: var(--mu); line-height: 1.35; }
     .form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .log-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .log-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--bd);
+      border-radius: 12px;
+      background: var(--sf);
+      transition: border-color .15s;
+    }
+    .log-card:hover { border-color: var(--ac); }
+    .log-left { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .log-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .log-meta { font-size: 12px; color: var(--mu); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .log-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .log-qty { font-size: 14.5px; font-weight: 800; padding: 4px 10px; border-radius: 8px; }
+    .log-qty.in { background: var(--ok-soft); color: var(--ok); }
+    .log-qty.out { background: var(--warn-soft); color: var(--warn); }
+    @media (max-width: 560px) {
+      .log-card { flex-direction: column; align-items: stretch; gap: 10px; padding: 11px 12px; }
+      .log-right { justify-content: space-between; border-top: 1px dashed var(--bd); padding-top: 8px; }
+    }
     .set-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .card-hd-inline { flex-wrap: nowrap; align-items: center; }
     @media (max-width: 600px) {
@@ -1905,7 +1929,7 @@ async function pullFromSupabase() {
 
   const { data: movs } = await sb
     .from("stock_movements")
-    .select("id,ingredient_id,business_date,type,qty,created_at")
+    .select("id,ingredient_id,business_date,type,qty,note,created_at")
     .eq("outlet_id", oid)
     .in("type", ["purchase", "usage_manual"])
     .gte("business_date", since);
@@ -1917,7 +1941,8 @@ async function pullFromSupabase() {
       ts: new Date(m.business_date + "T12:00:00").getTime() + (m.id % 1000),
       i: idToIdx[m.ingredient_id],
       q: Math.abs(Number(m.qty)),
-      t: m.type === "purchase" ? "m" : "p"
+      t: m.type === "purchase" ? "m" : "p",
+      note: m.note || ""
     }));
     sv("sl", SL);
   }
@@ -3060,8 +3085,22 @@ function sRing(ym) {
   `;
 }
 
+function actorLabel() {
+  const roleTx = userRole === "owner" ? "Owner" : "Kasir";
+  const who = CFG.pic || (authUser ? authUser.email.split("@")[0] : "");
+  return who ? `${roleTx} (${who})` : roleTx;
+}
+
+function parseLogSender(note) {
+  const n = String(note || "");
+  if (/gudang|owner/i.test(n)) return { fromOwner: true, badge: "Kiriman Owner / Gudang", cls: "info", text: n };
+  if (/kasir/i.test(n)) return { fromOwner: false, badge: "Kasir", cls: "mu", text: n };
+  return { fromOwner: false, badge: "", cls: "mu", text: n || "Dicatat dari POS" };
+}
+
 function sCat(ym) {
   const L = SL.filter(l => dk(l.ts).startsWith(ym)).sort((a, b) => b.ts - a.ts);
+  const isOwner = userRole === "owner";
   return `
     <div class="form-panel">
       <div class="form-panel-title">Catat Pergerakan Stok Outlet</div>
@@ -3092,19 +3131,36 @@ function sCat(ym) {
       <span class="badge mu">${L.length} catatan</span>
     </div>
     ${L.length
-      ? L.map(l => `
-          <div class="row">
-            <div>
-              <span class="badge ${l.t === "m" ? "ok" : "warn"}">${l.t === "m" ? "Stok Masuk" : "Pakai Manual"}</span>
-              <b style="margin-left:6px">${esc(STOK[l.i] ? STOK[l.i][0] : "-")}</b>
-              <div class="mu" style="font-size:12px">${dk(l.ts)}</div>
+      ? `<div class="log-list">${L.map(l => {
+          const info = parseLogSender(l.note);
+          const canModify = isOwner || !info.fromOwner;
+          const tgl = new Date(l.ts).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+          return `
+          <div class="log-card">
+            <div class="log-left">
+              <div class="log-top">
+                <span class="badge ${l.t === "m" ? (info.fromOwner ? "info" : "ok") : "warn"}">
+                  ${l.t === "m" ? (info.fromOwner ? "Kiriman Gudang" : "Stok Masuk") : "Pakai Manual"}
+                </span>
+                <b style="font-size:14px">${esc(STOK[l.i] ? STOK[l.i][0] : "-")}</b>
+              </div>
+              <div class="log-meta">
+                <span>${tgl}</span>
+                <span>&middot;</span>
+                <span>${esc(info.text)}</span>
+              </div>
             </div>
-            <div class="flex-row">
-              <b class="num">${l.t === "m" ? "+" : "-"}${f2(l.q)} ${esc(STOK[l.i] ? STOK[l.i][1] : "")}</b>
-              <button class="btn sm" onclick="editL(${l.ts})">Edit</button>
-              <button class="btn sm danger" onclick="delL(${l.ts}, ${l.sbId || "null"})">Hapus</button>
+            <div class="log-right">
+              <span class="log-qty num ${l.t === "m" ? "in" : "out"}">${l.t === "m" ? "+" : "-"}${f2(l.q)} ${esc(STOK[l.i] ? STOK[l.i][1] : "")}</span>
+              ${canModify
+                ? `<div class="flex-row">
+                     <button class="btn sm" onclick="editL(${l.ts})">${ICO.edit} Edit</button>
+                     <button class="btn sm danger" onclick="delL(${l.ts}, ${l.sbId || "null"})">${ICO.trash} Hapus</button>
+                   </div>`
+                : `<span class="badge mu">Terkunci Owner</span>`}
             </div>
-          </div>`).join("")
+          </div>`;
+        }).join("")}</div>`
       : `<div class="empty"><b>Belum ada catatan stok bulan ini</b><p>Isi form di atas saat menerima kiriman bahan atau mencatat pemakaian manual.</p></div>`}
   `;
 }
@@ -3113,23 +3169,24 @@ async function addL() {
   const q = +$("lq").value;
   if (!q || q <= 0) return toast("Masukkan jumlah bahan yang valid.", "bad");
   const idx = +$("lb").value, tVal = $("lj").value, dt = $("lt").value;
-  const obj = { ts: new Date(dt + "T12:00:00").getTime() + SL.length, i: idx, q, t: tVal };
+  const noteText = (tVal === "m" ? "Dicatat masuk oleh " : "Dicatat pakai oleh ") + actorLabel();
+  const obj = { ts: new Date(dt + "T12:00:00").getTime() + SL.length, i: idx, q, t: tVal, note: noteText };
 
-  if (sb && sbConnected && sbIngMap[STOK[idx][0]]) {
+  if (sb && sbConnected && STOK[idx] && sbIngMap[STOK[idx][0]]) {
     const { data, error } = await sb.from("stock_movements").insert({
       outlet_id: SB_CFG.outletId || 1,
       ingredient_id: sbIngMap[STOK[idx][0]],
       business_date: dt,
       type: tVal === "m" ? "purchase" : "usage_manual",
       qty: tVal === "m" ? q : -q,
-      note: tVal === "m" ? "Belanja stok dari POS" : "Pemakaian manual dari POS"
+      note: noteText
     }).select("id").single();
     if (!error && data) obj.sbId = data.id;
   }
   SL.push(obj);
   sv("sl", SL);
   toast("Pergerakan stok berhasil disimpan.", "ok");
-  stok();
+  render();
 }
 
 async function delL(t, sbId) {
@@ -3699,18 +3756,27 @@ function wCat(ym) {
       <span class="badge mu">${L.length} mutasi</span>
     </div>
     ${L.length
-      ? L.map(w => `
-          <div class="row">
-            <div>
-              <span class="badge ${w.t === "purchase" ? "ok" : "info"}">${w.t === "purchase" ? "Belanja Gudang" : "Kirim ke Outlet"}</span>
-              <b style="margin-left:6px">${esc(STOK[w.i] ? STOK[w.i][0] : "-")}</b>
-              <div class="mu" style="font-size:12px">${dk(w.ts)}${w.note ? " · " + esc(w.note) : ""}</div>
+      ? `<div class="log-list">${L.map(w => {
+          const tgl = new Date(w.ts).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+          return `
+          <div class="log-card">
+            <div class="log-left">
+              <div class="log-top">
+                <span class="badge ${w.t === "purchase" ? "ok" : "info"}">${w.t === "purchase" ? "Belanja Gudang" : "Kirim ke Outlet"}</span>
+                <b style="font-size:14px">${esc(STOK[w.i] ? STOK[w.i][0] : "-")}</b>
+              </div>
+              <div class="log-meta">
+                <span>${tgl}</span>
+                <span>&middot;</span>
+                <span>${esc(w.note || "Dicatat oleh Owner")}</span>
+              </div>
             </div>
-            <div class="flex-row">
-              <b class="num">${w.t === "purchase" ? "+" : "-"}${f2(w.q)} ${esc(STOK[w.i] ? STOK[w.i][1] : "")}</b>
-              <button class="btn sm danger" onclick="delWh(${w.ts}, ${w.sbId || "null"})">Hapus</button>
+            <div class="log-right">
+              <span class="log-qty num ${w.t === "purchase" ? "in" : "out"}">${w.t === "purchase" ? "+" : "-"}${f2(w.q)} ${esc(STOK[w.i] ? STOK[w.i][1] : "")}</span>
+              <button class="btn sm danger" onclick="delWh(${w.ts}, ${w.sbId || "null"})">${ICO.trash} Hapus</button>
             </div>
-          </div>`).join("")
+          </div>`;
+        }).join("")}</div>`
       : `<div class="empty"><b>Belum ada mutasi gudang bulan ini</b><p>Catat belanja supplier atau pengiriman stok ke outlet di form atas.</p></div>`}
   `;
 }
@@ -3719,7 +3785,11 @@ async function addWh() {
   const q = +$("wq").value;
   if (!q || q <= 0) return toast("Masukkan jumlah stok yang valid.", "bad");
   const idx = +$("wb").value, tVal = $("wj").value, dt = $("wt").value;
-  const note = ($("wn").value || "").trim() || (tVal === "purchase" ? "Belanja supplier" : "Kiriman dari Gudang");
+  const rawNote = ($("wn").value || "").trim();
+  const sender = actorLabel();
+  const note = tVal === "purchase"
+    ? `Belanja masuk oleh ${sender}${rawNote ? " · " + rawNote : ""}`
+    : `Dikirim ke Outlet oleh ${sender}${rawNote ? " · " + rawNote : ""}`;
   const obj = { ts: new Date(dt + "T12:00:00").getTime() + WH.length, i: idx, q, t: tVal, note };
 
   if (sb && sbConnected && STOK[idx] && sbIngMap[STOK[idx][0]]) {
@@ -3738,7 +3808,7 @@ async function addWh() {
   WH.push(obj);
   sv("wh", WH);
   if (tVal === "transfer_to_outlet") {
-    SL.push({ ts: obj.ts + 1, i: idx, q, t: "m" });
+    SL.push({ ts: obj.ts + 1, i: idx, q, t: "m", note });
     sv("sl", SL);
     toast(`Berhasil kirim ${f2(q)} ${STOK[idx][1]} ${STOK[idx][0]} ke Outlet!`, "ok");
   } else {
