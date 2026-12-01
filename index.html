@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <title>POS Shi Kebab &amp; Shi Croffle — Kasir &amp; Stok Pintar</title>
+  <title>POS Shi Kebab &amp; Shi Croffle — Kasir, Rekap &amp; Stok</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#c2410c">
   <meta name="mobile-web-app-capable" content="yes">
@@ -19,11 +19,11 @@
   <style>
     :root {
       --bg: #f6f3ee;
-      --bg2: #ede8df;
+      --bg2: #ece6dc;
       --sf: #ffffff;
       --sf-hover: #fcfaf7;
-      --tx: #1f1b16;
-      --mu: #6e655a;
+      --tx: #1e1a15;
+      --mu: #6d6459;
       --bd: #e5dfd5;
       --ac: #c2410c;
       --ac-hover: #9a3412;
@@ -37,8 +37,8 @@
       --bad-soft: #fee2e2;
       --info: #1d4ed8;
       --info-soft: #dbeafe;
-      --shadow: 0 2px 10px rgba(31, 27, 22, 0.05);
-      --shadow-lg: 0 14px 36px rgba(31, 27, 22, 0.18);
+      --shadow: 0 2px 10px rgba(30, 26, 21, 0.05);
+      --shadow-lg: 0 16px 40px rgba(30, 26, 21, 0.16);
       --r: 14px;
       --r-sm: 10px;
       --nav-h: 64px;
@@ -46,8 +46,8 @@
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
-        --bg: #141210;
-        --bg2: #1d1a16;
+        --bg: #13110f;
+        --bg2: #1c1915;
         --sf: #211e1a;
         --sf-hover: #2a2621;
         --tx: #f5f0e8;
@@ -65,13 +65,13 @@
         --bad-soft: rgba(248, 113, 113, 0.15);
         --info: #60a5fa;
         --info-soft: rgba(96, 165, 250, 0.15);
-        --shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
-        --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.5);
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+        --shadow-lg: 0 20px 44px rgba(0, 0, 0, 0.55);
       }
     }
     :root[data-theme="dark"] {
-      --bg: #141210;
-      --bg2: #1d1a16;
+      --bg: #13110f;
+      --bg2: #1c1915;
       --sf: #211e1a;
       --sf-hover: #2a2621;
       --tx: #f5f0e8;
@@ -89,12 +89,12 @@
       --bad-soft: rgba(248, 113, 113, 0.15);
       --info: #60a5fa;
       --info-soft: rgba(96, 165, 250, 0.15);
-      --shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
-      --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.5);
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+      --shadow-lg: 0 20px 44px rgba(0, 0, 0, 0.55);
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body { overflow-x: hidden; }
+    html, body { overflow-x: hidden; min-height: 100%; }
     body {
       margin: 0;
       background: var(--bg);
@@ -108,7 +108,68 @@
     button { touch-action: manipulation; }
     .num { font-variant-numeric: tabular-nums; }
 
-    /* Top Header */
+    /* ==================== LOGIN-FIRST GATE ==================== */
+    /* Default: layar login langsung tampil, aplikasi utama tersembunyi sampai login berhasil */
+    #app-shell { display: none; }
+    body.unlocked #app-shell { display: block; }
+    body.unlocked #auth-gate { display: none; }
+
+    #auth-gate {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background:
+        radial-gradient(circle at top right, rgba(234, 88, 12, 0.12), transparent 45%),
+        radial-gradient(circle at bottom left, rgba(194, 65, 12, 0.08), transparent 45%),
+        var(--bg);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--sf);
+      border: 1px solid var(--bd);
+      border-radius: 20px;
+      padding: 30px 26px;
+      box-shadow: var(--shadow-lg);
+    }
+    .auth-head { text-align: center; margin-bottom: 22px; }
+    .auth-head .brand-logo {
+      width: 54px;
+      height: 54px;
+      font-size: 23px;
+      border-radius: 15px;
+      margin: 0 auto 12px;
+    }
+    .auth-head h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+    .auth-head p { margin: 6px 0 0; font-size: 13px; color: var(--mu); line-height: 1.45; }
+    .pw-wrap { position: relative; }
+    .pw-wrap input { padding-right: 44px; }
+    .pw-toggle {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 0;
+      background: transparent;
+      color: var(--mu);
+      padding: 6px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .pw-toggle:hover { background: var(--bg); color: var(--tx); }
+    .auth-foot {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--mu);
+    }
+
+    /* ==================== TOP HEADER ==================== */
     header {
       position: sticky;
       top: 0;
@@ -118,12 +179,12 @@
       box-shadow: var(--shadow);
     }
     .hdr-in {
-      max-width: 1320px;
+      max-width: 1340px;
       margin: auto;
-      padding: 10px 16px;
+      padding: 10px 18px;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
     }
     .brand {
       display: flex;
@@ -163,17 +224,14 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .nav {
-      display: flex;
-      gap: 6px;
-    }
+    .nav { display: flex; gap: 6px; }
     .nav .tab {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 8px 14px;
+      padding: 8px 15px;
       border-radius: 10px;
-      font-weight: 600;
+      font-weight: 700;
       font-size: 13.5px;
       border: 1px solid transparent;
       background: transparent;
@@ -208,13 +266,7 @@
       white-space: nowrap;
       transition: all .15s;
     }
-    .sync-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--mu);
-      flex-shrink: 0;
-    }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mu); flex-shrink: 0; }
     .sync-pill.online { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
     .sync-pill.online .sync-dot { background: var(--ok); }
     .sync-pill.syncing { background: var(--info-soft); border-color: transparent; color: var(--info); }
@@ -246,7 +298,7 @@
       padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
       grid-template-columns: repeat(4, 1fr);
       gap: 4px;
-      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+      box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.07);
     }
     .mob-nav button {
       border: 0;
@@ -264,19 +316,16 @@
       cursor: pointer;
       transition: all .15s;
     }
-    .mob-nav button.on {
-      color: var(--ac);
-      background: var(--ac-soft);
-    }
+    .mob-nav button.on { color: var(--ac); background: var(--ac-soft); }
 
-    /* Layout & Cards */
+    /* ==================== LAYOUT & CARDS ==================== */
     main {
-      max-width: 1320px;
+      max-width: 1340px;
       margin: 0 auto;
-      padding: 16px;
+      padding: 18px;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 380px;
-      gap: 16px;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      gap: 18px;
       align-items: start;
     }
     main.full { grid-template-columns: minmax(0, 1fr); }
@@ -286,7 +335,7 @@
       background: var(--sf);
       border: 1px solid var(--bd);
       border-radius: var(--r);
-      padding: 16px;
+      padding: 18px;
       box-shadow: var(--shadow);
       min-width: 0;
     }
@@ -297,19 +346,15 @@
       align-items: flex-start;
       gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
     .card-hd h2 {
       margin: 0;
-      font-size: 16px;
+      font-size: 16.5px;
       font-weight: 800;
-      letter-spacing: -0.015em;
+      letter-spacing: -0.02em;
     }
-    .card-sub {
-      margin: 2px 0 0;
-      font-size: 12.5px;
-      color: var(--mu);
-    }
+    .card-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--mu); }
 
     /* Buttons & Inputs */
     .btn, .chip {
@@ -329,6 +374,7 @@
     }
     .btn:hover, .chip:hover { background: var(--bg); }
     .btn:active, .chip:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
     .btn.pri {
       background: var(--ac);
       color: var(--ac2);
@@ -344,11 +390,7 @@
     .btn.lg { padding: 13px 18px; font-size: 15px; border-radius: 12px; font-weight: 700; }
     .btn.block { width: 100%; }
 
-    .chip.on {
-      background: var(--ac);
-      color: var(--ac2);
-      border-color: var(--ac);
-    }
+    .chip.on { background: var(--ac); color: var(--ac2); border-color: var(--ac); }
     .chip .cnt {
       font-size: 11px;
       padding: 1px 6px;
@@ -376,15 +418,12 @@
       font-size: 12.5px;
       font-weight: 700;
       color: var(--tx);
-      margin: 10px 0 4px;
+      margin: 12px 0 5px;
     }
     .fld-hint { font-size: 11.5px; color: var(--mu); margin-top: 4px; }
 
     /* Search & Categories */
-    .search-wrap {
-      position: relative;
-      margin-bottom: 12px;
-    }
+    .search-wrap { position: relative; margin-bottom: 12px; }
     .search-wrap .srch-ico {
       position: absolute;
       left: 12px;
@@ -424,63 +463,47 @@
     /* Menu Grid */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(162px, 1fr));
+      gap: 11px;
     }
     .item-card {
       position: relative;
       text-align: left;
       border: 1.5px solid var(--bd);
       background: var(--sf);
-      border-radius: 12px;
-      padding: 12px;
+      border-radius: 13px;
+      padding: 13px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      min-height: 104px;
+      min-height: 108px;
       transition: border-color .15s, background .15s, transform .12s, box-shadow .15s;
     }
     .item-card:hover {
       border-color: var(--ac);
       background: var(--sf-hover);
       box-shadow: var(--shadow);
+      transform: translateY(-1px);
     }
     .item-card:active { transform: scale(0.98); }
-    .item-card.in-cart {
-      border-color: var(--ac);
-      background: var(--ac-soft);
-    }
+    .item-card.in-cart { border-color: var(--ac); background: var(--ac-soft); }
     .item-cat {
       font-size: 10.5px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--mu);
-      margin-bottom: 4px;
+      margin-bottom: 5px;
       padding-right: 26px;
     }
-    .item-name {
-      font-weight: 700;
-      font-size: 13.5px;
-      line-height: 1.32;
-      margin-bottom: 10px;
-    }
-    .item-foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .item-price {
-      font-weight: 800;
-      font-size: 14px;
-      color: var(--ac);
-    }
+    .item-name { font-weight: 700; font-size: 13.5px; line-height: 1.32; margin-bottom: 10px; }
+    .item-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .item-price { font-weight: 800; font-size: 14.5px; color: var(--ac); }
     .item-badge {
       position: absolute;
-      top: 8px;
-      right: 8px;
+      top: 9px;
+      right: 9px;
       min-width: 24px;
       height: 24px;
       padding: 0 7px;
@@ -493,11 +516,25 @@
       place-items: center;
       box-shadow: 0 2px 6px rgba(194, 65, 12, 0.3);
     }
+    .tag-top {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--ac-soft);
+      color: var(--ac);
+      white-space: nowrap;
+    }
 
     /* Cart Panel (Desktop Sticky, Mobile Slide-Up Sheet) */
-    .cart-panel {
-      position: sticky;
-      top: 74px;
+    .cart-panel { position: sticky; top: 76px; }
+    .sheet-handle {
+      display: none;
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--bd);
+      margin: 0 auto 12px;
     }
     .cart-close-mob { display: none; }
     .cart-backdrop {
@@ -508,11 +545,7 @@
       background: rgba(15, 12, 9, 0.55);
       backdrop-filter: blur(2px);
     }
-    .cart-list {
-      max-height: 290px;
-      overflow-y: auto;
-      margin: 6px 0;
-    }
+    .cart-list { max-height: 290px; overflow-y: auto; margin: 6px 0; }
     .row {
       display: flex;
       justify-content: space-between;
@@ -548,7 +581,7 @@
     .tot-box {
       background: var(--bg);
       border-radius: 12px;
-      padding: 12px 14px;
+      padding: 13px 14px;
       margin: 10px 0;
       display: flex;
       justify-content: space-between;
@@ -564,12 +597,7 @@
       margin: 8px 0 10px;
     }
     .pay-methods .chip { padding: 8px 6px; font-size: 12px; }
-    .quick-cash {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin: 8px 0;
-    }
+    .quick-cash { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
     .change-box {
       padding: 9px 12px;
       border-radius: 10px;
@@ -600,12 +628,12 @@
       cursor: pointer;
     }
     .mob-cart-bar b { font-size: 15px; display: block; }
-    .mob-cart-bar small { opacity: .9; font-size: 12px; }
+    .mob-cart-bar small { opacity: .92; font-size: 12px; }
 
     /* KPI & Badges */
     .stats {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 10px;
       margin: 12px 0;
     }
@@ -613,10 +641,11 @@
       background: var(--bg);
       border: 1px solid var(--bd);
       border-radius: 12px;
-      padding: 12px 14px;
+      padding: 13px 14px;
     }
-    .stat small { display: block; color: var(--mu); font-size: 12px; font-weight: 600; }
-    .stat b { display: block; font-size: 18px; font-weight: 800; margin-top: 3px; }
+    .stat small { display: block; color: var(--mu); font-size: 12px; font-weight: 700; }
+    .stat b { display: block; font-size: 19px; font-weight: 800; margin-top: 3px; }
+    .stat span.hint { display: block; font-size: 11px; color: var(--mu); margin-top: 2px; }
     .stat.ok { background: var(--ok-soft); border-color: transparent; }
     .stat.ok b { color: var(--ok); }
     .stat.bad { background: var(--bad-soft); border-color: transparent; }
@@ -646,6 +675,7 @@
       font-size: 13px;
       font-weight: 600;
       margin-bottom: 12px;
+      line-height: 1.4;
     }
     .alert-banner.warn { background: var(--warn-soft); color: var(--warn); }
     .alert-banner.ok { background: var(--ok-soft); color: var(--ok); }
@@ -653,9 +683,9 @@
     .alert-banner.info { background: var(--info-soft); color: var(--info); }
 
     /* Tables */
-    .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; border: 1px solid var(--bd); }
+    .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; border: 1px solid var(--bd); }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 9px 10px; border-bottom: 1px solid var(--bd); text-align: right; white-space: nowrap; }
+    th, td { padding: 10px 10px; border-bottom: 1px solid var(--bd); text-align: right; white-space: nowrap; }
     th {
       font-size: 11px;
       text-transform: uppercase;
@@ -671,21 +701,35 @@
       background: var(--sf);
       z-index: 1;
       white-space: normal;
-      min-width: 150px;
+      min-width: 155px;
     }
     th:first-child { background: var(--bg); z-index: 2; }
     tbody tr:last-child td { border-bottom: 0; }
     tbody tr:hover td { background: var(--sf-hover); }
 
-    .bar-bg { height: 6px; background: var(--bg2); border-radius: 999px; overflow: hidden; margin-top: 4px; }
+    .bar-bg { height: 6px; background: var(--bg2); border-radius: 999px; overflow: hidden; margin-top: 5px; }
     .bar-fill { height: 100%; background: var(--ac); border-radius: 999px; }
 
-    /* Empty State */
-    .empty {
-      text-align: center;
-      padding: 24px 14px;
-      color: var(--mu);
+    /* Topping Picker & Menu Manager */
+    .top-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+    .top-opt {
+      text-align: left;
+      padding: 10px 11px;
+      border-radius: 11px;
+      border: 1.5px solid var(--bd);
+      background: var(--bg);
+      cursor: pointer;
+      transition: all .14s;
     }
+    .top-opt:hover { border-color: var(--ac); }
+    .top-opt.on { border-color: var(--ac); background: var(--ac-soft); }
+    .top-opt b { display: block; font-size: 12.5px; line-height: 1.3; }
+    .top-opt small { color: var(--ac); font-weight: 700; font-size: 11.5px; }
+    .chk-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; cursor: pointer; }
+    .chk-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--ac); margin: 0; flex-shrink: 0; }
+
+    /* Empty State */
+    .empty { text-align: center; padding: 26px 14px; color: var(--mu); }
     .empty b { display: block; color: var(--tx); font-size: 14.5px; margin-bottom: 4px; }
     .empty p { margin: 0; font-size: 12.5px; }
 
@@ -709,7 +753,7 @@
       max-height: 90vh;
       overflow-y: auto;
       width: 100%;
-      max-width: 400px;
+      max-width: 420px;
       box-shadow: var(--shadow-lg);
     }
     #toast {
@@ -760,63 +804,15 @@
       @page { margin: 2mm; }
     }
 
-    /* Auth Gate */
-    #auth-gate {
-      position: fixed;
-      inset: 0;
-      z-index: 80;
-      background: var(--bg);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .auth-card {
-      width: 100%;
-      max-width: 390px;
-      background: var(--sf);
-      border: 1px solid var(--bd);
-      border-radius: 18px;
-      padding: 26px 22px;
-      box-shadow: var(--shadow-lg);
-    }
-    .auth-head { text-align: center; margin-bottom: 18px; }
-    .auth-head .brand-logo { width: 48px; height: 48px; font-size: 20px; margin: 0 auto 10px; }
-    .auth-head h1 { margin: 0; font-size: 19px; font-weight: 800; }
-    .auth-head p { margin: 4px 0 0; font-size: 13px; color: var(--mu); }
-
-    /* Topping Picker & Menu Manager */
-    .top-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
-    .top-opt {
-      text-align: left;
-      padding: 10px 11px;
-      border-radius: 11px;
-      border: 1.5px solid var(--bd);
-      background: var(--bg);
-      cursor: pointer;
-      transition: all .14s;
-    }
-    .top-opt:hover { border-color: var(--ac); }
-    .top-opt.on { border-color: var(--ac); background: var(--ac-soft); }
-    .top-opt b { display: block; font-size: 12.5px; line-height: 1.3; }
-    .top-opt small { color: var(--ac); font-weight: 700; font-size: 11.5px; }
-    .chk-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; cursor: pointer; }
-    .chk-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--ac); margin: 0; flex-shrink: 0; }
-    .tag-top { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: var(--ac-soft); color: var(--ac); }
-
     .mu { color: var(--mu); }
     .ok { color: var(--ok); }
     .bad { color: var(--bad); }
     .flex-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .two-col-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-    .steps-list { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--mu); }
-    .steps-list li { margin-bottom: 6px; }
-    .steps-list b { color: var(--tx); }
+    .two-col-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 14px; }
 
     /* ==================== RESPONSIVE BREAKPOINTS ==================== */
     @media (max-width: 960px) {
-      main { grid-template-columns: minmax(0, 1fr); padding: 12px; }
-      main.two { grid-template-columns: minmax(0, 1fr); }
+      main, main.two { grid-template-columns: minmax(0, 1fr); padding: 14px; }
       .cart-panel.pos-drawer {
         position: fixed;
         left: 0;
@@ -824,7 +820,7 @@
         bottom: 0;
         top: auto;
         z-index: 45;
-        border-radius: 20px 20px 0 0;
+        border-radius: 22px 22px 0 0;
         max-height: 86vh;
         overflow-y: auto;
         padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
@@ -833,6 +829,7 @@
         box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.25);
       }
       .cart-panel.pos-drawer.open { transform: translateY(0); }
+      .sheet-handle { display: block; }
       .cart-backdrop.open { display: block; }
       .cart-close-mob { display: inline-flex; }
       .mob-cart-bar.show { display: flex; }
@@ -845,100 +842,117 @@
       .hdr-in { padding: 10px 12px; gap: 8px; }
       .brand-tx small { display: none; }
       .sync-pill { padding: 5px 9px; font-size: 11.5px; }
-      main { padding: 12px 12px calc(var(--nav-h) + 22px + env(safe-area-inset-bottom, 0px)); }
-      body.has-cart-bar main { padding-bottom: calc(var(--nav-h) + 86px + env(safe-area-inset-bottom, 0px)); }
-      input, select, textarea { font-size: 16px; } /* cegah auto-zoom iOS */
+      main { padding: 12px 12px calc(var(--nav-h) + 24px + env(safe-area-inset-bottom, 0px)); }
+      body.has-cart-bar main { padding-bottom: calc(var(--nav-h) + 88px + env(safe-area-inset-bottom, 0px)); }
+      input, select, textarea { font-size: 16px; }
       .card { padding: 14px; }
-      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-      .item-card { min-height: 96px; padding: 10px; }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .item-card { min-height: 98px; padding: 11px; }
       .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .stat { padding: 11px 12px; }
       .stat b { font-size: 16px; }
       .two-col-cards { grid-template-columns: 1fr; }
+      .auth-card { padding: 24px 18px; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="hdr-in">
-      <div class="brand">
-        <div class="brand-logo" aria-hidden="true">S</div>
-        <div class="brand-tx">
-          <b id="hdr-outlet">Shi Kebab &amp; Shi Croffle</b>
-          <small id="hdr-sub">Kasir Cepat, Rekap Rapi, Stok Anti-Bocor</small>
-        </div>
-      </div>
-
-      <nav class="nav" aria-label="Navigasi utama">
-        <button class="tab on" data-t="k">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 10h20"/></svg>
-          Kasir
-        </button>
-        <button class="tab" data-t="r">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-          Rekap &amp; Kas
-        </button>
-        <button class="tab" data-t="t">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
-          Stok &amp; Resep
-        </button>
-        <button class="tab" data-t="s">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-          Pengaturan
-        </button>
-      </nav>
-
-      <div class="hdr-right">
-        <button id="sync-badge" class="sync-pill" onclick="goTab('s')" title="Kelola koneksi database Supabase">
-          <span class="sync-dot"></span>
-          <span id="sync-text">Mode Lokal</span>
-        </button>
-        <button class="icon-btn" id="logout-btn" style="display:none" onclick="doLogout()" title="Keluar akun kasir" aria-label="Keluar">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        </button>
-        <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Ganti tema Terang / Gelap" aria-label="Ganti tema">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        </button>
-      </div>
-    </div>
-  </header>
-
+  <!-- LAYAR LOGIN WAJIB (TAMPIL PERTAMA KALI) -->
   <div id="auth-gate">
     <form class="auth-card" onsubmit="doLogin(event)">
       <div class="auth-head">
-        <div class="brand-logo">S</div>
-        <h1>Masuk POS Kasir</h1>
-        <p>Gunakan akun kasir/owner Supabase Anda untuk membuka transaksi outlet.</p>
+        <div class="brand-logo" aria-hidden="true">S</div>
+        <h1>Masuk ke POS Kasir</h1>
+        <p>Gunakan akun kasir atau owner <b>Shi Kebab &amp; Shi Croffle</b> untuk mulai mencatat transaksi outlet.</p>
       </div>
+
       <div id="auth-err" class="alert-banner bad" style="display:none"></div>
-      <label class="fld">Email Kasir / Owner</label>
+
+      <label class="fld" for="auth-email">Email Akun</label>
       <input id="auth-email" type="email" required placeholder="kasir@shikebab.id" autocomplete="username">
-      <label class="fld">Kata Sandi</label>
-      <input id="auth-pass" type="password" required placeholder="••••••••" autocomplete="current-password">
-      <button id="auth-submit" class="btn pri lg block" style="margin-top:16px" type="submit">Masuk ke Kasir</button>
-      <button id="auth-cancel" class="btn ghost block" style="margin-top:8px;display:none" type="button" onclick="setAuthGate(false)">Kembali ke Pengaturan</button>
+
+      <label class="fld" for="auth-pass">Kata Sandi</label>
+      <div class="pw-wrap">
+        <input id="auth-pass" type="password" required placeholder="Masukkan kata sandi" autocomplete="current-password">
+        <button type="button" class="pw-toggle" onclick="togglePw()" id="pw-btn">Lihat</button>
+      </div>
+
+      <button id="auth-submit" class="btn pri lg block" style="margin-top:18px" type="submit">Masuk &amp; Mulai Shift</button>
+
+      <div class="auth-foot">
+        Data transaksi &amp; stok tersimpan otomatis di cloud Supabase.<br>
+        Hubungi owner jika lupa email atau kata sandi.
+      </div>
     </form>
   </div>
 
-  <div id="v"></div>
+  <!-- APLIKASI POS UTAMA (TERBUKA SETELAH LOGIN) -->
+  <div id="app-shell">
+    <header>
+      <div class="hdr-in">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">S</div>
+          <div class="brand-tx">
+            <b id="hdr-outlet">Shi Kebab &amp; Shi Croffle</b>
+            <small id="hdr-sub">Siap melayani pesanan hari ini</small>
+          </div>
+        </div>
 
-  <nav class="mob-nav" aria-label="Navigasi bawah">
-    <button class="on" data-t="k" onclick="goTab('k')">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 10h20"/></svg>
-      <span>Kasir</span>
-    </button>
-    <button data-t="r" onclick="goTab('r')">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-      <span>Rekap</span>
-    </button>
-    <button data-t="t" onclick="goTab('t')">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
-      <span>Stok</span>
-    </button>
-    <button data-t="s" onclick="goTab('s')">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-      <span>Setelan</span>
-    </button>
-  </nav>
+        <nav class="nav" aria-label="Navigasi utama">
+          <button class="tab on" data-t="k">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 10h20"/></svg>
+            Kasir
+          </button>
+          <button class="tab" data-t="r">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+            Rekap
+          </button>
+          <button class="tab" data-t="t">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+            Stok
+          </button>
+          <button class="tab" data-t="s">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+            Setelan
+          </button>
+        </nav>
+
+        <div class="hdr-right">
+          <button id="sync-badge" class="sync-pill" onclick="goTab('s')" title="Status sinkronisasi cloud">
+            <span class="sync-dot"></span>
+            <span id="sync-text">Mode Lokal</span>
+          </button>
+          <button class="icon-btn" id="logout-btn" style="display:none" onclick="confirmLogout()" title="Keluar akun kasir" aria-label="Keluar">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+          <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Ganti tema Terang / Gelap" aria-label="Ganti tema">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div id="v"></div>
+
+    <nav class="mob-nav" aria-label="Navigasi bawah">
+      <button class="on" data-t="k" onclick="goTab('k')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 10h20"/></svg>
+        <span>Kasir</span>
+      </button>
+      <button data-t="r" onclick="goTab('r')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span>Rekap</span>
+      </button>
+      <button data-t="t" onclick="goTab('t')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        <span>Stok</span>
+      </button>
+      <button data-t="s" onclick="goTab('s')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        <span>Setelan</span>
+      </button>
+    </nav>
+  </div>
 
   <div id="dlg" onclick="if(event.target===this)closeDlg()"><div id="dc"></div></div>
   <div id="rc"></div>
@@ -1052,6 +1066,7 @@ let cart = {}, cat = "Semua", searchQ = "", meth = "cash", paid = "";
 let tab = "k", sub = "r", rm = (MENU[0] && MENU[0][1]) || "Kebab Sapi Kentang";
 let day = dk(Date.now());
 let cartDrawerOpen = false;
+let onlyRestock = false;
 let pickedToppings = new Set();
 
 const getCats = () => ["Semua", ...new Set(MENU.map(m => m[0]))];
@@ -1084,6 +1099,13 @@ function dk(t) {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
 
+function shiftDay(offset) {
+  const d = new Date(day + "T12:00:00");
+  d.setDate(d.getDate() + offset);
+  day = dk(d.getTime());
+  rekap();
+}
+
 function smartCashOptions(t) {
   const base = [20000, 50000, 100000];
   if (t > 0) {
@@ -1098,11 +1120,18 @@ function toast(msg, type = "") {
   el.className = "toast-item " + type;
   el.textContent = msg;
   $("toast").appendChild(el);
-  setTimeout(() => el.remove(), 3000);
+  setTimeout(() => el.remove(), 3200);
 }
 
 function openDlg(html) { $("dc").innerHTML = html; $("dlg").style.display = "flex"; }
 function closeDlg() { $("dlg").style.display = "none"; }
+
+function togglePw() {
+  const inp = $("auth-pass"), btn = $("pw-btn");
+  const isPw = inp.type === "password";
+  inp.type = isPw ? "text" : "password";
+  btn.textContent = isPw ? "Tutup" : "Lihat";
+}
 
 function applyTheme() {
   if (CFG.theme) document.documentElement.setAttribute("data-theme", CFG.theme);
@@ -1116,13 +1145,25 @@ function toggleTheme() {
   applyTheme();
 }
 
+function unlockApp(unlocked) {
+  document.body.classList.toggle("unlocked", unlocked);
+}
+
+function showAuthMsg(msg, type = "bad") {
+  const box = $("auth-err");
+  if (!msg) { box.style.display = "none"; return; }
+  box.className = "alert-banner " + type;
+  box.textContent = msg;
+  box.style.display = "flex";
+}
+
 function updateHeader() {
   $("hdr-outlet").textContent = CFG.outlet || "Shi Kebab & Shi Croffle";
   const activePic = CFG.pic || (authUser ? authUser.email.split("@")[0] : "");
-  $("hdr-sub").textContent = activePic ? `Kasir aktif: ${activePic}` : "Kasir Cepat, Rekap Rapi, Stok Anti-Bocor";
+  $("hdr-sub").textContent = activePic ? `Shift aktif: ${activePic}` : "Siap melayani pesanan hari ini";
   const pill = $("sync-badge"), txt = $("sync-text");
   pill.className = "sync-pill" + (sbConnected ? " online" : "");
-  txt.textContent = sbConnected ? "Supabase Terhubung" : "Mode Lokal";
+  txt.textContent = sbConnected ? "Cloud Aktif" : "Mode Lokal";
   $("logout-btn").style.display = authUser ? "grid" : "none";
 }
 
@@ -1142,70 +1183,84 @@ function setSyncState(state, label) {
   txt.textContent = label;
 }
 
-function setAuthGate(show, infoMsg = "") {
-  $("auth-gate").style.display = show ? "flex" : "none";
-  const cancelBtn = $("auth-cancel");
-  if (cancelBtn) cancelBtn.style.display = REQUIRE_AUTH ? "none" : "inline-flex";
-  const errBox = $("auth-err");
-  if (show && infoMsg) {
-    errBox.className = "alert-banner info";
-    errBox.textContent = infoMsg;
-    errBox.style.display = "flex";
-  } else if (!show) {
-    errBox.style.display = "none";
-  }
-}
-
 async function doLogin(e) {
   e.preventDefault();
-  if (!sb && SB_CFG.url && SB_CFG.key && window.supabase?.createClient) {
-    sb = window.supabase.createClient(SB_CFG.url.trim(), SB_CFG.key.trim());
+  showAuthMsg("");
+  if (!SB_CFG.url || !SB_CFG.key) {
+    return showAuthMsg("Server Supabase belum diatur. Pastikan SUPABASE_URL & SUPABASE_ANON_KEY sudah diisi di Vercel Environment Variables.", "warn");
   }
-  if (!sb) return toast("Konfigurasi Supabase belum diisi.", "bad");
-  const btn = $("auth-submit"), errBox = $("auth-err");
-  errBox.style.display = "none";
+  if (!window.supabase?.createClient) {
+    return showAuthMsg("Koneksi internet belum siap. Coba muat ulang halaman.", "bad");
+  }
+  if (!sb) sb = window.supabase.createClient(SB_CFG.url.trim(), SB_CFG.key.trim());
+
+  const btn = $("auth-submit");
   btn.disabled = true;
-  btn.textContent = "Memeriksa akun...";
+  btn.textContent = "Memverifikasi akun...";
+
   const { data, error } = await sb.auth.signInWithPassword({
     email: $("auth-email").value.trim(),
     password: $("auth-pass").value
   });
+
   btn.disabled = false;
-  btn.textContent = "Masuk ke Kasir";
+  btn.textContent = "Masuk & Mulai Shift";
+
   if (error) {
-    errBox.className = "alert-banner bad";
-    errBox.textContent = "Login gagal: " + error.message;
-    errBox.style.display = "flex";
-    return;
+    return showAuthMsg("Email atau kata sandi salah. Silakan cek kembali.", "bad");
   }
+
   authUser = data.user;
-  setAuthGate(false);
+  unlockApp(true);
   await initSupabase(false);
   render();
+  toast("Selamat bekerja! Akun kasir berhasil masuk.", "ok");
+}
+
+function confirmLogout() {
+  openDlg(`
+    <h2 style="margin:0 0 6px">Keluar dari Akun Kasir?</h2>
+    <p class="mu" style="margin:0 0 14px;font-size:13px">Anda perlu memasukkan email dan kata sandi lagi untuk membuka kasir.</p>
+    <div class="flex-row">
+      <button class="btn danger" style="flex:1" onclick="closeDlg();doLogout()">Ya, Keluar</button>
+      <button class="btn" style="flex:1" onclick="closeDlg()">Batal</button>
+    </div>
+  `);
 }
 
 async function doLogout() {
   if (sb) await sb.auth.signOut();
   authUser = null;
   sbConnected = false;
+  $("auth-pass").value = "";
   updateHeader();
-  toast("Anda telah keluar dari akun kasir.");
-  if (REQUIRE_AUTH) setAuthGate(true);
-  else render();
+  if (REQUIRE_AUTH) {
+    unlockApp(false);
+    showAuthMsg("Anda telah keluar. Silakan login kembali untuk memulai shift baru.", "info");
+  } else {
+    toast("Berhasil keluar dari akun kasir.");
+    render();
+  }
 }
 
 async function initSupabase(silent = false) {
   if (!SB_CFG.url || !SB_CFG.key) {
     sb = null; sbConnected = false; updateHeader();
+    if (REQUIRE_AUTH) {
+      unlockApp(false);
+      showAuthMsg("Konfigurasi Supabase belum terdeteksi. Isi SUPABASE_URL & SUPABASE_ANON_KEY di Vercel Environment Variables lalu Redeploy.", "warn");
+    } else {
+      unlockApp(true);
+    }
     return false;
   }
-  if (!window.supabase || !window.supabase.createClient) {
-    if (!silent) toast("Library Supabase belum termuat (cek koneksi internet).", "bad");
+  if (!window.supabase?.createClient) {
+    if (!silent) toast("Library Supabase belum termuat. Periksa koneksi internet Anda.", "bad");
     sbConnected = false; updateHeader();
     return false;
   }
   try {
-    setSyncState("syncing", "Menghubungkan...");
+    setSyncState("syncing", "Menyinkronkan...");
     if (!sb) sb = window.supabase.createClient(SB_CFG.url.trim(), SB_CFG.key.trim());
     const { data: sessData } = await sb.auth.getSession();
     authUser = sessData?.session?.user || null;
@@ -1213,7 +1268,7 @@ async function initSupabase(silent = false) {
     if (REQUIRE_AUTH && !authUser) {
       sbConnected = false;
       updateHeader();
-      setAuthGate(true);
+      unlockApp(false);
       return false;
     }
 
@@ -1223,13 +1278,14 @@ async function initSupabase(silent = false) {
       if (!authUser && (error.code === "42501" || msg.includes("permission denied"))) {
         sbConnected = false;
         updateHeader();
-        setAuthGate(true, "Database menggunakan mode aman (RLS Auth). Silakan login dengan akun kasir/owner Supabase Anda.");
+        unlockApp(false);
+        showAuthMsg("Database terkunci mode aman. Silakan login dengan akun kasir Anda.", "info");
         return false;
       }
       throw error;
     }
 
-    setAuthGate(false);
+    unlockApp(true);
     sbConnected = true;
     if (outlet) {
       CFG.outlet = outlet.name || CFG.outlet;
@@ -1241,13 +1297,13 @@ async function initSupabase(silent = false) {
     }
     await pullFromSupabase();
     updateHeader();
-    if (!silent) toast("Berhasil terhubung & sinkron dengan Supabase!", "ok");
+    if (!silent) toast("Data berhasil tersinkronisasi dengan Supabase!", "ok");
     return true;
   } catch (err) {
     console.error("Supabase error:", err);
     sbConnected = false;
     updateHeader();
-    if (!silent) toast("Gagal terhubung: " + (err.message || "Pastikan URL & Legacy Anon Key (eyJ...) benar"), "bad");
+    if (!silent) toast("Gagal menyinkronkan: " + (err.message || "Periksa URL & Anon Key"), "bad");
     return false;
   }
 }
@@ -1256,7 +1312,6 @@ async function pullFromSupabase() {
   if (!sb || !sbConnected) return;
   const oid = SB_CFG.outletId || 1;
 
-  // 0. Sync Master Menu & Categories dari Supabase
   const [{ data: cats }, { data: mItems }] = await Promise.all([
     sb.from("categories").select("id,name,sort_order").order("sort_order", { ascending: true }),
     sb.from("menu_items").select("id,category_id,name,price,is_kebab,active").eq("active", true).order("id", { ascending: true })
@@ -1378,8 +1433,8 @@ function kasir() {
       <section class="card">
         <div class="card-hd">
           <div>
-            <h2>Pilih Menu Pesanan</h2>
-            <p class="card-sub">Ketuk kartu menu untuk menambahkan ke keranjang. Menu Croffle punya pilihan Add-on Topping.</p>
+            <h2>Daftar Menu</h2>
+            <p class="card-sub">Ketuk menu untuk menambah pesanan. Menu bertanda <b>+ Topping</b> menampilkan pilihan tambahan.</p>
           </div>
           <div class="flex-row">
             <span class="badge mu">${filtered.length} menu</span>
@@ -1389,7 +1444,7 @@ function kasir() {
 
         <div class="search-wrap">
           <svg class="srch-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="srch" placeholder="Cari menu cepat... (kebab, croffle, nutella)" value="${esc(searchQ)}" oninput="searchQ=this.value;renderGrid()">
+          <input id="srch" placeholder="Cari kebab, croffle, risol, atau topping..." value="${esc(searchQ)}" oninput="searchQ=this.value;renderGrid()">
           ${searchQ ? `<button class="search-clear" type="button" onclick="searchQ='';kasir()" aria-label="Hapus pencarian">&times;</button>` : ""}
         </div>
 
@@ -1406,13 +1461,14 @@ function kasir() {
       <div id="cart-backdrop" class="cart-backdrop ${cartDrawerOpen ? "open" : ""}" onclick="openCartDrawer(false)"></div>
 
       <aside id="cart-drawer" class="card cart-panel pos-drawer ${cartDrawerOpen ? "open" : ""}">
+        <div class="sheet-handle" aria-hidden="true"></div>
         <div class="card-hd">
           <div>
-            <h2>Pesanan Saat Ini</h2>
-            <p class="card-sub">${cnt ? `${cnt} item siap diproses` : "Belum ada pesanan dipilih"}</p>
+            <h2>Pesanan Aktif</h2>
+            <p class="card-sub">${cnt ? `${cnt} item siap dibayar` : "Belum ada menu dipilih"}</p>
           </div>
           <div class="flex-row">
-            ${cnt ? `<button class="btn ghost sm" onclick="clearCart()">Kosongkan</button>` : ""}
+            ${cnt ? `<button class="btn ghost sm" onclick="clearCart()">Bersihkan</button>` : ""}
             <button class="btn sm cart-close-mob" onclick="openCartDrawer(false)">Tutup</button>
           </div>
         </div>
@@ -1421,8 +1477,8 @@ function kasir() {
 
         <div class="tot-box">
           <div>
-            <small>Total Tagihan</small>
-            <span class="mu" style="font-size:12px">${cnt} porsi / item</span>
+            <small>Total Bayar</small>
+            <span class="mu" style="font-size:12px">${cnt} item dipilih</span>
           </div>
           <b id="tt" class="num">${rp(tot)}</b>
         </div>
@@ -1433,16 +1489,16 @@ function kasir() {
         </div>
 
         ${meth === "cash" ? `
-          <label class="fld">Uang Diterima (Tunai)</label>
-          <input id="pd" class="num" inputmode="numeric" placeholder="Masukkan nominal uang pelanggan" value="${esc(paid)}" oninput="paid=this.value;chg()">
+          <label class="fld">Uang Diterima</label>
+          <input id="pd" class="num" inputmode="numeric" placeholder="Ketik nominal uang pelanggan" value="${esc(paid)}" oninput="paid=this.value;chg()">
           <div class="quick-cash">
             <button class="btn sm" onclick="paid=total();kasir()">Uang Pas</button>
             ${cashOpts.map(n => `<button class="btn sm num" onclick="paid=${n};kasir()">${n/1000}rb</button>`).join("")}
           </div>
           <div id="ch"></div>
-        ` : `<div class="alert-banner info" style="margin:8px 0 10px">Pembayaran via <b>${methodLabel(meth)}</b> otomatis tercatat sesuai total tagihan.</div>`}
+        ` : `<div class="alert-banner info" style="margin:8px 0 10px">Pembayaran <b>${methodLabel(meth)}</b> otomatis tercatat lunas sesuai total tagihan.</div>`}
 
-        <button class="btn pri lg block" onclick="pay()">Bayar &amp; Cetak Struk</button>
+        <button class="btn pri lg block" onclick="pay()" ${cnt ? "" : "disabled"}>Proses Bayar &amp; Cetak Struk</button>
       </aside>
     </main>
 
@@ -1451,7 +1507,7 @@ function kasir() {
         <small>${cnt} item di keranjang</small>
         <b class="num">${rp(tot)}</b>
       </div>
-      <span style="font-weight:800;font-size:13.5px">Lihat &amp; Bayar &rarr;</span>
+      <span style="font-weight:800;font-size:13.5px">Bayar Sekarang &rarr;</span>
     </button>
   `;
   cl();
@@ -1460,7 +1516,7 @@ function kasir() {
 
 function menuGridHtml(list) {
   if (!list.length) {
-    return `<div class="empty" style="grid-column:1/-1"><b>Menu tidak ditemukan</b><p>Coba kata kunci lain atau pilih kategori "Semua".</p></div>`;
+    return `<div class="empty" style="grid-column:1/-1"><b>Menu tidak ditemukan</b><p>Coba kata kunci lain atau pilih kategori <b>Semua</b>.</p></div>`;
   }
   return list.map(({ m, i }) => `
     <button class="item-card ${cart[i] ? "in-cart" : ""}" onclick="pickMenu(${i})">
@@ -1503,7 +1559,7 @@ function cl() {
             <button onclick="add(${i},1)" aria-label="Tambah">+</button>
           </div>
         </div>`).join("")
-    : `<div class="empty"><b>Keranjang masih kosong</b><p>Ketuk menu untuk mulai mencatat pesanan pelanggan.</p></div>`;
+    : `<div class="empty"><b>Pesanan masih kosong</b><p>Ketuk menu di samping untuk mulai mencatat pesanan pelanggan.</p></div>`;
   $("tt").textContent = rp(total());
 }
 
@@ -1527,12 +1583,12 @@ function openToppingModal(baseIdx) {
   openDlg(`
     <div class="card-hd" style="margin-bottom:6px">
       <div>
-        <h2>Tambahkan Topping?</h2>
+        <h2>Mau Tambah Topping?</h2>
         <p class="card-sub"><b>${esc(base[1])}</b> &middot; <span class="num">${rp(base[2])}</span></p>
       </div>
-      <button class="btn ghost sm" onclick="closeDlg()">&times;</button>
+      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup">&times;</button>
     </div>
-    <p class="mu" style="font-size:12.5px;margin:0 0 8px">Pilih satu atau beberapa topping di bawah, atau langsung klik <b>Tanpa Topping</b>.</p>
+    <p class="mu" style="font-size:12.5px;margin:0 0 8px">Pilih satu atau beberapa topping favorit pelanggan, atau lanjut tanpa topping.</p>
 
     <div class="top-grid">
       ${tops.map(({ m, i }) => {
@@ -1547,8 +1603,8 @@ function openToppingModal(baseIdx) {
 
     <div class="tot-box" style="margin:10px 0">
       <div>
-        <small>Subtotal Pesanan Ini</small>
-        <span class="mu" style="font-size:12px">${pickedToppings.size ? `${pickedToppings.size} topping dipilih` : "Tanpa topping tambahan"}</span>
+        <small>Subtotal Item Ini</small>
+        <span class="mu" style="font-size:12px">${pickedToppings.size ? `${pickedToppings.size} topping dipilih` : "Tanpa tambahan topping"}</span>
       </div>
       <b class="num" style="font-size:18px">${rp(totalWithTop)}</b>
     </div>
@@ -1578,19 +1634,19 @@ function confirmTopping(baseIdx, withToppings) {
   closeDlg();
   document.body.classList.toggle("has-cart-bar", tab === "k" && cartCount() > 0);
   kasir();
-  toast(addedTops ? `${MENU[baseIdx][1]} + ${addedTops} topping ditambahkan!` : `${MENU[baseIdx][1]} ditambahkan.`, "ok");
+  toast(addedTops ? `${MENU[baseIdx][1]} + ${addedTops} topping masuk keranjang.` : `${MENU[baseIdx][1]} masuk keranjang.`, "ok");
 }
 
-// ==================== KELOLA MENU (TAMBAH & HAPUS) ====================
+// ==================== KELOLA MENU ====================
 function openMenuManager() {
   const existingCats = getCats().filter(c => c !== "Semua");
   openDlg(`
     <div class="card-hd" style="margin-bottom:8px">
       <div>
         <h2>Kelola &amp; Tambah Menu</h2>
-        <p class="card-sub">Menu baru otomatis tersimpan di perangkat &amp; Supabase.</p>
+        <p class="card-sub">Perubahan menu langsung tersimpan dan sinkron ke semua perangkat kasir.</p>
       </div>
-      <button class="btn ghost sm" onclick="closeDlg()">&times;</button>
+      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup">&times;</button>
     </div>
 
     <form onsubmit="saveNewMenu(event)">
@@ -1609,14 +1665,14 @@ function openMenuManager() {
 
       <label class="chk-row">
         <input type="checkbox" id="nm-top">
-        <span>Tawarkan pilihan <b>Add-on Topping</b> saat menu ini dipilih</span>
+        <span>Tampilkan pilihan <b>Add-on Topping</b> saat menu diketuk</span>
       </label>
       <label class="chk-row">
         <input type="checkbox" id="nm-kebab">
-        <span>Termasuk menu <b>Kebab</b> (ikut hitungan audit Tortilla)</span>
+        <span>Hitung sebagai menu <b>Kebab</b> (audit anti-bocor Tortilla)</span>
       </label>
 
-      <button class="btn pri block" style="margin-top:12px" type="submit">+ Simpan Menu Baru</button>
+      <button class="btn pri block" style="margin-top:12px" type="submit">Simpan Menu Baru</button>
     </form>
 
     <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">
@@ -1654,9 +1710,9 @@ async function saveNewMenu(e) {
   const hasTop = $("nm-top").checked;
   const isKebab = $("nm-kebab").checked;
 
-  if (!name || !catName) return toast("Lengkapi nama menu dan kategori.", "bad");
+  if (!name || !catName) return toast("Mohon lengkapi nama menu dan kategorinya.", "bad");
   if (MENU.some(m => m[1].toLowerCase() === name.toLowerCase())) {
-    return toast("Menu dengan nama tersebut sudah ada.", "bad");
+    return toast("Menu dengan nama tersebut sudah terdaftar.", "bad");
   }
 
   MENU.push([catName, name, price, hasTop]);
@@ -1673,21 +1729,17 @@ async function saveNewMenu(e) {
         catRow = res.data;
       }
       const { error } = await sb.from("menu_items").upsert({
-        category_id: catRow.id,
-        name,
-        unit: catName.includes("Set") ? "Box" : "Porsi",
-        price,
-        is_kebab: isKebab,
-        active: true
+        category_id: catRow.id, name, unit: catName.includes("Set") ? "Box" : "Porsi",
+        price, is_kebab: isKebab, active: true
       }, { onConflict: "name" });
       if (error) throw error;
-      toast(`Menu "${name}" tersimpan ke Supabase!`, "ok");
+      toast(`Menu "${name}" tersimpan ke cloud!`, "ok");
     } catch (err) {
       console.error(err);
-      toast("Tersimpan lokal (gagal simpan ke Supabase: " + err.message + ")", "bad");
+      toast("Tersimpan lokal (gagal sinkron cloud: " + err.message + ")", "bad");
     }
   } else {
-    toast(`Menu "${name}" berhasil ditambahkan!`, "ok");
+    toast(`Menu "${name}" berhasil ditambahkan.`, "ok");
   }
 
   openMenuManager();
@@ -1701,10 +1753,8 @@ async function deleteMenu(idx) {
   MENU.splice(idx, 1);
   cart = {};
   sv("menu", MENU);
-  if (sb && sbConnected) {
-    await sb.from("menu_items").update({ active: false }).eq("name", name);
-  }
-  toast(`Menu "${name}" dihapus.`);
+  if (sb && sbConnected) await sb.from("menu_items").update({ active: false }).eq("name", name);
+  toast(`Menu "${name}" dihapus dari daftar.`);
   openMenuManager();
   kasir();
 }
@@ -1721,7 +1771,7 @@ function clearCart() {
   cart = {}; paid = ""; cartDrawerOpen = false;
   document.body.classList.remove("has-cart-bar");
   kasir();
-  toast("Keranjang dikosongkan.");
+  toast("Keranjang pesanan dibersihkan.");
 }
 
 function chg() {
@@ -1731,15 +1781,15 @@ function chg() {
   if (!p) { c.innerHTML = ""; return; }
   c.innerHTML = p >= t
     ? `<div class="change-box ok num">Kembalian pelanggan: <b>${rp(p - t)}</b></div>`
-    : `<div class="change-box bad num">Uang masih kurang <b>${rp(t - p)}</b></div>`;
+    : `<div class="change-box bad num">Uang kurang <b>${rp(t - p)}</b> lagi</div>`;
 }
 
 async function pay() {
   const t = total();
-  if (!t) return toast("Keranjang masih kosong. Pilih menu terlebih dahulu.", "bad");
+  if (!t) return toast("Pilih minimal 1 menu sebelum memproses pembayaran.", "bad");
   const isCash = meth === "cash";
   const p = isCash ? (+paid || 0) : t;
-  if (p < t) return toast("Nominal uang diterima masih kurang dari total tagihan.", "bad");
+  if (p < t) return toast("Uang yang diterima masih kurang dari total tagihan.", "bad");
 
   const todayKey = dk(Date.now());
   const seq = TX.filter(x => dk(x.ts) === todayKey).length + 1;
@@ -1748,14 +1798,8 @@ async function pay() {
   const activePic = CFG.pic || (authUser ? authUser.email.split("@")[0] : "");
 
   const txObj = {
-    id: orderNo,
-    ts: Date.now(),
-    items,
-    total: t,
-    method: meth,
-    paid: p,
-    change: p - t,
-    pic: activePic
+    id: orderNo, ts: Date.now(), items, total: t,
+    method: meth, paid: p, change: p - t, pic: activePic
   };
 
   if (sb && sbConnected) {
@@ -1773,20 +1817,18 @@ async function pay() {
       });
       if (error) throw error;
       txObj.sbId = orderId;
-      toast(`Transaksi ${orderNo} tersimpan ke Supabase!`, "ok");
+      toast(`Pembayaran #${orderNo} berhasil & tersimpan ke cloud!`, "ok");
     } catch (err) {
       console.error(err);
-      toast("Tersimpan lokal (gagal sinkron Supabase: " + err.message + ")", "bad");
+      toast("Tercatat lokal (gagal sinkron cloud: " + err.message + ")", "bad");
     }
   } else {
-    toast(`Transaksi ${orderNo} berhasil dicatat!`, "ok");
+    toast(`Pembayaran #${orderNo} berhasil dicatat!`, "ok");
   }
 
   TX.push(txObj);
   sv("tx", TX);
-  cart = {};
-  paid = "";
-  cartDrawerOpen = false;
+  cart = {}; paid = ""; cartDrawerOpen = false;
   document.body.classList.remove("has-cart-bar");
   kasir();
   showRc(txObj);
@@ -1826,16 +1868,16 @@ function showRc(x) {
       <button class="btn pri" style="flex:1" onclick="prn()">Cetak Struk</button>
       <button class="btn" style="flex:1" onclick="closeDlg()">Transaksi Baru</button>
     </div>
-    <p class="mu" style="font-size:11.5px;margin:8px 0 0;text-align:center">Tips: Pilih printer thermal 58mm / 80mm di dialog cetak browser.</p>
+    <p class="mu" style="font-size:11.5px;margin:8px 0 0;text-align:center">Pilih printer thermal 58mm / 80mm pada dialog cetak browser.</p>
   `);
 }
 
 function prn() {
   try { window.print(); }
-  catch { toast("Cetak diblokir browser. Buka file di tab baru lalu coba lagi.", "bad"); }
+  catch { toast("Dialog cetak diblokir browser. Coba buka di tab baru.", "bad"); }
 }
 
-// ==================== TAB 2: REKAP & KAS ====================
+// ==================== TAB 2: REKAP ====================
 function rekap() {
   const T = TX.filter(x => dk(x.ts) === day);
   const E = EX.filter(x => dk(x.ts) === day);
@@ -1857,41 +1899,43 @@ function rekap() {
       <section class="card">
         <div class="card-hd">
           <div>
-            <h2>Rekap Penjualan &amp; Kas Harian</h2>
-            <p class="card-sub">Pantau omzet kotor, uang tunai di laci, pengeluaran, hingga setoran bersih harian.</p>
+            <h2>Rekap Penjualan &amp; Kas</h2>
+            <p class="card-sub">Ringkasan omzet, uang tunai di laci, pengeluaran, dan setoran bersih harian.</p>
           </div>
           <div class="flex-row">
+            <button class="btn sm" onclick="shiftDay(-1)" aria-label="Hari sebelumnya">&larr;</button>
             <input type="date" id="dy" value="${day}" style="width:auto" onchange="day=this.value;rekap()">
+            <button class="btn sm" onclick="shiftDay(1)" aria-label="Hari berikutnya">&rarr;</button>
             <button class="btn sm" onclick="day=dk(Date.now());rekap()">Hari Ini</button>
-            <button class="btn sm" onclick="csvDay()">CSV Harian</button>
-            <button class="btn sm pri" onclick="csvMonth()">Rekap Bulanan</button>
+            <button class="btn sm" onclick="csvDay()">Unduh CSV Harian</button>
+            <button class="btn sm pri" onclick="csvMonth()">Unduh Rekap Bulanan</button>
           </div>
         </div>
 
         <div class="stats">
-          <div class="stat"><small>Total Transaksi</small><b class="num">${T.length} struk</b></div>
-          <div class="stat"><small>Omzet Kotor</small><b class="num">${rp(om)}</b></div>
-          <div class="stat"><small>Tunai (Cash di Laci)</small><b class="num">${rp(cash)}</b></div>
-          <div class="stat"><small>Non-Tunai (QRIS/Online)</small><b class="num">${rp(nc)}</b></div>
-          <div class="stat bad"><small>Pengeluaran</small><b class="num">${rp(ex)}</b></div>
-          <div class="stat ok"><small>Setoran Bersih</small><b class="num">${rp(om - ex)}</b></div>
+          <div class="stat"><small>Total Transaksi</small><b class="num">${T.length} struk</b><span class="hint">Pesanan selesai hari ini</span></div>
+          <div class="stat"><small>Omzet Kotor</small><b class="num">${rp(om)}</b><span class="hint">Gabungan tunai &amp; non-tunai</span></div>
+          <div class="stat"><small>Tunai di Laci</small><b class="num">${rp(cash)}</b><span class="hint">Uang fisik hasil penjualan</span></div>
+          <div class="stat"><small>Non-Tunai</small><b class="num">${rp(nc)}</b><span class="hint">QRIS &amp; ojek online</span></div>
+          <div class="stat bad"><small>Pengeluaran Kas</small><b class="num">${rp(ex)}</b><span class="hint">Belanja operasional harian</span></div>
+          <div class="stat ok"><small>Setoran Bersih</small><b class="num">${rp(om - ex)}</b><span class="hint">Omzet dikurangi pengeluaran</span></div>
         </div>
 
-        <h3 style="margin:14px 0 8px;font-size:14.5px">Rincian Penjualan per Menu</h3>
+        <h3 style="margin:16px 0 8px;font-size:14.5px">Menu Terlaris Hari Ini</h3>
         <div class="tbl-wrap">
           <table>
-            <thead><tr><th>Menu</th><th>Terjual</th><th>Kontribusi Omzet</th></tr></thead>
+            <thead><tr><th>Nama Menu</th><th>Terjual</th><th>Total Omzet</th></tr></thead>
             <tbody>
               ${sortedMenu.length
-                ? sortedMenu.map(([n, v]) => {
+                ? sortedMenu.map(([n, v], idx) => {
                     const pct = Math.round((v.o / maxOmzet) * 100);
                     return `<tr>
-                      <td><b>${esc(n)}</b><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></td>
+                      <td><b>#${idx + 1} ${esc(n)}</b><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></td>
                       <td class="num">${v.q}</td>
                       <td class="num"><b>${rp(v.o)}</b></td>
                     </tr>`;
                   }).join("")
-                : `<tr><td colspan="3"><div class="empty"><b>Belum ada penjualan di tanggal ini</b><p>Transaksi yang selesai di tab Kasir otomatis tampil di sini.</p></div></td></tr>`}
+                : `<tr><td colspan="3"><div class="empty"><b>Belum ada penjualan di tanggal ini</b><p>Transaksi yang selesai di tab Kasir akan otomatis tercatat di sini.</p></div></td></tr>`}
             </tbody>
           </table>
         </div>
@@ -1902,7 +1946,7 @@ function rekap() {
           <div class="card-hd">
             <div>
               <h2>Pengeluaran Operasional</h2>
-              <p class="card-sub">Catat belanja harian seperti es batu, gas LPG, kresek, atau kebersihan.</p>
+              <p class="card-sub">Catat kas keluar harian agar hitungan setoran bersih selalu cocok.</p>
             </div>
           </div>
 
@@ -1913,7 +1957,7 @@ function rekap() {
           </div>
 
           <div class="flex-row" style="margin:8px 0 12px">
-            <input id="en" placeholder="Keterangan pengeluaran" style="flex:1;min-width:140px">
+            <input id="en" placeholder="Keterangan (mis. Beli es batu)" style="flex:1;min-width:140px">
             <input id="ea" class="num" inputmode="numeric" placeholder="Nominal (Rp)" style="width:130px">
             <button class="btn pri" onclick="addEx()">Catat</button>
           </div>
@@ -1927,14 +1971,14 @@ function rekap() {
                     <button class="btn sm danger" onclick="delEx(${x.ts}, ${x.sbId || "null"})">Hapus</button>
                   </span>
                 </div>`).join("")
-            : `<div class="empty"><b>Belum ada pengeluaran tercatat</b><p>Kas keluar otomatis memotong Setoran Bersih.</p></div>`}
+            : `<div class="empty"><b>Belum ada pengeluaran</b><p>Semua kas keluar yang dicatat otomatis mengurangi Setoran Bersih.</p></div>`}
         </section>
 
         <section class="card" style="margin-top:0">
           <div class="card-hd">
             <div>
-              <h2>Daftar Transaksi (${T.length})</h2>
-              <p class="card-sub">Cetak ulang struk atau batalkan (void) jika ada salah input.</p>
+              <h2>Riwayat Transaksi (${T.length})</h2>
+              <p class="card-sub">Cetak ulang struk pelanggan atau batalkan (void) jika ada salah input.</p>
             </div>
           </div>
 
@@ -1954,7 +1998,7 @@ function rekap() {
                     <button class="btn sm danger" onclick="confirmVoid('${esc(x.id)}')">Void</button>
                   </div>
                 </div>`).join("")
-            : `<div class="empty"><b>Belum ada transaksi</b><p>Daftar struk harian akan tampil di sini.</p></div>`}
+            : `<div class="empty"><b>Belum ada transaksi</b><p>Daftar struk transaksi harian akan muncul di sini.</p></div>`}
         </section>
       </div>
     </main>
@@ -1964,15 +2008,12 @@ function rekap() {
 async function addEx() {
   const amt = +$("ea").value;
   const note = ($("en").value || "").trim() || "Pengeluaran Operasional";
-  if (!amt || amt <= 0) return toast("Masukkan nominal pengeluaran yang valid.", "bad");
+  if (!amt || amt <= 0) return toast("Masukkan nominal pengeluaran terlebih dahulu.", "bad");
 
   const obj = { ts: new Date(day + "T12:00:00").getTime() + EX.length, note, amt };
   if (sb && sbConnected) {
     const { data, error } = await sb.from("expenses").insert({
-      outlet_id: SB_CFG.outletId || 1,
-      business_date: day,
-      description: note,
-      amount: amt
+      outlet_id: SB_CFG.outletId || 1, business_date: day, description: note, amount: amt
     }).select("id").single();
     if (!error && data) obj.sbId = data.id;
   }
@@ -1998,12 +2039,12 @@ function rep(id) {
 function confirmVoid(id) {
   openDlg(`
     <h2 style="margin:0 0 6px">Batalkan Transaksi (Void)?</h2>
-    <p class="mu" style="margin:0 0 12px;font-size:13px">Transaksi <b>${esc(id)}</b> akan dibatalkan. Stok bahan baku yang terpotong otomatis akan dikembalikan.</p>
+    <p class="mu" style="margin:0 0 12px;font-size:13px">Transaksi <b>#${esc(id)}</b> akan dibatalkan dan stok bahan baku yang terpotong otomatis akan dikembalikan.</p>
     <label class="fld">Alasan pembatalan (opsional)</label>
     <input id="vr" placeholder="Contoh: Salah input menu / pelanggan batal">
     <div class="flex-row" style="margin-top:14px">
-      <button class="btn danger" style="flex:1" onclick="voidTx('${esc(id)}')">Ya, Void Transaksi</button>
-      <button class="btn" style="flex:1" onclick="closeDlg()">Batal</button>
+      <button class="btn danger" style="flex:1" onclick="voidTx('${esc(id)}')">Ya, Batalkan</button>
+      <button class="btn" style="flex:1" onclick="closeDlg()">Kembali</button>
     </div>
   `);
 }
@@ -2013,16 +2054,14 @@ async function voidTx(id) {
   const target = TX.find(x => x.id === id);
   if (sb && sbConnected && target && target.sbId) {
     const { error } = await sb.from("orders").update({
-      status: "void",
-      voided_at: new Date().toISOString(),
-      void_reason: reason
+      status: "void", voided_at: new Date().toISOString(), void_reason: reason
     }).eq("id", target.sbId);
-    if (error) toast("Gagal void di Supabase: " + error.message, "bad");
+    if (error) toast("Gagal void di cloud: " + error.message, "bad");
   }
   TX = TX.filter(x => x.id !== id);
   sv("tx", TX);
   closeDlg();
-  toast(`Transaksi ${id} berhasil di-void.`, "ok");
+  toast(`Transaksi #${id} berhasil dibatalkan.`, "ok");
   rekap();
 }
 
@@ -2033,7 +2072,7 @@ function dl(name, rows) {
   a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(s);
   a.download = name;
   a.click();
-  toast(`File ${name} berhasil diunduh.`, "ok");
+  toast(`Laporan ${name} berhasil diunduh.`, "ok");
 }
 
 function csvDay() {
@@ -2066,7 +2105,7 @@ function csvMonth() {
   dl("rekap-bulanan-" + ym + ".csv", r);
 }
 
-// ==================== TAB 3: STOK & RESEP ====================
+// ==================== TAB 3: STOK ====================
 function use(i, ym) {
   const n = dm(ym), z = () => Array(n).fill(0), a = z(), p = z(), b = z();
   TX.forEach(x => {
@@ -2116,19 +2155,19 @@ function stok() {
       <section class="card">
         <div class="card-hd">
           <div>
-            <h2>Stok Bahan Baku &amp; Resep Otomatis</h2>
-            <p class="card-sub">Setiap transaksi otomatis memotong bahan sesuai takaran resep agar stok tetap akurat.</p>
+            <h2>Stok Bahan Baku &amp; Resep</h2>
+            <p class="card-sub">Pantau sisa bahan baku secara otomatis &amp; cegah kebocoran stok kulit tortilla.</p>
           </div>
           <div class="flex-row">
             <input type="month" value="${ym}" style="width:auto" onchange="day=this.value+'-01';stok()">
-            ${[["r","Ringkasan"],["c","Catat Manual"],["e","Resep"]].map(s =>
+            ${[["r","Ringkasan Stok"],["c","Belanja & Pakai"],["e","Atur Resep"]].map(s =>
               `<button class="chip sm ${sub === s[0] ? "on" : ""}" onclick="sub='${s[0]}';stok()">${s[1]}</button>`
             ).join("")}
           </div>
         </div>
 
         ${lowItems.length
-          ? `<div class="alert-banner warn">Perhatian: Ada <b>${lowItems.length} bahan</b> berstatus RESTOCK / HABIS (${lowItems.slice(0, 3).map(x => esc(x.name)).join(", ")}${lowItems.length > 3 ? ", dll" : ""}). Segera jadwalkan belanja!</div>`
+          ? `<div class="alert-banner warn">Perlu perhatian: Ada <b>${lowItems.length} bahan</b> berstatus RESTOCK / HABIS (${lowItems.slice(0, 3).map(x => esc(x.name)).join(", ")}${lowItems.length > 3 ? ", dll" : ""}).</div>`
           : `<div class="alert-banner ok">Semua 32 bahan baku dalam kondisi <b>AMAN</b> untuk operasional outlet.</div>`}
 
         ${sub === "r" ? sRing(ym) : sub === "c" ? sCat(ym) : sRes()}
@@ -2142,6 +2181,7 @@ function sRing(ym) {
   const inp = (i, k, v) => `<input type="number" step="any" class="num" value="${v}" onchange="setS(${i},'${k}',this.value)" style="width:72px;padding:5px 7px;font-size:13px">`;
   const rows = STOK.map((s, i) => {
     const c = calc(i, ym), [label, cls] = stt(i, c.s);
+    if (onlyRestock && label === "AMAN") return "";
     return `<tr>
       <td><b>${i + 1}. ${esc(s[0])}</b></td>
       <td class="mu">${esc(s[1])}</td>
@@ -2162,38 +2202,40 @@ function sRing(ym) {
   return `
     <div class="flex-row" style="justify-content:space-between;margin-bottom:10px">
       <div class="flex-row">
-        <span class="mu" style="font-size:13px">Mode stok:</span>
         <select style="width:auto" onchange="CFG.mode=this.value;sv('cfg',CFG);stok()">
-          <option value="auto" ${on ? "selected" : ""}>Otomatis (Resep) + Manual</option>
-          <option value="manual" ${on ? "" : "selected"}>Manual Saja</option>
+          <option value="auto" ${on ? "selected" : ""}>Potong Otomatis (Resep) + Manual</option>
+          <option value="manual" ${on ? "" : "selected"}>Catat Manual Saja</option>
         </select>
+        <button class="chip sm ${onlyRestock ? "on" : ""}" onclick="onlyRestock=!onlyRestock;stok()">
+          ${onlyRestock ? "✓ Hanya Perlu Restock" : "Filter Perlu Restock"}
+        </button>
       </div>
-      <button class="btn sm" onclick="csvStok()">Ekspor CSV Stok</button>
+      <button class="btn sm" onclick="csvStok()">Unduh CSV Stok</button>
     </div>
 
     <div class="tbl-wrap">
       <table>
         <thead>
-          <tr><th>Bahan Baku</th><th>Satuan</th><th>Awal</th><th>Masuk</th><th>Belanja</th><th>Otomatis</th><th>Manual</th><th>Terpakai</th><th>Sisa</th><th>Min</th><th>Status</th></tr>
+          <tr><th>Bahan Baku</th><th>Satuan</th><th>Awal</th><th>Masuk</th><th>Belanja</th><th>Otomatis</th><th>Manual</th><th>Terpakai</th><th>Sisa</th><th>Batas Min</th><th>Status</th></tr>
         </thead>
-        <tbody>${rows}</tbody>
+        <tbody>${rows || `<tr><td colspan="11"><div class="empty"><b>Semua stok aman!</b><p>Tidak ada bahan baku yang perlu restock saat ini.</p></div></td></tr>`}</tbody>
       </table>
     </div>
 
-    <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--bd)">
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--bd)">
       <div class="card-hd" style="margin-bottom:6px">
         <div>
-          <h2>Kontrol Anti-Bocor: Kulit Tortilla vs Kebab Terjual</h2>
-          <p class="card-sub">Bandingkan pemakaian kulit tortilla dengan total porsi kebab di kasir (selisih normal = 0).</p>
+          <h2>Audit Anti-Bocor: Kulit Tortilla vs Kebab Terjual</h2>
+          <p class="card-sub">Bandingkan pemakaian kulit tortilla dengan jumlah kebab terjual di kasir (normal = selisih 0).</p>
         </div>
         <span class="badge ${bd.length ? "bad" : "ok"}">${bd.length ? "ADA SELISIH" : "COCOK 100%"}</span>
       </div>
       <div class="stats">
         <div class="stat"><small>Tortilla Terpakai</small><b class="num">${f2(T1)} lembar</b></div>
-        <div class="stat"><small>Kebab Terjual (Kasir)</small><b class="num">${f2(T2)} porsi</b></div>
+        <div class="stat"><small>Kebab Terjual</small><b class="num">${f2(T2)} porsi</b></div>
         <div class="stat ${bd.length ? "bad" : "ok"}"><small>Selisih Bulan Ini</small><b class="num">${f2(T1 - T2)} lembar</b></div>
       </div>
-      ${bd.length ? `<div class="alert-banner bad">Ditemukan selisih pada tanggal: ${bd.map(r => `Tgl ${r[0]} (${f2(r[3])})`).join(", ")}. Cek catatan pemakaian manual atau stok fisik.</div>` : ""}
+      ${bd.length ? `<div class="alert-banner bad">Ditemukan selisih pada tanggal: ${bd.map(r => `Tgl ${r[0]} (${f2(r[3])})`).join(", ")}. Periksa catatan manual atau stok fisik.</div>` : ""}
     </div>
   `;
 }
@@ -2202,11 +2244,11 @@ function sCat(ym) {
   const L = SL.filter(l => dk(l.ts).startsWith(ym)).sort((a, b) => b.ts - a.ts);
   const t = dk(Date.now());
   return `
-    <p class="card-sub" style="margin-bottom:10px">Catat <b>belanja stok masuk</b> atau <b>pemakaian di luar resep</b> (bahan rusak, tumpah, ganti gas, kresek).</p>
+    <p class="card-sub" style="margin-bottom:10px">Catat <b>belanja restock masuk</b> atau <b>pemakaian di luar resep</b> (bahan rusak, tumpah, ganti tabung gas, kresek).</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:14px">
       <input type="date" id="lt" value="${t.startsWith(ym) ? t : ym + "-01"}">
       <select id="lb">${STOK.map((s, i) => `<option value="${i}">${esc(s[0])} (${esc(s[1])})</option>`).join("")}</select>
-      <select id="lj"><option value="m">Belanja / Stok Masuk (+)</option><option value="p">Pemakaian Manual (-)</option></select>
+      <select id="lj"><option value="m">Belanja Masuk (+)</option><option value="p">Pemakaian Manual (-)</option></select>
       <input id="lq" class="num" type="number" step="any" placeholder="Jumlah">
       <button class="btn pri" onclick="addL()">Simpan Catatan</button>
     </div>
@@ -2223,7 +2265,7 @@ function sCat(ym) {
               <button class="btn sm danger" onclick="delL(${l.ts}, ${l.sbId || "null"})">Hapus</button>
             </div>
           </div>`).join("")
-      : `<div class="empty"><b>Belum ada catatan manual bulan ini</b><p>Catat belanja restock atau pemakaian tambahan di form atas.</p></div>`}
+      : `<div class="empty"><b>Belum ada catatan stok bulan ini</b><p>Gunakan form di atas saat belanja bahan baku atau mencatat pemakaian manual.</p></div>`}
   `;
 }
 
@@ -2261,7 +2303,7 @@ async function delL(t, sbId) {
 function sRes() {
   const R = RS[rm] || [];
   return `
-    <p class="card-sub" style="margin-bottom:10px">Sesuaikan takaran bahan baku per 1 porsi menu. Setiap transaksi otomatis memotong bahan di bawah ini.</p>
+    <p class="card-sub" style="margin-bottom:10px">Atur takaran bahan baku per 1 porsi menu. Setiap transaksi otomatis memotong bahan sesuai takaran ini.</p>
     <label class="fld">Pilih Menu</label>
     <select onchange="rm=this.value;stok()">${MENU.map(m => `<option ${m[1] === rm ? "selected" : ""}>${esc(m[1])}</option>`).join("")}</select>
 
@@ -2276,7 +2318,7 @@ function sRes() {
                 <button class="btn sm danger" onclick="delR(${k})">Hapus</button>
               </div>
             </div>`).join("")
-        : `<div class="empty"><b>Belum ada resep untuk menu ini</b><p>Tambahkan komposisi bahan di bawah.</p></div>`}
+        : `<div class="empty"><b>Belum ada resep untuk menu ini</b><p>Tambahkan komposisi bahan baku di bawah.</p></div>`}
     </div>
 
     <div class="flex-row" style="margin-top:10px">
@@ -2290,11 +2332,11 @@ function sRes() {
 
 function setR(k, v) { RS[rm][k][1] = +v || 0; sv("rs", RS); toast("Takaran resep diperbarui."); }
 function delR(k) { RS[rm].splice(k, 1); sv("rs", RS); stok(); }
-function addR() { const q = +$("rq").value; if (!q) return toast("Isi takaran per porsi.", "bad"); (RS[rm] = RS[rm] || []).push([+$("rb").value, q]); sv("rs", RS); stok(); }
+function addR() { const q = +$("rq").value; if (!q) return toast("Isi takaran bahan per porsi.", "bad"); (RS[rm] = RS[rm] || []).push([+$("rb").value, q]); sv("rs", RS); stok(); }
 function resetResep() {
   openDlg(`
     <h2 style="margin:0 0 6px">Reset Semua Resep?</h2>
-    <p class="mu" style="margin:0 0 14px;font-size:13px">Semua perubahan takaran akan dikembalikan ke standar bawaan Shi Kebab &amp; Shi Croffle.</p>
+    <p class="mu" style="margin:0 0 14px;font-size:13px">Semua takaran resep akan dikembalikan ke standar awal Shi Kebab &amp; Shi Croffle.</p>
     <div class="flex-row">
       <button class="btn pri" style="flex:1" onclick="RS=defRS();sv('rs',RS);closeDlg();stok();toast('Resep dikembalikan ke bawaan.','ok')">Ya, Reset</button>
       <button class="btn" style="flex:1" onclick="closeDlg()">Batal</button>
@@ -2314,7 +2356,7 @@ function csvStok() {
   dl("stok-" + ym + ".csv", r);
 }
 
-// ==================== TAB 4: PENGATURAN & SUPABASE ====================
+// ==================== TAB 4: SETELAN ====================
 function setting() {
   const sampleTx = {
     id: dk(Date.now()).replace(/-/g, "") + "-001",
@@ -2329,34 +2371,28 @@ function setting() {
         <section class="card">
           <div class="card-hd">
             <div>
-              <h2>Koneksi Database Supabase</h2>
-              <p class="card-sub">Hubungkan POS ke cloud Supabase agar transaksi, pengeluaran, dan stok tersimpan aman secara real-time.</p>
+              <h2>Akun Kasir &amp; Sinkronisasi Cloud</h2>
+              <p class="card-sub">Kelola sesi login kasir serta sinkronisasi data dengan Supabase.</p>
             </div>
-            <span class="badge ${sbConnected ? "ok" : "mu"}">${sbConnected ? "Terhubung" : "Belum Terhubung"}</span>
+            <span class="badge ${sbConnected ? "ok" : "mu"}">${sbConnected ? "Cloud Aktif" : "Mode Lokal"}</span>
           </div>
 
-          ${HAS_ENV_SB ? `<div class="alert-banner info" style="margin-bottom:10px">Kredensial Supabase otomatis dimuat dari environment (<b>env.js / Vercel</b>).</div>` : ""}
-          ${authUser ? `<div class="alert-banner ok" style="margin-bottom:10px">Login aktif sebagai <b>${esc(authUser.email)}</b>.</div>` : ""}
+          ${authUser
+            ? `<div class="alert-banner ok">Masuk sebagai <b>${esc(authUser.email)}</b>. Semua transaksi otomatis tersimpan ke cloud.</div>`
+            : `<div class="alert-banner info">Anda sedang berada di mode lokal.</div>`}
 
-          <label class="fld">Supabase Project URL</label>
-          <input id="sb-url" placeholder="https://xxxxxxxxxxxx.supabase.co" value="${esc(SB_CFG.url)}">
-
-          <label class="fld">Supabase Anon Key (Legacy / Public)</label>
-          <input id="sb-key" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." value="${esc(SB_CFG.key)}">
-          <div class="fld-hint">Ambil dari Supabase Dashboard &rarr; Project Settings &rarr; API Keys &rarr; tab <b>Legacy anon</b> (diawali <code>eyJ...</code>).</div>
-
-          <div class="flex-row" style="margin-top:12px">
-            <button class="btn pri" onclick="connectSb()">Hubungkan &amp; Sinkronkan</button>
-            ${SB_CFG.url && SB_CFG.key && !authUser ? `<button class="btn" onclick="openLoginModal()">Login Akun Kasir</button>` : ""}
-            ${sbConnected ? `<button class="btn" onclick="syncNow()">Tarik Data Terbaru</button><button class="btn danger" onclick="disconnectSb()">Putuskan</button>` : ""}
+          <div class="flex-row">
+            ${sbConnected ? `<button class="btn pri" onclick="syncNow()">Sinkronkan Data Sekarang</button>` : ""}
+            <button class="btn" onclick="openMenuManager()">Kelola Daftar Menu</button>
+            ${authUser ? `<button class="btn danger" onclick="confirmLogout()">Keluar Akun</button>` : ""}
           </div>
         </section>
 
         <section class="card">
           <div class="card-hd">
             <div>
-              <h2>Profil Outlet &amp; Pengaturan Struk</h2>
-              <p class="card-sub">Identitas outlet dan pesan ramah yang tercetak di setiap struk pelanggan.</p>
+              <h2>Profil Outlet &amp; Tampilan Struk</h2>
+              <p class="card-sub">Informasi ini langsung tampil di bagian atas dan bawah struk pelanggan.</p>
             </div>
           </div>
 
@@ -2369,20 +2405,20 @@ function setting() {
           <label class="fld">Nama Kasir / PIC Shift</label>
           <input id="c2" placeholder="Contoh: Rina (Shift Pagi)" value="${esc(CFG.pic)}" oninput="livePreview()">
 
-          <label class="fld">Catatan Kaki Struk</label>
+          <label class="fld">Pesan Penutup Struk</label>
           <input id="c3" value="${esc(CFG.foot)}" oninput="livePreview()">
 
-          <button class="btn pri" style="margin-top:12px" onclick="saveOutlet()">Simpan Pengaturan Struk</button>
+          <button class="btn pri" style="margin-top:14px" onclick="saveOutlet()">Simpan Profil Outlet</button>
         </section>
 
         <section class="card">
           <div class="card-hd">
             <div>
-              <h2>Manajemen Data Perangkat</h2>
-              <p class="card-sub">Hapus cache lokal di browser ini jika ingin memulai data dari awal.</p>
+              <h2>Cache &amp; Data Perangkat</h2>
+              <p class="card-sub">Bersihkan cache lokal di browser ini tanpa menghapus data di cloud Supabase.</p>
             </div>
           </div>
-          <button class="btn danger" onclick="confirmResetAll()">Hapus Semua Data Lokal</button>
+          <button class="btn danger" onclick="confirmResetAll()">Bersihkan Data Lokal</button>
         </section>
       </div>
 
@@ -2390,20 +2426,13 @@ function setting() {
         <div class="card-hd">
           <div>
             <h2>Pratinjau Struk Thermal</h2>
-            <p class="card-sub">Tampilan langsung saat dicetak ke kertas 58/80mm.</p>
+            <p class="card-sub">Tampilan struk saat dicetak ke kertas 58mm / 80mm.</p>
           </div>
         </div>
         <div id="rc-preview">${rcHtml(sampleTx)}</div>
       </aside>
     </main>
   `;
-}
-
-function openLoginModal() {
-  if (!sb && SB_CFG.url && SB_CFG.key && window.supabase?.createClient) {
-    sb = window.supabase.createClient(SB_CFG.url.trim(), SB_CFG.key.trim());
-  }
-  setAuthGate(true);
 }
 
 function livePreview() {
@@ -2432,43 +2461,23 @@ async function saveOutlet() {
     }).eq("id", SB_CFG.outletId || 1);
   }
   updateHeader();
-  toast("Pengaturan outlet & struk berhasil disimpan!", "ok");
-}
-
-async function connectSb() {
-  const url = $("sb-url").value.trim();
-  const key = $("sb-key").value.trim();
-  if (!url || !key) return toast("Isi Project URL dan Anon Key Supabase terlebih dahulu.", "bad");
-  SB_CFG = { url, key, outletId: 1 };
-  sv("sb_cfg", SB_CFG);
-  sb = null;
-  await initSupabase(false);
-  setting();
+  toast("Profil outlet & tampilan struk berhasil disimpan!", "ok");
 }
 
 async function syncNow() {
   setSyncState("syncing", "Menyinkronkan...");
   await pullFromSupabase();
   updateHeader();
-  toast("Data terbaru berhasil ditarik dari Supabase!", "ok");
+  toast("Data terbaru berhasil disinkronkan dari cloud!", "ok");
   render();
-}
-
-function disconnectSb() {
-  SB_CFG = { url: "", key: "", outletId: 1 };
-  sv("sb_cfg", SB_CFG);
-  sb = null; sbConnected = false; authUser = null;
-  updateHeader();
-  toast("Koneksi Supabase diputus. Beralih ke Mode Lokal.");
-  setting();
 }
 
 function confirmResetAll() {
   openDlg(`
-    <h2 style="margin:0 0 6px">Hapus Semua Data Lokal?</h2>
-    <p class="mu" style="margin:0 0 14px;font-size:13px">Semua riwayat transaksi, pengeluaran, dan catatan stok manual di perangkat ini akan dihapus. Data di Supabase tidak ikut terhapus.</p>
+    <h2 style="margin:0 0 6px">Bersihkan Data Lokal?</h2>
+    <p class="mu" style="margin:0 0 14px;font-size:13px">Cache transaksi, pengeluaran, dan stok di perangkat ini akan dibersihkan. Data yang sudah tersimpan di Supabase tetap aman.</p>
     <div class="flex-row">
-      <button class="btn danger" style="flex:1" onclick="TX=[];EX=[];SL=[];sv('tx',TX);sv('ex',EX);sv('sl',SL);closeDlg();toast('Semua data lokal dihapus.','ok');render()">Ya, Hapus</button>
+      <button class="btn danger" style="flex:1" onclick="TX=[];EX=[];SL=[];sv('tx',TX);sv('ex',EX);sv('sl',SL);closeDlg();toast('Data lokal dibersihkan.','ok');render()">Ya, Bersihkan</button>
       <button class="btn" style="flex:1" onclick="closeDlg()">Batal</button>
     </div>
   `);
@@ -2476,12 +2485,18 @@ function confirmResetAll() {
 
 // ==================== BOOT ====================
 applyTheme();
-if (REQUIRE_AUTH) {
-  setAuthGate(true, (!SB_CFG.url || !SB_CFG.key) ? "Konfigurasi Supabase belum diisi di Vercel Environment Variables (SUPABASE_URL & SUPABASE_ANON_KEY)." : "");
+if (!REQUIRE_AUTH) {
+  unlockApp(true);
+  render();
 }
-render();
 window.addEventListener("load", () => {
-  if (SB_CFG.url && SB_CFG.key) initSupabase(true).then(() => render());
+  if (SB_CFG.url && SB_CFG.key) {
+    initSupabase(true).then(() => {
+      if (document.body.classList.contains("unlocked")) render();
+    });
+  } else if (REQUIRE_AUTH) {
+    showAuthMsg("Konfigurasi Supabase belum terdeteksi. Isi SUPABASE_URL & SUPABASE_ANON_KEY di Vercel Environment Variables lalu Redeploy.", "warn");
+  }
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
