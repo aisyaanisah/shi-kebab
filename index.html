@@ -944,6 +944,57 @@
       width: auto;
     }
     .toolbar-search { min-width: 210px; }
+
+    /* Auto-Layout Form Panel (Catat Stok Outlet & Gudang) */
+    .form-panel {
+      background: var(--bg);
+      border: 1px solid var(--bd);
+      border-radius: 13px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .form-panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      color: var(--tx);
+    }
+    .form-panel-sub {
+      font-size: 12px;
+      color: var(--mu);
+      margin: -6px 0 12px;
+    }
+    .sf-grid {
+      display: grid;
+      grid-template-columns: 155px minmax(200px, 1.5fr) 195px 115px auto;
+      gap: 10px;
+      align-items: end;
+    }
+    .sf-grid.wh {
+      grid-template-columns: 150px minmax(190px, 1.4fr) 215px 105px minmax(140px, 1fr) auto;
+    }
+    .sf-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .sf-field label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--mu);
+    }
+    .sf-field input, .sf-field select, .sf-submit {
+      height: 40px;
+      background: var(--sf);
+    }
+    .sf-submit { padding: 0 18px; white-space: nowrap; }
+    @media (max-width: 1080px) {
+      .sf-grid, .sf-grid.wh { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sf-span-2 { grid-column: 1 / -1; }
+      .sf-submit { width: 100%; height: 42px; }
+    }
+    @media (max-width: 560px) {
+      .form-panel { padding: 12px; }
+      .sf-grid, .sf-grid.wh { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .sf-mob-full { grid-column: 1 / -1; }
+      .sf-submit { grid-column: 1 / -1; width: 100%; height: 44px; }
+    }
     @media (max-width: 768px) {
       .toolbar-row { gap: 8px; }
       .toolbar-row .flex-row { width: 100%; }
@@ -2843,21 +2894,40 @@ function sRing(ym) {
 
 function sCat(ym) {
   const L = SL.filter(l => dk(l.ts).startsWith(ym)).sort((a, b) => b.ts - a.ts);
-  const t = dk(Date.now());
   return `
-    <p class="card-sub" style="margin-bottom:10px">Catat <b>belanja restock masuk</b> atau <b>pemakaian di luar resep</b> (bahan rusak, tumpah, ganti tabung gas, kresek).</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:14px">
-      <input type="date" id="lt" value="${day}">
-      <select id="lb">${STOK.map((s, i) => `<option value="${i}">${esc(s[0])} (${esc(s[1])})</option>`).join("")}</select>
-      <select id="lj"><option value="m">Belanja Masuk (+)</option><option value="p">Pemakaian Manual (-)</option></select>
-      <input id="lq" class="num" type="number" step="any" placeholder="Jumlah">
-      <button class="btn pri" onclick="addL()">Simpan Catatan</button>
+    <div class="form-panel">
+      <div class="form-panel-title">Catat Pergerakan Stok Outlet</div>
+      <div class="form-panel-sub">Catat <b>belanja/terima stok masuk (+)</b> atau <b>pemakaian di luar resep (-)</b> seperti bahan rusak, tumpah, ganti gas, atau kresek.</div>
+      <div class="sf-grid">
+        <div class="sf-field">
+          <label for="lt">Tanggal</label>
+          <input type="date" id="lt" value="${day}">
+        </div>
+        <div class="sf-field sf-mob-full">
+          <label for="lb">Bahan Baku</label>
+          <select id="lb">${STOK.map((s, i) => `<option value="${i}">${esc(s[0])} (${esc(s[1])})</option>`).join("")}</select>
+        </div>
+        <div class="sf-field sf-mob-full">
+          <label for="lj">Jenis Pergerakan</label>
+          <select id="lj"><option value="m">Belanja / Terima (+)</option><option value="p">Pemakaian Manual (-)</option></select>
+        </div>
+        <div class="sf-field">
+          <label for="lq">Jumlah</label>
+          <input id="lq" class="num" type="number" step="any" min="0.001" placeholder="0">
+        </div>
+        <button class="btn pri sf-submit sf-span-2" onclick="addL()">Simpan Catatan</button>
+      </div>
+    </div>
+
+    <div class="flex-row" style="justify-content:space-between;margin-bottom:6px">
+      <b style="font-size:14px">Riwayat Catatan Bulan Ini</b>
+      <span class="badge mu">${L.length} catatan</span>
     </div>
     ${L.length
       ? L.map(l => `
           <div class="row">
             <div>
-              <span class="badge ${l.t === "m" ? "ok" : "warn"}">${l.t === "m" ? "Belanja Masuk" : "Pakai Manual"}</span>
+              <span class="badge ${l.t === "m" ? "ok" : "warn"}">${l.t === "m" ? "Stok Masuk" : "Pakai Manual"}</span>
               <b style="margin-left:6px">${esc(STOK[l.i] ? STOK[l.i][0] : "-")}</b>
               <div class="mu" style="font-size:12px">${dk(l.ts)}</div>
             </div>
@@ -2867,7 +2937,7 @@ function sCat(ym) {
               <button class="btn sm danger" onclick="delL(${l.ts}, ${l.sbId || "null"})">Hapus</button>
             </div>
           </div>`).join("")
-      : `<div class="empty"><b>Belum ada catatan stok bulan ini</b><p>Gunakan form di atas saat belanja bahan baku atau mencatat pemakaian manual.</p></div>`}
+      : `<div class="empty"><b>Belum ada catatan stok bulan ini</b><p>Isi form di atas saat menerima kiriman bahan atau mencatat pemakaian manual.</p></div>`}
   `;
 }
 
@@ -3384,19 +3454,41 @@ function wRing() {
 
 function wCat(ym) {
   const L = WH.filter(w => dk(w.ts).startsWith(ym)).sort((a, b) => b.ts - a.ts);
-  const t = dk(Date.now());
   return `
-    <p class="card-sub" style="margin-bottom:10px">Catat <b>Belanja Masuk Gudang (+)</b> atau <b>Kirim ke Outlet (-)</b>. Saat mengirim ke outlet, stok di outlet otomatis bertambah!</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:14px">
-      <input type="date" id="wt" value="${day}">
-      <select id="wb">${STOK.map((s, i) => `<option value="${i}">${esc(s[0])} (${esc(s[1])})</option>`).join("")}</select>
-      <select id="wj">
-        <option value="transfer_to_outlet">Kirim ke Outlet (- Gudang, + Outlet)</option>
-        <option value="purchase">Belanja Masuk Gudang (+)</option>
-      </select>
-      <input id="wq" class="num" type="number" step="any" placeholder="Jumlah">
-      <input id="wn" placeholder="Catatan (opsional)">
-      <button class="btn pri" onclick="addWh()">Simpan</button>
+    <div class="form-panel">
+      <div class="form-panel-title">Catat Mutasi Gudang Pusat</div>
+      <div class="form-panel-sub">Pilih <b>Kirim ke Outlet (-)</b> untuk distribusi bahan (otomatis menambah Stok Outlet) atau <b>Belanja Masuk Gudang (+)</b>.</div>
+      <div class="sf-grid wh">
+        <div class="sf-field">
+          <label for="wt">Tanggal</label>
+          <input type="date" id="wt" value="${day}">
+        </div>
+        <div class="sf-field sf-mob-full">
+          <label for="wb">Bahan Baku</label>
+          <select id="wb">${STOK.map((s, i) => `<option value="${i}">${esc(s[0])} (${esc(s[1])})</option>`).join("")}</select>
+        </div>
+        <div class="sf-field sf-mob-full">
+          <label for="wj">Jenis Mutasi</label>
+          <select id="wj">
+            <option value="transfer_to_outlet">Kirim ke Outlet (- Gudang, + Outlet)</option>
+            <option value="purchase">Belanja Masuk Gudang (+)</option>
+          </select>
+        </div>
+        <div class="sf-field">
+          <label for="wq">Jumlah</label>
+          <input id="wq" class="num" type="number" step="any" min="0.001" placeholder="0">
+        </div>
+        <div class="sf-field sf-mob-full">
+          <label for="wn">Catatan (Opsional)</label>
+          <input id="wn" placeholder="Supplier / keterangan">
+        </div>
+        <button class="btn pri sf-submit sf-span-2" onclick="addWh()">Simpan Mutasi</button>
+      </div>
+    </div>
+
+    <div class="flex-row" style="justify-content:space-between;margin-bottom:6px">
+      <b style="font-size:14px">Riwayat Mutasi Gudang Bulan Ini</b>
+      <span class="badge mu">${L.length} mutasi</span>
     </div>
     ${L.length
       ? L.map(w => `
