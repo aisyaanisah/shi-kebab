@@ -748,13 +748,101 @@
     #dlg > div {
       background: var(--sf);
       border: 1px solid var(--bd);
-      border-radius: 16px;
-      padding: 18px;
+      border-radius: 18px;
+      padding: 20px;
       max-height: 90vh;
       overflow-y: auto;
       width: 100%;
       max-width: 420px;
       box-shadow: var(--shadow-lg);
+      transition: max-width .18s ease;
+    }
+    #dlg > div.dlg-wide {
+      max-width: 880px;
+      padding: 22px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: 90vh;
+    }
+    .mgr-tabs {
+      display: none;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 11px;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+    .mgr-tabs button {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--mu);
+      cursor: pointer;
+    }
+    .mgr-tabs button.on {
+      background: var(--sf);
+      color: var(--ac);
+      box-shadow: var(--shadow);
+    }
+    .mgr-grid {
+      display: grid;
+      grid-template-columns: 330px minmax(0, 1fr);
+      gap: 18px;
+      min-height: 0;
+      flex: 1;
+      overflow: hidden;
+    }
+    .mgr-form-box {
+      background: var(--bg);
+      border: 1.5px solid var(--bd);
+      border-radius: 14px;
+      padding: 14px;
+      overflow-y: auto;
+    }
+    .mgr-form-box.editing {
+      border-color: var(--ac);
+      background: var(--ac-soft);
+    }
+    .mgr-list-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .mgr-scroll {
+      overflow-y: auto;
+      flex: 1;
+      padding-right: 2px;
+      max-height: 440px;
+    }
+    .mgr-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--bd);
+      border-radius: 11px;
+      background: var(--sf);
+      margin-bottom: 8px;
+      transition: border-color .14s, background .14s;
+    }
+    .mgr-item:hover { border-color: var(--ac); background: var(--sf-hover); }
+    .mgr-item.active { border-color: var(--ac); background: var(--ac-soft); }
+    .mgr-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 3px; font-size: 11.5px; color: var(--mu); }
+    @media (max-width: 768px) {
+      #dlg { padding: 8px; }
+      #dlg > div.dlg-wide { max-height: 94vh; padding: 14px; border-radius: 16px; }
+      .mgr-tabs { display: flex; }
+      .mgr-grid { grid-template-columns: 1fr; gap: 0; }
+      .mgr-pane-hide { display: none !important; }
+      .mgr-scroll { max-height: 55vh; }
     }
     #toast {
       position: fixed;
@@ -1125,8 +1213,16 @@ function toast(msg, type = "") {
   setTimeout(() => el.remove(), 3200);
 }
 
-function openDlg(html) { $("dc").innerHTML = html; $("dlg").style.display = "flex"; }
-function closeDlg() { $("dlg").style.display = "none"; }
+function openDlg(html, wide = false) {
+  const dc = $("dc");
+  dc.classList.toggle("dlg-wide", Boolean(wide));
+  dc.innerHTML = html;
+  $("dlg").style.display = "flex";
+}
+function closeDlg() {
+  $("dlg").style.display = "none";
+  $("dc").classList.remove("dlg-wide");
+}
 
 function togglePw() {
   const inp = $("auth-pass"), btn = $("pw-btn");
@@ -1660,67 +1756,126 @@ function confirmTopping(baseIdx, withToppings) {
   toast(addedTops ? `${MENU[baseIdx][1]} + ${addedTops} topping masuk keranjang.` : `${MENU[baseIdx][1]} masuk keranjang.`, "ok");
 }
 
-// ==================== KELOLA MENU (CRUD LENGKAP) ====================
-function openMenuManager(editIdx = null) {
+// ==================== KELOLA MENU (CRUD LENGKAP + UI/UX PREMIUM) ====================
+let mgrMenuQ = "", mgrMenuCat = "Semua", mgrMenuTab = "list", mgrMenuDelIdx = null;
+
+function openMenuManager(editIdx = null, keepTab = false) {
   const existingCats = getCats().filter(c => c !== "Semua");
   const isEdit = editIdx !== null && MENU[editIdx];
   const cur = isEdit ? MENU[editIdx] : null;
+  if (isEdit) mgrMenuTab = "form";
+  else if (!keepTab) mgrMenuTab = "list";
+  mgrMenuDelIdx = null;
+
   openDlg(`
-    <div class="card-hd" style="margin-bottom:8px">
+    <div class="card-hd" style="margin-bottom:10px;flex-shrink:0">
       <div>
-        <h2>${isEdit ? "Edit Menu" : "Kelola &amp; Tambah Menu"}</h2>
-        <p class="card-sub">Perubahan menu langsung tersimpan dan sinkron ke semua perangkat kasir.</p>
+        <h2>Kelola Daftar Menu</h2>
+        <p class="card-sub">Tambah, ubah harga, atau atur Add-on Topping. Otomatis sinkron ke cloud.</p>
       </div>
-      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup">&times;</button>
+      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup" style="font-size:18px;padding:4px 10px">&times;</button>
     </div>
 
-    <form onsubmit="saveMenu(event, ${isEdit ? editIdx : "null"})">
-      <label class="fld">Nama Menu</label>
-      <input id="nm-name" required placeholder="Contoh: Croffle Keju Susu / Es Teh Manis" value="${isEdit ? esc(cur[1]) : ""}">
+    <div class="mgr-tabs">
+      <button type="button" class="${mgrMenuTab === "list" ? "on" : ""}" onclick="mgrMenuTab='list';openMenuManager(null,true)">Daftar Menu (${MENU.length})</button>
+      <button type="button" class="${mgrMenuTab === "form" ? "on" : ""}" onclick="mgrMenuTab='form';openMenuManager(${isEdit ? editIdx : "null"},true)">${isEdit ? "Edit Menu" : "+ Tambah Baru"}</button>
+    </div>
 
-      <label class="fld">Kategori</label>
-      <select id="nm-cat" onchange="onNewCatChange(${isEdit ? "true" : "false"})">
-        ${existingCats.map(c => `<option value="${esc(c)}" ${isEdit && cur[0] === c ? "selected" : ""}>${esc(c)}</option>`).join("")}
-        <option value="__new__">+ Buat Kategori Baru...</option>
-      </select>
-      <input id="nm-cat-new" style="display:none;margin-top:6px" placeholder="Ketik nama kategori baru (mis. Minuman)">
+    <div class="mgr-grid">
+      <div class="mgr-form-box ${isEdit ? "editing" : ""} ${mgrMenuTab === "list" ? "mgr-pane-hide" : ""}">
+        <div class="flex-row" style="justify-content:space-between;margin-bottom:6px">
+          <b style="font-size:14px">${isEdit ? "Mode Edit Menu" : "+ Tambah Menu Baru"}</b>
+          ${isEdit ? `<span class="badge warn">Mengedit</span>` : ""}
+        </div>
+        ${isEdit ? `<p class="mu" style="font-size:12px;margin:0 0 8px">Sedang mengubah <b>${esc(cur[1])}</b>.</p>` : ""}
 
-      <label class="fld">Harga Jual (Rp)</label>
-      <input id="nm-price" class="num" type="number" min="0" step="500" required placeholder="15000" value="${isEdit ? cur[2] : ""}">
+        <form onsubmit="saveMenu(event, ${isEdit ? editIdx : "null"})">
+          <label class="fld" style="margin-top:4px">Nama Menu</label>
+          <input id="nm-name" required placeholder="Contoh: Croffle Keju Susu" value="${isEdit ? esc(cur[1]) : ""}">
 
-      <label class="chk-row">
-        <input type="checkbox" id="nm-top" ${isEdit && menuHasTopping(cur) ? "checked" : ""}>
-        <span>Tampilkan pilihan <b>Add-on Topping</b> saat menu diketuk</span>
-      </label>
-      <label class="chk-row">
-        <input type="checkbox" id="nm-kebab" ${isEdit && cur[0].toLowerCase().includes("kebab") ? "checked" : ""}>
-        <span>Hitung sebagai menu <b>Kebab</b> (audit anti-bocor Tortilla)</span>
-      </label>
+          <label class="fld">Kategori</label>
+          <select id="nm-cat" onchange="onNewCatChange(${isEdit ? "true" : "false"})">
+            ${existingCats.map(c => `<option value="${esc(c)}" ${isEdit && cur[0] === c ? "selected" : ""}>${esc(c)}</option>`).join("")}
+            <option value="__new__">+ Buat Kategori Baru...</option>
+          </select>
+          <input id="nm-cat-new" style="display:none;margin-top:6px" placeholder="Ketik nama kategori baru (mis. Minuman)">
 
-      <div class="flex-row" style="margin-top:12px">
-        <button class="btn pri" style="flex:1" type="submit">${isEdit ? "Simpan Perubahan" : "Simpan Menu Baru"}</button>
-        ${isEdit ? `<button class="btn" type="button" onclick="openMenuManager()">Batal</button>` : ""}
-      </div>
-    </form>
+          <label class="fld">Harga Jual (Rp)</label>
+          <input id="nm-price" class="num" type="number" min="0" step="500" required placeholder="15000" value="${isEdit ? cur[2] : ""}">
 
-    <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">
-    <div style="font-weight:800;font-size:13.5px;margin-bottom:6px">Daftar Menu Aktif (${MENU.length})</div>
-    <div style="max-height:220px;overflow-y:auto">
-      ${MENU.map((m, i) => `
-        <div class="row" style="padding:7px 0">
-          <div style="min-width:0">
-            <b style="font-size:13px">${esc(m[1])}</b>
-            <div class="mu" style="font-size:11.5px">${esc(m[0])} &middot; ${rp(m[2])} ${menuHasTopping(m) ? `<span class="tag-top">+Topping</span>` : ""}</div>
+          <label class="chk-row">
+            <input type="checkbox" id="nm-top" ${isEdit && menuHasTopping(cur) ? "checked" : ""}>
+            <span>Tampilkan pilihan <b>Add-on Topping</b></span>
+          </label>
+          <label class="chk-row">
+            <input type="checkbox" id="nm-kebab" ${isEdit && cur[0].toLowerCase().includes("kebab") ? "checked" : ""}>
+            <span>Hitung sebagai <b>Kebab</b> (audit Tortilla)</span>
+          </label>
+
+          <div class="flex-row" style="margin-top:14px">
+            <button class="btn pri" style="flex:1" type="submit">${isEdit ? "Simpan Perubahan" : "Simpan Menu"}</button>
+            ${isEdit ? `<button class="btn" type="button" onclick="openMenuManager(null,true)">Batal</button>` : ""}
           </div>
-          <div class="flex-row" style="flex-shrink:0">
-            <button class="btn sm" type="button" onclick="openMenuManager(${i})">Edit</button>
-            <button class="btn sm danger" type="button" onclick="deleteMenu(${i})">Hapus</button>
+        </form>
+      </div>
+
+      <div class="mgr-list-pane ${mgrMenuTab === "form" ? "mgr-pane-hide" : ""}">
+        <div class="search-wrap" style="margin-bottom:8px">
+          <svg class="srch-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="mgr-menu-q" placeholder="Cari nama menu..." value="${esc(mgrMenuQ)}" oninput="mgrMenuQ=this.value;renderMenuMgrList(${isEdit ? editIdx : "null"})">
+          ${mgrMenuQ ? `<button class="search-clear" type="button" onclick="mgrMenuQ='';openMenuManager(${isEdit ? editIdx : "null"},true)">&times;</button>` : ""}
+        </div>
+
+        <div class="cats" style="margin-bottom:8px">
+          ${getCats().map(c => `<button type="button" class="chip sm ${c === mgrMenuCat ? "on" : ""}" onclick="mgrMenuCat='${esc(c)}';openMenuManager(${isEdit ? editIdx : "null"},true)">${esc(c)}</button>`).join("")}
+        </div>
+
+        <div id="mgr-menu-list" class="mgr-scroll"></div>
+      </div>
+    </div>
+  `, true);
+
+  renderMenuMgrList(isEdit ? editIdx : null);
+  if (!isEdit) onNewCatChange(false);
+}
+
+function renderMenuMgrList(activeIdx = null) {
+  const box = $("mgr-menu-list");
+  if (!box) return;
+  const q = mgrMenuQ.trim().toLowerCase();
+  const rows = MENU.map((m, i) => ({ m, i })).filter(({ m }) => {
+    const okCat = mgrMenuCat === "Semua" || m[0] === mgrMenuCat;
+    const okQ = !q || m[1].toLowerCase().includes(q) || m[0].toLowerCase().includes(q);
+    return okCat && okQ;
+  });
+
+  if (!rows.length) {
+    box.innerHTML = `<div class="empty"><b>Menu tidak ditemukan</b><p>Coba kata kunci lain atau pilih kategori Semua.</p></div>`;
+    return;
+  }
+
+  box.innerHTML = rows.map(({ m, i }) => {
+    const confirming = mgrMenuDelIdx === i;
+    return `
+      <div class="mgr-item ${activeIdx === i ? "active" : ""}">
+        <div style="min-width:0">
+          <b style="font-size:13.5px;display:block">${esc(m[1])}</b>
+          <div class="mgr-meta">
+            <span class="badge mu">${esc(m[0])}</span>
+            <b class="num" style="color:var(--ac)">${rp(m[2])}</b>
+            ${menuHasTopping(m) ? `<span class="tag-top">+ Topping</span>` : ""}
           </div>
         </div>
-      `).join("")}
-    </div>
-  `);
-  if (!isEdit) onNewCatChange(false);
+        <div class="flex-row" style="flex-shrink:0">
+          ${confirming
+            ? `<button class="btn sm danger" type="button" onclick="deleteMenu(${i})">Ya, Hapus</button>
+               <button class="btn sm" type="button" onclick="mgrMenuDelIdx=null;renderMenuMgrList(${activeIdx ?? "null"})">Batal</button>`
+            : `<button class="btn sm" type="button" onclick="openMenuManager(${i})">Edit</button>
+               <button class="btn sm danger" type="button" onclick="mgrMenuDelIdx=${i};renderMenuMgrList(${activeIdx ?? "null"})">Hapus</button>`}
+        </div>
+      </div>
+    `;
+  }).join("");
 }
 
 function onNewCatChange(keepFlags = false) {
@@ -2451,64 +2606,121 @@ async function saveEditL(e, ts) {
   stok();
 }
 
-// ==================== CRUD MASTER BAHAN BAKU ====================
-function openIngredientManager(editIdx = null) {
+// ==================== CRUD MASTER BAHAN BAKU (UI/UX PREMIUM) ====================
+let mgrIngQ = "", mgrIngTab = "list", mgrIngDelIdx = null;
+
+function openIngredientManager(editIdx = null, keepTab = false) {
   const isEdit = editIdx !== null && STOK[editIdx];
   const cur = isEdit ? STOK[editIdx] : null;
-  openDlg(`
-    <div class="card-hd" style="margin-bottom:8px">
-      <div>
-        <h2>${isEdit ? "Edit Bahan Baku" : "Kelola &amp; Tambah Bahan Baku"}</h2>
-        <p class="card-sub">Tambah, ubah, atau hapus bahan baku outlet Anda.</p>
-      </div>
-      <button class="btn ghost sm" onclick="closeDlg()">&times;</button>
-    </div>
-    <form onsubmit="saveIngredient(event, ${isEdit ? editIdx : "null"})">
-      <label class="fld">Nama Bahan Baku</label>
-      <input id="ing-name" required placeholder="Contoh: Susu Kental Manis" value="${isEdit ? esc(cur[0]) : ""}">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <div>
-          <label class="fld">Satuan</label>
-          <input id="ing-unit" required placeholder="Kg / Pcs / Kaleng" value="${isEdit ? esc(cur[1]) : ""}">
-        </div>
-        <div>
-          <label class="fld">Batas Minimal (RESTOCK)</label>
-          <input id="ing-min" class="num" type="number" step="any" min="0" value="${isEdit ? Mn(editIdx) : 5}">
-        </div>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <div>
-          <label class="fld">Stok Awal</label>
-          <input id="ing-awal" class="num" type="number" step="any" min="0" value="${isEdit ? A(editIdx) : 0}">
-        </div>
-        <div>
-          <label class="fld">Stok Masuk Awal</label>
-          <input id="ing-in" class="num" type="number" step="any" min="0" value="${isEdit ? Mx(editIdx) : 0}">
-        </div>
-      </div>
-      <div class="flex-row" style="margin-top:12px">
-        <button class="btn pri" style="flex:1" type="submit">${isEdit ? "Simpan Perubahan" : "Simpan Bahan Baru"}</button>
-        ${isEdit ? `<button class="btn" type="button" onclick="openIngredientManager()">Batal</button>` : ""}
-      </div>
-    </form>
+  if (isEdit) mgrIngTab = "form";
+  else if (!keepTab) mgrIngTab = "list";
+  mgrIngDelIdx = null;
 
-    <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">
-    <div style="font-weight:800;font-size:13.5px;margin-bottom:6px">Daftar Bahan Baku (${STOK.length})</div>
-    <div style="max-height:210px;overflow-y:auto">
-      ${STOK.map((s, i) => `
-        <div class="row" style="padding:7px 0">
-          <div style="min-width:0">
-            <b style="font-size:13px">${esc(s[0])}</b>
-            <div class="mu" style="font-size:11.5px">Satuan: ${esc(s[1])} &middot; Min: ${Mn(i)}</div>
+  openDlg(`
+    <div class="card-hd" style="margin-bottom:10px;flex-shrink:0">
+      <div>
+        <h2>Kelola Bahan Baku</h2>
+        <p class="card-sub">Atur daftar bahan, satuan, stok awal, dan batas peringatan restock.</p>
+      </div>
+      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup" style="font-size:18px;padding:4px 10px">&times;</button>
+    </div>
+
+    <div class="mgr-tabs">
+      <button type="button" class="${mgrIngTab === "list" ? "on" : ""}" onclick="mgrIngTab='list';openIngredientManager(null,true)">Daftar Bahan (${STOK.length})</button>
+      <button type="button" class="${mgrIngTab === "form" ? "on" : ""}" onclick="mgrIngTab='form';openIngredientManager(${isEdit ? editIdx : "null"},true)">${isEdit ? "Edit Bahan" : "+ Tambah Baru"}</button>
+    </div>
+
+    <div class="mgr-grid">
+      <div class="mgr-form-box ${isEdit ? "editing" : ""} ${mgrIngTab === "list" ? "mgr-pane-hide" : ""}">
+        <div class="flex-row" style="justify-content:space-between;margin-bottom:6px">
+          <b style="font-size:14px">${isEdit ? "Mode Edit Bahan" : "+ Tambah Bahan Baru"}</b>
+          ${isEdit ? `<span class="badge warn">Mengedit</span>` : ""}
+        </div>
+        ${isEdit ? `<p class="mu" style="font-size:12px;margin:0 0 8px">Sedang mengubah <b>${esc(cur[0])}</b>.</p>` : ""}
+
+        <form onsubmit="saveIngredient(event, ${isEdit ? editIdx : "null"})">
+          <label class="fld" style="margin-top:4px">Nama Bahan Baku</label>
+          <input id="ing-name" required placeholder="Contoh: Susu Kental Manis" value="${isEdit ? esc(cur[0]) : ""}">
+
+          <label class="fld">Satuan</label>
+          <input id="ing-unit" required placeholder="Kg / Pcs / Lembar / Kaleng" value="${isEdit ? esc(cur[1]) : ""}">
+          <div class="quick-cash" style="margin:6px 0 2px">
+            ${["Kg","Pcs","Lembar","Pouch","Liter","Pak","Tabung"].map(u =>
+              `<button type="button" class="chip sm" style="padding:3px 8px;font-size:11px" onclick="$('ing-unit').value='${u}'">${u}</button>`
+            ).join("")}
           </div>
-          <div class="flex-row" style="flex-shrink:0">
-            <button class="btn sm" type="button" onclick="openIngredientManager(${i})">Edit</button>
-            <button class="btn sm danger" type="button" onclick="deleteIngredient(${i})">Hapus</button>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div>
+              <label class="fld">Stok Awal</label>
+              <input id="ing-awal" class="num" type="number" step="any" min="0" value="${isEdit ? A(editIdx) : 0}">
+            </div>
+            <div>
+              <label class="fld">Stok Masuk Awal</label>
+              <input id="ing-in" class="num" type="number" step="any" min="0" value="${isEdit ? Mx(editIdx) : 0}">
+            </div>
+          </div>
+
+          <label class="fld">Batas Minimal (Peringatan RESTOCK)</label>
+          <input id="ing-min" class="num" type="number" step="any" min="0" value="${isEdit ? Mn(editIdx) : 5}">
+
+          <div class="flex-row" style="margin-top:14px">
+            <button class="btn pri" style="flex:1" type="submit">${isEdit ? "Simpan Perubahan" : "Simpan Bahan"}</button>
+            ${isEdit ? `<button class="btn" type="button" onclick="openIngredientManager(null,true)">Batal</button>` : ""}
+          </div>
+        </form>
+      </div>
+
+      <div class="mgr-list-pane ${mgrIngTab === "form" ? "mgr-pane-hide" : ""}">
+        <div class="search-wrap" style="margin-bottom:8px">
+          <svg class="srch-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="mgr-ing-q" placeholder="Cari nama bahan atau satuan..." value="${esc(mgrIngQ)}" oninput="mgrIngQ=this.value;renderIngMgrList(${isEdit ? editIdx : "null"})">
+          ${mgrIngQ ? `<button class="search-clear" type="button" onclick="mgrIngQ='';openIngredientManager(${isEdit ? editIdx : "null"},true)">&times;</button>` : ""}
+        </div>
+
+        <div id="mgr-ing-list" class="mgr-scroll"></div>
+      </div>
+    </div>
+  `, true);
+
+  renderIngMgrList(isEdit ? editIdx : null);
+}
+
+function renderIngMgrList(activeIdx = null) {
+  const box = $("mgr-ing-list");
+  if (!box) return;
+  const q = mgrIngQ.trim().toLowerCase();
+  const rows = STOK.map((s, i) => ({ s, i })).filter(({ s }) =>
+    !q || s[0].toLowerCase().includes(q) || s[1].toLowerCase().includes(q)
+  );
+
+  if (!rows.length) {
+    box.innerHTML = `<div class="empty"><b>Bahan baku tidak ditemukan</b><p>Coba kata kunci lain atau tambahkan bahan baru.</p></div>`;
+    return;
+  }
+
+  box.innerHTML = rows.map(({ s, i }) => {
+    const confirming = mgrIngDelIdx === i;
+    return `
+      <div class="mgr-item ${activeIdx === i ? "active" : ""}">
+        <div style="min-width:0">
+          <b style="font-size:13.5px;display:block">${esc(s[0])}</b>
+          <div class="mgr-meta">
+            <span class="badge mu">${esc(s[1])}</span>
+            <span class="num">Awal: <b>${f2(A(i))}</b></span>
+            <span class="num">Min: <b>${f2(Mn(i))}</b></span>
           </div>
         </div>
-      `).join("")}
-    </div>
-  `);
+        <div class="flex-row" style="flex-shrink:0">
+          ${confirming
+            ? `<button class="btn sm danger" type="button" onclick="deleteIngredient(${i})">Ya, Hapus</button>
+               <button class="btn sm" type="button" onclick="mgrIngDelIdx=null;renderIngMgrList(${activeIdx ?? "null"})">Batal</button>`
+            : `<button class="btn sm" type="button" onclick="openIngredientManager(${i})">Edit</button>
+               <button class="btn sm danger" type="button" onclick="mgrIngDelIdx=${i};renderIngMgrList(${activeIdx ?? "null"})">Hapus</button>`}
+        </div>
+      </div>
+    `;
+  }).join("");
 }
 
 async function saveIngredient(e, editIdx = null) {
