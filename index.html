@@ -1060,6 +1060,76 @@
       .btn-ico-mob .ico-lbl { display: none; }
     }
 
+    /* Foto Produk & QR Poster */
+    .item-img {
+      width: 100%;
+      height: 92px;
+      object-fit: cover;
+      border-radius: 9px;
+      margin-bottom: 8px;
+      background: var(--bg2);
+      display: block;
+    }
+    .mgr-thumb {
+      width: 42px;
+      height: 42px;
+      border-radius: 9px;
+      object-fit: cover;
+      background: var(--bg2);
+      flex-shrink: 0;
+      border: 1px solid var(--bd);
+    }
+    .img-prev-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+      padding: 8px;
+      border-radius: 10px;
+      background: var(--sf);
+      border: 1px solid var(--bd);
+    }
+    .img-prev-wrap img {
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: var(--bg2);
+    }
+    .qr-poster {
+      text-align: center;
+      background: var(--sf);
+      border: 1.5px solid var(--bd);
+      border-radius: 16px;
+      padding: 18px 14px;
+    }
+    .qr-poster img {
+      width: 190px;
+      height: 190px;
+      border-radius: 12px;
+      border: 1px solid var(--bd);
+      padding: 8px;
+      background: #fff;
+      margin: 10px auto;
+      display: block;
+    }
+    .pub-hdr {
+      background: var(--sf);
+      border-bottom: 1px solid var(--bd);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .pub-hdr-in {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
     /* ==================== GRAFIK PENJUALAN ==================== */
     .chart-box {
       background: var(--bg);
@@ -1571,7 +1641,11 @@ const HAS_ENV_SB = Boolean(ENV.SUPABASE_URL && ENV.SUPABASE_ANON_KEY);
 const REQUIRE_AUTH = ENV.REQUIRE_AUTH !== false;
 
 let MENU = ld("menu", null) || DEFAULT_MENU.map(m => [...m]);
+let MENU_IMGS = ld("menu_imgs", {});
 let STOK = ld("stok_list", null) || DEFAULT_STOK.map(s => [...s]);
+let QR_ORDERS = [];
+const URL_PARAMS = new URLSearchParams(location.search);
+const IS_PUBLIC_ORDER = URL_PARAMS.get("order") === "1";
 let TOP_FLAGS = ld("top_flags", {});
 let TX = ld("tx", []);
 let EX = ld("ex", []);
@@ -1622,6 +1696,7 @@ let pickedToppings = new Set();
 const ROLE_TABS = {
   cashier: [
     { id: "k", label: "Kasir", mob: "Kasir", ico: `<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 10h20"/>` },
+    { id: "h", label: "Riwayat", mob: "Riwayat", ico: `<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>` },
     { id: "rk", label: "Rekap Shift", mob: "Rekap", ico: `<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>` },
     { id: "t", label: "Stok Outlet", mob: "Stok", ico: `<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>` }
   ],
@@ -1668,7 +1743,8 @@ const ICO = {
   pause: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`,
   send: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>`,
   clip: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>`,
-  store: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>`
+  store: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>`,
+  qr: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M17 17h4v4h-4z"/><path d="M14 20h1"/><path d="M20 14h1"/></svg>`
 };
 const rp = n => "Rp " + Math.round(Number(n) || 0).toLocaleString("id-ID");
 const rpShort = n => {
@@ -1988,7 +2064,7 @@ async function pullFromSupabase() {
 
   const [{ data: cats }, { data: mItems }] = await Promise.all([
     sb.from("categories").select("id,name,sort_order").order("sort_order", { ascending: true }),
-    sb.from("menu_items").select("id,category_id,name,price,is_kebab,active").eq("active", true).order("id", { ascending: true })
+    sb.from("menu_items").select("*").eq("active", true).order("id", { ascending: true })
   ]);
   const menuIdToName = {};
   if (cats && mItems && mItems.length) {
@@ -1998,11 +2074,14 @@ async function pullFromSupabase() {
     MENU = mItems.map(m => {
       sbMenuMap[m.name] = m.id;
       menuIdToName[m.id] = m.name;
+      if (m.image_url) MENU_IMGS[m.name] = m.image_url;
+      else if ("image_url" in m) delete MENU_IMGS[m.name];
       const cName = catMap[m.category_id] || "Lainnya";
       const hasTop = m.name in TOP_FLAGS ? Boolean(TOP_FLAGS[m.name]) : (cName === "Croffle" || cName === "Croffle Set");
       return [cName, m.name, Number(m.price), hasTop];
     });
     sv("menu", MENU);
+    sv("menu_imgs", MENU_IMGS);
     if (!MENU.some(m => m[1] === rm) && MENU.length) rm = MENU[0][1];
   }
 
@@ -2170,6 +2249,261 @@ async function pullFromSupabase() {
     sv("oc", OC);
     sv("cl", CL);
   }
+  await fetchQrOrders(true);
+}
+
+async function fetchQrOrders(silent = true) {
+  if (!sb || !sbConnected || IS_PUBLIC_ORDER) return;
+  const oid = SB_CFG.outletId || 1;
+  const { data, error } = await sb
+    .from("pending_orders")
+    .select("*")
+    .eq("outlet_id", oid)
+    .eq("status", "pending")
+    .order("created_at", { ascending: true });
+  if (error) return;
+  const prevLen = QR_ORDERS.length;
+  QR_ORDERS = data || [];
+  if (!silent && QR_ORDERS.length > prevLen) {
+    toast(`Ada ${QR_ORDERS.length} pesanan baru dari Scan QR!`, "ok");
+  }
+  if (tab === "k" && QR_ORDERS.length !== prevLen) kasir();
+}
+
+function openQrOrdersModal() {
+  fetchQrOrders(true).then(() => {
+    openDlg(`
+      <div class="card-hd" style="margin-bottom:10px;flex-shrink:0">
+        <div>
+          <h2>Pesanan Masuk dari Scan QR</h2>
+          <p class="card-sub">Ketuk <b>Terima</b> untuk memindahkan pesanan pelanggan langsung ke keranjang kasir.</p>
+        </div>
+        <div class="flex-row">
+          <button class="btn sm" type="button" onclick="openQrOrdersModal()">${ICO.sync} Segarkan</button>
+          <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup" style="font-size:18px;padding:4px 10px">&times;</button>
+        </div>
+      </div>
+      <div class="mgr-scroll" style="max-height:58vh">
+        ${QR_ORDERS.length
+          ? QR_ORDERS.map(o => {
+              const items = Array.isArray(o.items) ? o.items : [];
+              const itemsTxt = items.map(it => `${it.q}x ${esc(it.n)}`).join(", ");
+              const jam = new Date(o.created_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+              return `
+                <div class="mgr-item">
+                  <div style="min-width:0;flex:1">
+                    <div class="flex-row" style="gap:6px;flex-wrap:wrap">
+                      <b class="num" style="font-size:13.5px">${esc(o.queue_no)}</b>
+                      <span class="badge info">${esc(o.customer_name || "Pelanggan")}</span>
+                      <span class="badge mu">${jam}</span>
+                    </div>
+                    <div class="mu" style="font-size:12.5px;margin-top:4px">${itemsTxt || "-"}</div>
+                    ${o.order_note ? `<div style="font-size:11.5px;color:var(--ac);margin-top:2px">Catatan: ${esc(o.order_note)}</div>` : ""}
+                  </div>
+                  <div class="flex-row" style="flex-shrink:0;gap:6px">
+                    <b class="num" style="color:var(--ac);font-size:13.5px;margin-right:4px">${rp(o.total)}</b>
+                    <button class="btn sm pri" type="button" onclick="acceptQrOrder(${o.id})">Terima</button>
+                    <button class="btn sm danger" type="button" onclick="cancelQrOrder(${o.id})">${ICO.trash}</button>
+                  </div>
+                </div>`;
+            }).join("")
+          : `<div class="empty"><b>Belum ada pesanan QR masuk</b><p>Pesanan pelanggan yang scan QR menu akan otomatis muncul di sini.</p></div>`}
+      </div>
+    `, true);
+  });
+}
+
+async function acceptQrOrder(id) {
+  const o = QR_ORDERS.find(x => x.id === id);
+  if (!o) return;
+  cart = {};
+  (o.items || []).forEach(it => {
+    const mIdx = MENU.findIndex(m => m[1] === it.n);
+    if (mIdx >= 0) {
+      const key = it.free ? `${mIdx}:free` : String(mIdx);
+      cart[key] = (cart[key] || 0) + (Number(it.q) || 1);
+    }
+  });
+  orderNote = [o.customer_name ? `[${o.customer_name}]` : "", o.order_note || ""].filter(Boolean).join(" ");
+  if (sb && sbConnected) {
+    await sb.from("pending_orders").update({ status: "accepted" }).eq("id", id);
+  }
+  QR_ORDERS = QR_ORDERS.filter(x => x.id !== id);
+  closeDlg();
+  document.body.classList.toggle("has-cart-bar", tab === "k" && cartCount() > 0);
+  kasir();
+  toast(`Pesanan ${o.queue_no} masuk ke keranjang kasir!`, "ok");
+}
+
+async function cancelQrOrder(id) {
+  if (sb && sbConnected) {
+    await sb.from("pending_orders").update({ status: "cancelled" }).eq("id", id);
+  }
+  QR_ORDERS = QR_ORDERS.filter(x => x.id !== id);
+  toast("Pesanan QR ditolak.");
+  openQrOrdersModal();
+  kasir();
+}
+
+// ==================== MODE ORDER MANDIRI PELANGGAN (SCAN QR) ====================
+let pubCustName = "";
+async function startPublicOrderMode() {
+  const qOutlet = Number(URL_PARAMS.get("outlet")) || Number(SB_CFG.outletId) || 1;
+  SB_CFG.outletId = qOutlet;
+  unlockApp(true);
+  const hdr = document.querySelector("header.hdr");
+  const mnav = $("mob-nav");
+  if (hdr) hdr.style.display = "none";
+  if (mnav) mnav.style.display = "none";
+
+  if (SB_CFG.url && SB_CFG.key && window.supabase) {
+    try {
+      sb = window.supabase.createClient(SB_CFG.url.trim(), SB_CFG.key.trim());
+      const [{ data: out }, { data: cats }, { data: mItems }] = await Promise.all([
+        sb.from("outlets").select("id,name,address").eq("id", qOutlet).maybeSingle(),
+        sb.from("categories").select("id,name,sort_order").order("sort_order", { ascending: true }),
+        sb.from("menu_items").select("*").eq("active", true).order("id", { ascending: true })
+      ]);
+      if (out) { CFG.outlet = out.name || CFG.outlet; CFG.address = out.address || ""; }
+      if (cats && mItems && mItems.length) {
+        const catMap = {};
+        cats.forEach(c => { catMap[c.id] = c.name; });
+        MENU = mItems.map(m => {
+          if (m.image_url) MENU_IMGS[m.name] = m.image_url;
+          const cName = catMap[m.category_id] || "Lainnya";
+          return [cName, m.name, Number(m.price), cName === "Croffle" || cName === "Croffle Set"];
+        });
+      }
+    } catch (e) { console.error(e); }
+  }
+  renderPublicOrder();
+  hideSplash();
+}
+
+function renderPublicOrder() {
+  const q = searchQ.trim().toLowerCase();
+  const filtered = MENU.map((m, i) => ({ m, i })).filter(({ m }) => {
+    const matchCat = cat === "Semua" || m[0] === cat;
+    const matchQ = !q || m[1].toLowerCase().includes(q) || m[0].toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+  const cnt = cartCount(), tot = subtotal();
+  $("v").innerHTML = `
+    <div class="pub-hdr">
+      <div class="pub-hdr-in">
+        <div class="brand">
+          <div class="brand-logo">S</div>
+          <div class="brand-tx">
+            <b>${esc(CFG.outlet)}</b>
+            <small>${esc(CFG.address || "Order Mandiri Scan QR")}</small>
+          </div>
+        </div>
+        <span class="badge ok">Pesan Sendiri</span>
+      </div>
+    </div>
+    <main>
+      <section class="card">
+        <div class="card-hd">
+          <div>
+            <h2>Pilih Menu Favorit Anda</h2>
+            <p class="card-sub">Ketuk menu untuk menambahkan ke pesanan, lalu kirim langsung ke kasir.</p>
+          </div>
+          <span class="badge mu">${filtered.length} menu</span>
+        </div>
+        <div class="search-wrap">
+          <svg class="srch-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="srch" placeholder="Cari kebab, croffle, risol..." value="${esc(searchQ)}" oninput="searchQ=this.value;renderGrid()">
+          ${searchQ ? `<button class="search-clear" type="button" onclick="searchQ='';renderPublicOrder()">&times;</button>` : ""}
+        </div>
+        <div class="cats">
+          ${getCats().map(c => {
+            const cNum = c === "Semua" ? MENU.length : MENU.filter(m => m[0] === c).length;
+            return `<button class="chip sm ${c === cat ? "on" : ""}" onclick="cat='${esc(c)}';renderPublicOrder()">${esc(c)} <span class="cnt">${cNum}</span></button>`;
+          }).join("")}
+        </div>
+        <div id="menu-grid" class="grid">${menuGridHtml(filtered)}</div>
+      </section>
+
+      <div id="cart-backdrop" class="cart-backdrop ${cartDrawerOpen ? "open" : ""}" onclick="openCartDrawer(false)"></div>
+
+      <aside id="cart-drawer" class="card cart-panel pos-drawer ${cartDrawerOpen ? "open" : ""}">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="card-hd">
+          <div>
+            <h2>Pesanan Anda</h2>
+            <p class="card-sub">${cnt ? `${cnt} item dipilih` : "Belum ada menu dipilih"}</p>
+          </div>
+          <button class="btn sm cart-close-mob" onclick="openCartDrawer(false)">Tutup</button>
+        </div>
+        <div id="cl" class="cart-list"></div>
+        <div class="tot-box">
+          <div><small>Total Estimasi</small><span class="mu" style="font-size:12px">Bayar langsung di kasir</span></div>
+          <b id="tt" class="num">${rp(tot)}</b>
+        </div>
+        <label class="fld" style="margin-top:6px">Nama Anda / No. Meja</label>
+        <input id="pub-name" placeholder="Contoh: Budi / Meja 3" value="${esc(pubCustName)}" oninput="pubCustName=this.value">
+        <label class="fld">Catatan Pesanan (Opsional)</label>
+        <input id="pub-note" placeholder="Contoh: Tidak pedas, tanpa bawang" value="${esc(orderNote)}" oninput="orderNote=this.value">
+        <button class="btn pri lg block" style="margin-top:12px" onclick="submitPublicOrder()" ${cnt ? "" : "disabled"}>${ICO.send} Kirim Pesanan ke Kasir</button>
+      </aside>
+    </main>
+
+    <button class="mob-cart-bar ${cnt ? "show" : ""}" style="bottom:14px" onclick="openCartDrawer(true)">
+      <div style="text-align:left">
+        <small>${cnt} item di keranjang</small>
+        <b class="num">${rp(tot)}</b>
+      </div>
+      <span style="font-weight:800;font-size:13.5px">Lihat Pesanan &rarr;</span>
+    </button>
+  `;
+  cl();
+}
+
+async function submitPublicOrder() {
+  if (isBusy) return;
+  const cnt = cartCount();
+  if (!cnt) return toast("Pilih minimal 1 menu dulu ya.", "bad");
+  const custName = (pubCustName || "").trim() || "Pelanggan";
+  const note = (orderNote || "").trim();
+  const items = Object.entries(cart).map(([k, q]) => {
+    const info = parseCartKey(k);
+    return info ? { n: info.name, q, p: info.price, free: info.free } : null;
+  }).filter(Boolean);
+  const tot = subtotal();
+  const queueNo = "QR-" + String(Math.floor(100 + Math.random() * 900));
+  isBusy = true;
+  try {
+    if (sb) {
+      const { error } = await sb.from("pending_orders").insert({
+        outlet_id: SB_CFG.outletId || 1,
+        queue_no: queueNo,
+        customer_name: custName,
+        order_note: note,
+        items,
+        total: tot,
+        status: "pending"
+      });
+      if (error) throw error;
+    }
+    cart = {}; orderNote = ""; cartDrawerOpen = false;
+    renderPublicOrder();
+    openDlg(`
+      <div style="text-align:center;padding:8px 0">
+        <span class="badge ok" style="font-size:12px;padding:4px 12px">Pesanan Terkirim!</span>
+        <h2 style="margin:10px 0 4px;font-size:26px" class="num">${esc(queueNo)}</h2>
+        <p class="mu" style="font-size:13px;margin:0 0 14px">Atas nama <b>${esc(custName)}</b> &middot; Total <b class="num">${rp(tot)}</b></p>
+        <div class="alert-banner info" style="text-align:left">
+          Silakan tunjukkan nomor antrean <b>${esc(queueNo)}</b> ini ke kasir <b>${esc(CFG.outlet)}</b> untuk melakukan pembayaran.
+        </div>
+        <button class="btn pri block" style="margin-top:12px" onclick="closeDlg()">Pesan Lagi</button>
+      </div>
+    `);
+  } catch (err) {
+    console.error(err);
+    toast("Gagal mengirim pesanan: " + (err.message || "Coba lagi"), "bad");
+  } finally {
+    isBusy = false;
+  }
 }
 
 // ==================== RENDER ROUTER ====================
@@ -2178,6 +2512,7 @@ function render() {
   updateHeader();
   document.body.classList.toggle("has-cart-bar", tab === "k" && cartCount() > 0);
   if (tab === "k") kasir();
+  else if (tab === "h") riwayatKasir();
   else if (tab === "rk") rekapKasir();
   else if (tab === "r") rekap();
   else if (tab === "t") stok();
@@ -2194,36 +2529,51 @@ function openCartDrawer(open) {
 }
 
 let histQ = "", histMeth = "all";
-function openKasirHistory() {
+function riwayatKasir() {
   const today = dk(Date.now());
   const T = TX.filter(x => dk(x.ts) === today);
   const om = T.reduce((s, x) => s + x.total, 0);
+  const cash = T.filter(x => isCashMethod(x.method)).reduce((s, x) => s + x.total, 0);
   const tglLabel = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
-  openDlg(`
-    <div class="card-hd" style="margin-bottom:10px;flex-shrink:0">
-      <div>
-        <h2>Riwayat Transaksi Hari Ini</h2>
-        <p class="card-sub">${esc(tglLabel)} &middot; <b class="num">${T.length} struk</b> &middot; Total <b class="num">${rp(om)}</b></p>
-      </div>
-      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup" style="font-size:18px;padding:4px 10px">&times;</button>
-    </div>
+  $("v").innerHTML = `
+    <main class="full">
+      <section class="card">
+        <div class="card-hd">
+          <div>
+            <h2>Riwayat Transaksi Hari Ini</h2>
+            <p class="card-sub">${esc(tglLabel)} &middot; Cetak ulang struk, kirim WA, atau ubah metode pembayaran.</p>
+          </div>
+          <span class="badge info">${T.length} struk</span>
+        </div>
 
-    <div class="search-wrap" style="margin-bottom:8px;flex-shrink:0">
-      <svg class="srch-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      <input id="hist-q" placeholder="Cari no struk atau nama menu..." value="${esc(histQ)}" oninput="histQ=this.value;renderKasirHistoryList()">
-      ${histQ ? `<button class="search-clear" type="button" onclick="histQ='';openKasirHistory()">&times;</button>` : ""}
-    </div>
+        <div class="stats stats-4">
+          <div class="stat"><small>Total Struk</small><b class="num">${T.length} transaksi</b></div>
+          <div class="stat"><small>Total Omzet</small><b class="num">${rp(om)}</b></div>
+          <div class="stat"><small>Tunai</small><b class="num">${rp(cash)}</b></div>
+          <div class="stat"><small>Non-Tunai</small><b class="num">${rp(om - cash)}</b></div>
+        </div>
 
-    <div class="cats" style="margin-bottom:10px;flex-shrink:0">
-      <button type="button" class="chip sm ${histMeth === "all" ? "on" : ""}" onclick="histMeth='all';openKasirHistory()">Semua</button>
-      ${METHODS.map(m => `<button type="button" class="chip sm ${histMeth === m.code ? "on" : ""}" onclick="histMeth='${m.code}';openKasirHistory()">${m.label}</button>`).join("")}
-    </div>
+        <div class="search-wrap" style="margin:12px 0 8px">
+          <svg class="srch-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="hist-q" placeholder="Cari no struk atau nama menu..." value="${esc(histQ)}" oninput="histQ=this.value;renderKasirHistoryList()">
+          ${histQ ? `<button class="search-clear" type="button" onclick="histQ='';riwayatKasir()">&times;</button>` : ""}
+        </div>
 
-    <div id="hist-list" class="mgr-scroll" style="max-height:58vh"></div>
-  `, true);
+        <div class="cats" style="margin-bottom:12px">
+          <button type="button" class="chip sm ${histMeth === "all" ? "on" : ""}" onclick="histMeth='all';riwayatKasir()">Semua</button>
+          ${METHODS.map(m => `<button type="button" class="chip sm ${histMeth === m.code ? "on" : ""}" onclick="histMeth='${m.code}';riwayatKasir()">${m.label}</button>`).join("")}
+        </div>
 
+        <div id="hist-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </section>
+    </main>
+  `;
   renderKasirHistoryList();
+}
+
+function openKasirHistory() {
+  goTab("h");
 }
 
 function renderKasirHistoryList() {
@@ -2259,10 +2609,11 @@ function renderKasirHistoryList() {
             <span class="badge info">${esc(methodLabel(x.method))}</span>
           </div>
           <div class="mu" style="font-size:12.5px;margin-top:4px;line-height:1.4">${itemsSummary || "-"}</div>
+          ${x.note ? `<div style="font-size:11.5px;color:var(--ac);margin-top:2px">Catatan: ${esc(x.note)}</div>` : ""}
         </div>
         <div class="flex-row" style="flex-shrink:0;gap:6px;flex-wrap:wrap;justify-content:flex-end">
           <b class="num" style="color:var(--ac);font-size:14px;margin-right:4px">${rp(x.total)}</b>
-          <button class="btn sm" type="button" onclick="openEditPayMethod('${esc(x.id)}', true)">${ICO.edit} Metode</button>
+          <button class="btn sm" type="button" onclick="openEditPayMethod('${esc(x.id)}', false)">${ICO.edit} Metode</button>
           <button class="btn sm" type="button" onclick="rep('${esc(x.id)}')">${ICO.print} Struk</button>
         </div>
       </div>
@@ -2447,6 +2798,7 @@ function delHold(idx) {
 }
 
 function kasir() {
+  if (IS_PUBLIC_ORDER) return renderPublicOrder();
   const q = searchQ.trim().toLowerCase();
   const filtered = MENU.map((m, i) => ({ m, i })).filter(({ m }) => {
     const matchCat = cat === "Semua" || m[0] === cat;
@@ -2482,8 +2834,8 @@ function kasir() {
           <div class="flex-row">
             ${openCashToday ? `<span class="badge ok" style="gap:4px">${ICO.wallet} Modal: ${rpShort(openCashToday)}</span>` : ""}
             <span class="badge mu">${filtered.length} menu</span>
+            ${QR_ORDERS.length ? `<button class="btn sm pri" type="button" onclick="openQrOrdersModal()">${ICO.qr} Order QR (${QR_ORDERS.length})</button>` : `<button class="btn sm" type="button" onclick="openQrOrdersModal()" title="Cek pesanan masuk dari scan QR">${ICO.qr} Order QR</button>`}
             ${HOLD.length ? `<button class="btn sm" type="button" onclick="openHoldList()">${ICO.pause} Antrean (${HOLD.length})</button>` : ""}
-            <button class="btn sm" type="button" onclick="openKasirHistory()">${ICO.clock} Riwayat${todayTxCnt ? ` (${todayTxCnt})` : ""}</button>
             ${userRole === "owner" ? `<button class="btn sm" onclick="openMenuManager()">${ICO.plus} Tambah Menu</button>` : ""}
           </div>
         </div>
@@ -2608,9 +2960,12 @@ function menuGridHtml(list) {
   if (!list.length) {
     return `<div class="empty" style="grid-column:1/-1"><b>Menu tidak ditemukan</b><p>Coba kata kunci lain atau pilih kategori <b>Semua</b>.</p></div>`;
   }
-  return list.map(({ m, i }) => `
+  return list.map(({ m, i }) => {
+    const img = MENU_IMGS[m[1]];
+    return `
     <button class="item-card ${cart[i] ? "in-cart" : ""}" onclick="pickMenu(${i})">
       ${cart[i] ? `<span class="item-badge num">${cart[i]}</span>` : ""}
+      ${img ? `<img class="item-img" src="${esc(img)}" alt="${esc(m[1])}" loading="lazy">` : ""}
       <div>
         <div class="item-cat">${esc(m[0])}</div>
         <div class="item-name">${esc(m[1])}</div>
@@ -2620,7 +2975,8 @@ function menuGridHtml(list) {
         ${menuHasTopping(m) ? `<span class="tag-top">${isBoxMenu(m) ? "Gratis Topping" : "+ Topping"}</span>` : ""}
       </div>
     </button>
-  `).join("");
+  `;
+  }).join("");
 }
 
 function renderGrid() {
@@ -2785,6 +3141,15 @@ function openMenuManager(editIdx = null, keepTab = false) {
           <label class="fld">Harga Jual (Rp)</label>
           <input id="nm-price" class="num" type="number" min="0" step="500" required placeholder="15000" value="${isEdit ? cur[2] : ""}">
 
+          <label class="fld">Foto Produk (Opsional)</label>
+          <input id="nm-img-file" type="file" accept="image/*" onchange="handleMenuImgFile(this)" style="padding:6px;font-size:12px">
+          <input id="nm-img" type="hidden" value="${isEdit && MENU_IMGS[cur[1]] ? esc(MENU_IMGS[cur[1]]) : ""}">
+          <div id="nm-img-prev" class="img-prev-wrap" style="display:${isEdit && MENU_IMGS[cur[1]] ? "flex" : "none"}">
+            <img id="nm-img-tag" src="${isEdit && MENU_IMGS[cur[1]] ? esc(MENU_IMGS[cur[1]]) : ""}" alt="Preview">
+            <div style="flex:1;min-width:0"><b style="font-size:12px;display:block">Foto siap dipakai</b><small class="mu" style="font-size:11px">Otomatis dikompres ringan</small></div>
+            <button type="button" class="btn sm danger" onclick="$('nm-img').value='';$('nm-img-prev').style.display='none';$('nm-img-file').value=''">Hapus</button>
+          </div>
+
           <label class="chk-row">
             <input type="checkbox" id="nm-top" ${isEdit && menuHasTopping(cur) ? "checked" : ""}>
             <span>Tampilkan pilihan <b>Add-on Topping</b></span>
@@ -2838,14 +3203,18 @@ function renderMenuMgrList(activeIdx = null) {
 
   box.innerHTML = rows.map(({ m, i }) => {
     const confirming = mgrMenuDelIdx === i;
+    const img = MENU_IMGS[m[1]];
     return `
       <div class="mgr-item ${activeIdx === i ? "active" : ""}">
-        <div style="min-width:0">
-          <b style="font-size:13.5px;display:block">${esc(m[1])}</b>
-          <div class="mgr-meta">
-            <span class="badge mu">${esc(m[0])}</span>
-            <b class="num" style="color:var(--ac)">${rp(m[2])}</b>
-            ${menuHasTopping(m) ? `<span class="tag-top">+ Topping</span>` : ""}
+        <div class="flex-row" style="min-width:0;gap:10px;flex:1">
+          ${img ? `<img class="mgr-thumb" src="${esc(img)}" alt="">` : ""}
+          <div style="min-width:0">
+            <b style="font-size:13.5px;display:block">${esc(m[1])}</b>
+            <div class="mgr-meta">
+              <span class="badge mu">${esc(m[0])}</span>
+              <b class="num" style="color:var(--ac)">${rp(m[2])}</b>
+              ${menuHasTopping(m) ? `<span class="tag-top">+ Topping</span>` : ""}
+            </div>
           </div>
         </div>
         <div class="flex-row" style="flex-shrink:0">
@@ -2871,12 +3240,39 @@ function onNewCatChange(keepFlags = false) {
   }
 }
 
+function handleMenuImgFile(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 360;
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+        else { w = Math.round(w * maxDim / h); h = maxDim; }
+      }
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      cv.getContext("2d").drawImage(img, 0, 0, w, h);
+      const dataUrl = cv.toDataURL("image/jpeg", 0.72);
+      if ($("nm-img")) $("nm-img").value = dataUrl;
+      if ($("nm-img-tag")) $("nm-img-tag").src = dataUrl;
+      if ($("nm-img-prev")) $("nm-img-prev").style.display = "flex";
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
 async function saveMenu(e, editIdx = null) {
   e.preventDefault();
   const name = $("nm-name").value.trim();
   const selCat = $("nm-cat").value;
   const catName = selCat === "__new__" ? $("nm-cat-new").value.trim() : selCat;
   const price = Math.max(0, Math.round(Number($("nm-price").value) || 0));
+  const imgUrl = ($("nm-img")?.value || "").trim();
   const hasTop = $("nm-top").checked;
   const isKebab = $("nm-kebab").checked;
 
@@ -2892,11 +3288,15 @@ async function saveMenu(e, editIdx = null) {
       delete RS[oldName];
       sv("rs", RS);
     }
+    if (oldName && oldName !== name && MENU_IMGS[oldName]) delete MENU_IMGS[oldName];
   } else {
     MENU.push([catName, name, price, hasTop]);
   }
+  if (imgUrl) MENU_IMGS[name] = imgUrl;
+  else delete MENU_IMGS[name];
   TOP_FLAGS[name] = hasTop;
   sv("menu", MENU);
+  sv("menu_imgs", MENU_IMGS);
   sv("top_flags", TOP_FLAGS);
 
   if (sb && sbConnected) {
@@ -2907,19 +3307,24 @@ async function saveMenu(e, editIdx = null) {
         if (res.error) throw res.error;
         catRow = res.data;
       }
+      const basePayload = {
+        category_id: catRow.id, name, unit: catName.includes("Set") ? "Box" : "Porsi",
+        price, is_kebab: isKebab, active: true
+      };
+      const fullPayload = Object.assign({}, basePayload, { image_url: imgUrl });
       if (oldName && sbMenuMap[oldName]) {
-        const { error } = await sb.from("menu_items").update({
-          category_id: catRow.id, name, unit: catName.includes("Set") ? "Box" : "Porsi",
-          price, is_kebab: isKebab, active: true
-        }).eq("id", sbMenuMap[oldName]);
+        let { error } = await sb.from("menu_items").update(fullPayload).eq("id", sbMenuMap[oldName]);
+        if (error && /image_url/i.test(String(error.message || ""))) {
+          ({ error } = await sb.from("menu_items").update(basePayload).eq("id", sbMenuMap[oldName]));
+        }
         if (error) throw error;
         sbMenuMap[name] = sbMenuMap[oldName];
         if (oldName !== name) delete sbMenuMap[oldName];
       } else {
-        const { data: inserted, error } = await sb.from("menu_items").upsert({
-          category_id: catRow.id, name, unit: catName.includes("Set") ? "Box" : "Porsi",
-          price, is_kebab: isKebab, active: true
-        }, { onConflict: "name" }).select("id").single();
+        let { data: inserted, error } = await sb.from("menu_items").upsert(fullPayload, { onConflict: "name" }).select("id").single();
+        if (error && /image_url/i.test(String(error.message || ""))) {
+          ({ data: inserted, error } = await sb.from("menu_items").upsert(basePayload, { onConflict: "name" }).select("id").single());
+        }
         if (error) throw error;
         if (inserted) sbMenuMap[name] = inserted.id;
       }
@@ -5289,6 +5694,27 @@ function setting() {
         </section>
 
         <section class="card">
+          <div class="card-hd card-hd-inline">
+            <div style="min-width:0">
+              <h2>QR Code Order Pelanggan</h2>
+              <p class="card-sub">Cetak &amp; tempel di meja/booth agar pelanggan bisa scan untuk lihat foto menu dan pesan sendiri.</p>
+            </div>
+            <span class="badge ok" style="flex-shrink:0">Self-Order</span>
+          </div>
+          <div class="qr-poster">
+            <b style="font-size:15px;display:block">${esc(CFG.outlet)}</b>
+            <small class="mu">Scan QR ini untuk lihat menu &amp; pesan langsung</small>
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&amp;data=${encodeURIComponent(qrOrderUrl())}" alt="QR Order Pelanggan">
+            <div class="mu" style="font-size:11px;word-break:break-all;margin-bottom:10px">${esc(qrOrderUrl())}</div>
+            <div class="flex-row" style="justify-content:center;gap:8px">
+              <button class="btn sm" type="button" onclick="copyQrLink()">Salin Link</button>
+              <a class="btn sm" href="${esc(qrOrderUrl())}" target="_blank" style="text-decoration:none">Buka Preview</a>
+              <button class="btn sm pri" type="button" onclick="printQrPoster()">${ICO.print} Cetak QR</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
           <div class="card-hd">
             <div>
               <h2>Master Data Outlet</h2>
@@ -5508,6 +5934,35 @@ function confirmResetAll() {
   `);
 }
 
+function qrOrderUrl() {
+  const base = location.origin + location.pathname;
+  return `${base}?order=1&outlet=${SB_CFG.outletId || 1}`;
+}
+
+function copyQrLink() {
+  const url = qrOrderUrl();
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).then(() => toast("Link QR Order berhasil disalin!", "ok")).catch(() => toast(url, "info"));
+  } else {
+    toast(url, "info");
+  }
+}
+
+function printQrPoster() {
+  const url = qrOrderUrl();
+  const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(url)}`;
+  const w = window.open("", "_blank", "width=460,height=620");
+  if (!w) return toast("Popup diblokir browser. Izinkan popup untuk cetak poster QR.", "bad");
+  w.document.write(`<!doctype html><html><head><title>QR Menu ${esc(CFG.outlet)}</title>
+    <style>body{font-family:system-ui,sans-serif;text-align:center;padding:28px;color:#1C1917}
+    .box{border:2px solid #C2410C;border-radius:18px;padding:24px;max-width:340px;margin:0 auto}
+    h1{margin:0 0 4px;font-size:22px;color:#C2410C}p{margin:4px 0 14px;color:#57534E;font-size:13px}
+    img{width:240px;height:240px;display:block;margin:0 auto 14px}small{color:#78716C;font-size:11px}</style></head>
+    <body><div class="box"><h1>${esc(CFG.outlet)}</h1><p>Scan QR Code untuk melihat menu &amp; pesan langsung</p>
+    <img src="${qrImg}" onload="setTimeout(()=>window.print(),300)"><small>${esc(CFG.address || "Tunjukkan nomor antrean ke kasir setelah pesan")}</small></div></body></html>`);
+  w.document.close();
+}
+
 // ==================== BOOT ====================
 const splashStart = Date.now();
 function hideSplash() {
@@ -5518,26 +5973,33 @@ function hideSplash() {
 }
 setTimeout(hideSplash, 3500); // pengaman agar tidak pernah macet
 
-if (!REQUIRE_AUTH) {
-  unlockApp(true);
-  render();
-}
-window.addEventListener("load", () => {
-  if (SB_CFG.url && SB_CFG.key) {
-    initSupabase(true).then(() => {
-      if (document.body.classList.contains("unlocked")) render();
+if (IS_PUBLIC_ORDER) {
+  window.addEventListener("load", () => startPublicOrderMode());
+} else {
+  if (!REQUIRE_AUTH) {
+    unlockApp(true);
+    render();
+  }
+  window.addEventListener("load", () => {
+    if (SB_CFG.url && SB_CFG.key) {
+      initSupabase(true).then(() => {
+        if (document.body.classList.contains("unlocked")) render();
+        hideSplash();
+      });
+    } else {
+      if (REQUIRE_AUTH) {
+        showAuthMsg("Konfigurasi Supabase belum terdeteksi. Isi SUPABASE_URL & SUPABASE_ANON_KEY di Vercel Environment Variables lalu Redeploy.", "warn");
+      }
       hideSplash();
-    });
-  } else {
-    if (REQUIRE_AUTH) {
-      showAuthMsg("Konfigurasi Supabase belum terdeteksi. Isi SUPABASE_URL & SUPABASE_ANON_KEY di Vercel Environment Variables lalu Redeploy.", "warn");
     }
-    hideSplash();
-  }
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  }
-});
+    setInterval(() => {
+      if (sbConnected && userRole === "cashier" && tab === "k") fetchQrOrders(false);
+    }, 12000);
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  });
+}
 </script>
 </body>
 </html>
