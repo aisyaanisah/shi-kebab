@@ -1525,7 +1525,8 @@ const ICO = {
   edit: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`,
   trash: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
   logout: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
-  check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+  check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  clock: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`
 };
 const rp = n => "Rp " + Math.round(Number(n) || 0).toLocaleString("id-ID");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
@@ -2001,6 +2002,82 @@ function openCartDrawer(open) {
   if (b) b.classList.toggle("open", open);
 }
 
+let histQ = "", histMeth = "all";
+function openKasirHistory() {
+  const today = dk(Date.now());
+  const T = TX.filter(x => dk(x.ts) === today);
+  const om = T.reduce((s, x) => s + x.total, 0);
+  const tglLabel = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+  openDlg(`
+    <div class="card-hd" style="margin-bottom:10px;flex-shrink:0">
+      <div>
+        <h2>Riwayat Transaksi Hari Ini</h2>
+        <p class="card-sub">${esc(tglLabel)} &middot; <b class="num">${T.length} struk</b> &middot; Total <b class="num">${rp(om)}</b></p>
+      </div>
+      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup" style="font-size:18px;padding:4px 10px">&times;</button>
+    </div>
+
+    <div class="search-wrap" style="margin-bottom:8px;flex-shrink:0">
+      <svg class="srch-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="hist-q" placeholder="Cari no struk atau nama menu..." value="${esc(histQ)}" oninput="histQ=this.value;renderKasirHistoryList()">
+      ${histQ ? `<button class="search-clear" type="button" onclick="histQ='';openKasirHistory()">&times;</button>` : ""}
+    </div>
+
+    <div class="cats" style="margin-bottom:10px;flex-shrink:0">
+      <button type="button" class="chip sm ${histMeth === "all" ? "on" : ""}" onclick="histMeth='all';openKasirHistory()">Semua</button>
+      ${METHODS.map(m => `<button type="button" class="chip sm ${histMeth === m.code ? "on" : ""}" onclick="histMeth='${m.code}';openKasirHistory()">${m.label}</button>`).join("")}
+    </div>
+
+    <div id="hist-list" class="mgr-scroll" style="max-height:58vh"></div>
+  `, true);
+
+  renderKasirHistoryList();
+}
+
+function renderKasirHistoryList() {
+  const box = $("hist-list");
+  if (!box) return;
+  const today = dk(Date.now());
+  const q = histQ.trim().toLowerCase();
+  const rows = TX
+    .filter(x => dk(x.ts) === today)
+    .slice()
+    .reverse()
+    .filter(x => {
+      const okMeth = histMeth === "all" || x.method === histMeth || methodLabel(x.method) === methodLabel(histMeth);
+      const itemTxt = (x.items || []).map(i => i.n).join(" ").toLowerCase();
+      const okQ = !q || String(x.id).toLowerCase().includes(q) || itemTxt.includes(q) || methodLabel(x.method).toLowerCase().includes(q);
+      return okMeth && okQ;
+    });
+
+  if (!rows.length) {
+    box.innerHTML = `<div class="empty"><b>Belum ada transaksi yang cocok</b><p>${histQ || histMeth !== "all" ? "Coba ubah kata kunci atau pilih metode Semua." : "Transaksi yang selesai dibayar hari ini akan muncul di sini."}</p></div>`;
+    return;
+  }
+
+  box.innerHTML = rows.map(x => {
+    const itemsSummary = (x.items || []).map(i => `${i.q}x ${esc(i.n)}`).join(", ");
+    const waktu = new Date(x.ts).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+    return `
+      <div class="mgr-item">
+        <div style="min-width:0;flex:1">
+          <div class="flex-row" style="gap:6px;flex-wrap:wrap">
+            <b class="num" style="font-size:13.5px">#${esc(x.id)}</b>
+            <span class="badge mu">${waktu}</span>
+            <span class="badge info">${esc(methodLabel(x.method))}</span>
+          </div>
+          <div class="mu" style="font-size:12.5px;margin-top:4px;line-height:1.4">${itemsSummary || "-"}</div>
+        </div>
+        <div class="flex-row" style="flex-shrink:0;gap:10px">
+          <b class="num" style="color:var(--ac);font-size:14px">${rp(x.total)}</b>
+          <button class="btn sm" type="button" onclick="rep('${esc(x.id)}')">${ICO.print} Struk</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
 function cartRisolCount() {
   return Object.entries(cart).reduce((s, [k, q]) => {
     const info = parseCartKey(k);
@@ -2029,6 +2106,7 @@ function kasir() {
     }
   }
   const cashOpts = smartCashOptions(tot);
+  const todayTxCnt = TX.filter(x => dk(x.ts) === dk(Date.now())).length;
 
   $("v").innerHTML = `
     <main>
@@ -2040,6 +2118,7 @@ function kasir() {
           </div>
           <div class="flex-row">
             <span class="badge mu">${filtered.length} menu</span>
+            <button class="btn sm" type="button" onclick="openKasirHistory()">${ICO.clock} Riwayat${todayTxCnt ? ` (${todayTxCnt})` : ""}</button>
             ${userRole === "owner" ? `<button class="btn sm" onclick="openMenuManager()">${ICO.plus} Tambah Menu</button>` : ""}
           </div>
         </div>
