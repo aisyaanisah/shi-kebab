@@ -769,14 +769,53 @@
     #dlg > div {
       background: var(--sf);
       border: 1px solid var(--bd);
-      border-radius: 18px;
-      padding: 20px;
+      border-radius: 20px;
+      padding: 22px;
       max-height: 90vh;
       overflow-y: auto;
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       box-shadow: var(--shadow-lg);
       transition: max-width .18s ease;
+    }
+    #dlg .card-hd {
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 14px !important;
+      border-bottom: 1px solid var(--bd);
+    }
+    #dlg .card-hd > div:first-child {
+      flex: 1;
+      min-width: 0;
+    }
+    #dlg .card-hd h2 {
+      font-size: 16.5px;
+      line-height: 1.25;
+    }
+    #dlg .card-hd .card-sub {
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+    #dlg .card-hd > button.ghost,
+    #dlg .card-hd .btn.ghost[aria-label="Tutup"] {
+      width: 32px;
+      height: 32px;
+      min-width: 32px;
+      padding: 0 !important;
+      border-radius: 10px;
+      font-size: 20px !important;
+      line-height: 1;
+      flex-shrink: 0;
+      color: var(--mu);
+      background: var(--bg);
+      border: 1px solid var(--bd);
+    }
+    #dlg .card-hd > button.ghost:hover,
+    #dlg .card-hd .btn.ghost[aria-label="Tutup"]:hover {
+      background: var(--bg2);
+      color: var(--tx);
     }
     #dlg > div.dlg-wide {
       max-width: 880px;
@@ -2005,6 +2044,7 @@ let MENU = ld("menu", null) || DEFAULT_MENU.map(m => [...m]);
 let MENU_IMGS = Object.assign({}, DEFAULT_MENU_IMGS, ld("menu_imgs", {}));
 let STOK = ld("stok_list", null) || DEFAULT_STOK.map(s => [...s]);
 let QR_ORDERS = [];
+let PUB_ORDERS = ld("pub_orders", []);
 const URL_PARAMS = new URLSearchParams(location.search);
 const IS_PUBLIC_ORDER = URL_PARAMS.get("order") === "1";
 let TOP_FLAGS = ld("top_flags", {});
@@ -2668,6 +2708,8 @@ function openQrOrdersModal() {
                     <div class="flex-row" style="gap:6px;flex-wrap:wrap">
                       <b class="num" style="font-size:13.5px">${esc(o.queue_no)}</b>
                       <span class="badge info">${esc(o.customer_name || "Pelanggan")}</span>
+                      ${o.payment_method ? `<span class="badge mu">${esc(methodLabel(o.payment_method))}</span>` : ""}
+                      ${o.promo_code ? `<span class="badge ok">${esc(o.promo_code)}${Number(o.discount_amount) > 0 ? " -" + rpShort(o.discount_amount) : ""}</span>` : ""}
                       <span class="badge mu">${jam}</span>
                     </div>
                     <div class="mu" style="font-size:12.5px;margin-top:4px">${itemsTxt || "-"}</div>
@@ -2701,6 +2743,9 @@ async function acceptQrOrder(id) {
       }
     });
     orderNote = [o.customer_name ? `[${o.customer_name}]` : "", o.promo_code ? `[Promo ${o.promo_code}]` : "", o.order_note || ""].filter(Boolean).join(" ");
+    if (o.payment_method && METHODS.some(m => m.code === o.payment_method)) {
+      meth = o.payment_method;
+    }
     if (Number(o.discount_amount) > 0) {
       discMode = "rp";
       discVal = Number(o.discount_amount);
@@ -2731,7 +2776,132 @@ async function cancelQrOrder(id) {
 }
 
 // ==================== MODE ORDER MANDIRI PELANGGAN (SCAN QR) ====================
-let pubCustName = "", pubPromoInput = "", pubAppliedPromo = null;
+let pubCustName = "", pubPromoInput = "", pubAppliedPromo = null, pubPayMethod = "cash", editingPubOrder = null;
+
+async function syncPublicOrdersStatus() {
+  if (!sb || !PUB_ORDERS.length) return;
+  const ids = PUB_ORDERS.map(o => o.id).filter(Boolean);
+  if (!ids.length) return;
+  const { data, error } = await sb.from("pending_orders").select("id,status").in("id", ids);
+  if (error || !data) return;
+  const stMap = {};
+  data.forEach(r => { stMap[r.id] = r.status; });
+  PUB_ORDERS.forEach(o => { if (stMap[o.id]) o.status = stMap[o.id]; });
+  sv("pub_orders", PUB_ORDERS);
+}
+
+async function openPublicHistory() {
+  await syncPublicOrdersStatus();
+  const list = PUB_ORDERS.filter(o => (o.outlet_id || 1) === (SB_CFG.outletId || 1));
+  openDlg(`
+    <div class="card-hd">
+      <div>
+        <h2>Riwayat Pesanan Saya</h2>
+        <p class="card-sub">Selama status masih <b>Menunggu Kasir</b>, Anda masih bisa mengubah menu atau membatalkan pesanan.</p>
+      </div>
+      <div class="flex-row" style="gap:6px">
+        <button class="btn sm" type="button" onclick="openPublicHistory()">${ICO.sync}</button>
+        <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup">&times;</button>
+      </div>
+    </div>
+    <div class="mgr-scroll" style="max-height:60vh">
+      ${list.length
+        ? list.map(o => {
+            const st = o.status || "pending";
+            const stBadge = st === "accepted"
+              ? `<span class="badge ok">Diterima Kasir</span>`
+              : st === "cancelled"
+                ? `<span class="badge bad">Dibatalkan</span>`
+                : `<span class="badge warn">Menunggu Kasir</span>`;
+            const itemsTxt = (o.items || []).map(it => `${it.q}x ${esc(it.n)}`).join(", ");
+            const jam = new Date(o.ts || Date.now()).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+            return `
+              <div class="mgr-item" style="flex-direction:column;align-items:stretch;gap:8px">
+                <div class="flex-row" style="justify-content:space-between;gap:6px;flex-wrap:wrap">
+                  <div class="flex-row" style="gap:6px">
+                    <b class="num" style="font-size:14px">${esc(o.queue_no)}</b>
+                    <span class="badge mu">${jam}</span>
+                    <span class="badge info">${esc(methodLabel(o.payment_method || "cash"))}</span>
+                  </div>
+                  ${stBadge}
+                </div>
+                <div class="mu" style="font-size:12.5px;line-height:1.4">${itemsTxt || "-"}</div>
+                ${o.order_note ? `<div style="font-size:11.5px;color:var(--ac)">Catatan: ${esc(o.order_note)}</div>` : ""}
+                <div class="flex-row" style="justify-content:space-between;align-items:center;padding-top:4px;border-top:1px dashed var(--bd)">
+                  <b class="num" style="color:var(--ac);font-size:14.5px">${rp(o.total)}</b>
+                  ${st === "pending"
+                    ? `<div class="flex-row" style="gap:6px">
+                         <button class="btn sm" type="button" onclick="editPublicOrder(${o.id})">${ICO.edit} Ubah Menu</button>
+                         <button class="btn sm danger" type="button" onclick="cancelPublicOrder(${o.id})">Batalkan</button>
+                       </div>`
+                    : `<span class="mu" style="font-size:11.5px">${st === "accepted" ? "Sudah diproses kasir" : "Pesanan dibatalkan"}</span>`}
+                </div>
+              </div>`;
+          }).join("")
+        : `<div class="empty"><b>Belum ada riwayat pesanan</b><p>Pesanan yang Anda kirim dari perangkat ini akan tampil di sini beserta statusnya.</p></div>`}
+    </div>
+  `, true);
+}
+
+async function editPublicOrder(id) {
+  await syncPublicOrdersStatus();
+  const o = PUB_ORDERS.find(x => x.id === id);
+  if (!o) return;
+  if (o.status !== "pending") {
+    toast("Pesanan sudah dikonfirmasi kasir, tidak bisa diubah lagi.", "bad");
+    return openPublicHistory();
+  }
+  cart = {};
+  (o.items || []).forEach(it => {
+    const mIdx = MENU.findIndex(m => m[1] === it.n);
+    if (mIdx >= 0) {
+      const key = it.free ? `${mIdx}:free` : String(mIdx);
+      cart[key] = (cart[key] || 0) + (Number(it.q) || 1);
+    }
+  });
+  pubCustName = o.customer_name || "";
+  orderNote = o.order_note || "";
+  pubPayMethod = o.payment_method || "cash";
+  pubPromoInput = o.promo_code || "";
+  pubAppliedPromo = o.promo_code ? (PROMOS.find(p => p.active && p.code === o.promo_code) || null) : null;
+  editingPubOrder = o;
+  closeDlg();
+  cartDrawerOpen = false;
+  renderPublicOrder();
+  toast(`Mode ubah menu untuk ${o.queue_no}. Tambah/kurangi menu lalu simpan perubahan.`, "ok");
+}
+
+function cancelEditPublicOrder() {
+  editingPubOrder = null;
+  cart = {}; orderNote = ""; pubAppliedPromo = null; pubPromoInput = ""; cartDrawerOpen = false;
+  renderPublicOrder();
+  toast("Batal mengubah pesanan.");
+}
+
+async function cancelPublicOrder(id) {
+  if (isBusy) return;
+  await syncPublicOrdersStatus();
+  const o = PUB_ORDERS.find(x => x.id === id);
+  if (!o || o.status !== "pending") {
+    toast("Pesanan sudah diproses kasir dan tidak bisa dibatalkan.", "bad");
+    return openPublicHistory();
+  }
+  isBusy = true;
+  try {
+    if (sb) {
+      const { error } = await sb.from("pending_orders").update({ status: "cancelled" }).eq("id", id).eq("status", "pending");
+      if (error) return toast("Gagal membatalkan: " + error.message, "bad");
+    }
+    o.status = "cancelled";
+    if (editingPubOrder && editingPubOrder.id === id) editingPubOrder = null;
+    sv("pub_orders", PUB_ORDERS);
+    toast(`Pesanan ${o.queue_no} dibatalkan.`);
+    openPublicHistory();
+    renderPublicOrder();
+  } finally {
+    isBusy = false;
+  }
+}
 function calcPromoDisc(promo, sub) {
   if (!promo || !sub || sub < (Number(promo.min_order) || 0)) return 0;
   return promo.disc_type === "pct"
@@ -2768,9 +2938,7 @@ function applyKasirPromo(code) {
   }
   discMode = found.disc_type === "pct" ? "pct" : "rp";
   discVal = Number(found.disc_value) || 0;
-  if (!orderNote.includes(`[Promo ${found.code}]`)) {
-    orderNote = `[Promo ${found.code}] ${orderNote}`.trim();
-  }
+  orderNote = `[Promo ${found.code}] ${orderNote.replace(/\[Promo [^\]]+\]\s*/g, "")}`.trim();
   kasir();
   toast(`Promo ${found.code} diterapkan!`, "ok");
 }
@@ -2856,6 +3024,7 @@ async function startPublicOrderMode() {
       }
     } catch (e) { console.error(e); }
   }
+  await syncPublicOrdersStatus();
   renderPublicOrder();
   hideSplash();
 }
@@ -2881,16 +3050,26 @@ function renderPublicOrder() {
             <small>${esc(CFG.outlet)}${CFG.address ? " · " + esc(CFG.address) : ""}</small>
           </div>
         </div>
-        <button type="button" class="pub-cart-btn" onclick="openCartDrawer(true)">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
-          <span>Keranjang</span>
-          ${cnt ? `<span class="pub-cart-cnt num">${cnt}</span>` : ""}
-        </button>
+        <div class="flex-row" style="gap:6px;flex-shrink:0">
+          <button type="button" class="btn sm" style="height:40px;border-radius:999px;padding:0 12px" onclick="openPublicHistory()">
+            ${ICO.clock} <span>Pesanan${PUB_ORDERS.filter(o => (o.outlet_id || 1) === (SB_CFG.outletId || 1)).length ? ` (${PUB_ORDERS.filter(o => (o.outlet_id || 1) === (SB_CFG.outletId || 1)).length})` : ""}</span>
+          </button>
+          <button type="button" class="pub-cart-btn" onclick="openCartDrawer(true)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+            <span>Keranjang</span>
+            ${cnt ? `<span class="pub-cart-cnt num">${cnt}</span>` : ""}
+          </button>
+        </div>
       </div>
     </div>
 
     <div class="pub-wrap">
       <div class="pub-body">
+        ${editingPubOrder ? `
+          <div class="alert-banner warn" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px">
+            <span>Sedang mengubah pesanan <b>${esc(editingPubOrder.queue_no)}</b>. Pilih/ubah menu lalu klik <b>Simpan Perubahan</b> di keranjang.</span>
+            <button type="button" class="btn sm" onclick="cancelEditPublicOrder()">Batal</button>
+          </div>` : ""}
         <div class="pub-welcome">
           <div>
             <h1>${pubGreeting()}!</h1>
@@ -2979,11 +3158,17 @@ function renderPublicOrder() {
                <input id="pub-promo" placeholder="Masukkan kode promo (mis. KEBAB10)" value="${esc(pubPromoInput)}" oninput="pubPromoInput=this.value" style="text-transform:uppercase;flex:1">
                <button type="button" class="btn sm pri" style="height:40px;padding:0 14px" onclick="applyPublicPromo()">Pakai</button>
              </div>`}
+        <label class="fld">Metode Pembayaran (di Kasir)</label>
+        <div class="pay-methods" style="margin-top:4px;grid-template-columns:1fr 1fr">
+          ${[["cash","Tunai"],["qris","QRIS"]].map(([code, lbl]) =>
+            `<button type="button" class="chip ${pubPayMethod === code ? "on" : ""}" onclick="pubPayMethod='${code}';renderPublicOrder()">${lbl}</button>`
+          ).join("")}
+        </div>
         <label class="fld">Nama Anda / No. Meja</label>
         <input id="pub-name" placeholder="Contoh: Budi / Meja 3" value="${esc(pubCustName)}" oninput="pubCustName=this.value">
         <label class="fld">Catatan Pesanan (Opsional)</label>
         <input id="pub-note" placeholder="Contoh: Tidak pedas, tanpa bawang" value="${esc(orderNote)}" oninput="orderNote=this.value">
-        <button class="btn pri lg block" style="margin-top:12px" onclick="submitPublicOrder()" ${cnt ? "" : "disabled"}>${ICO.send} Kirim Pesanan ke Kasir</button>
+        <button class="btn pri lg block" style="margin-top:12px" onclick="submitPublicOrder()" ${cnt ? "" : "disabled"}>${ICO.send} ${editingPubOrder ? `Simpan Perubahan (${esc(editingPubOrder.queue_no)})` : "Kirim Pesanan ke Kasir"}</button>
       </aside>
     </div>
 
@@ -3012,41 +3197,90 @@ async function submitPublicOrder() {
   const pubDisc = calcPromoDisc(pubAppliedPromo, sub);
   const tot = Math.max(0, sub - pubDisc);
   const promoCode = pubAppliedPromo ? pubAppliedPromo.code : "";
-  const queueNo = "QR-" + String(Math.floor(100 + Math.random() * 900));
+  const isEditing = Boolean(editingPubOrder);
+  const queueNo = isEditing ? editingPubOrder.queue_no : ("QR-" + String(Math.floor(100 + Math.random() * 900)));
   isBusy = true;
   try {
+    let savedId = isEditing ? editingPubOrder.id : Date.now();
     if (sb) {
       const fullRow = {
         outlet_id: SB_CFG.outletId || 1,
         queue_no: queueNo,
         customer_name: custName,
         order_note: note,
+        payment_method: pubPayMethod,
         promo_code: promoCode,
         discount_amount: pubDisc,
         items,
         total: tot,
         status: "pending"
       };
-      let { error } = await sb.from("pending_orders").insert(fullRow);
-      if (error && /promo_code|discount_amount/i.test(String(error.message || ""))) {
-        const baseRow = Object.assign({}, fullRow);
-        delete baseRow.promo_code; delete baseRow.discount_amount;
-        ({ error } = await sb.from("pending_orders").insert(baseRow));
+      if (isEditing) {
+        let { data, error } = await sb.from("pending_orders")
+          .update({ customer_name: custName, order_note: note, payment_method: pubPayMethod, promo_code: promoCode, discount_amount: pubDisc, items, total: tot })
+          .eq("id", editingPubOrder.id)
+          .eq("status", "pending")
+          .select("id")
+          .maybeSingle();
+        if (error && /payment_method|promo_code|discount_amount/i.test(String(error.message || ""))) {
+          ({ data, error } = await sb.from("pending_orders")
+            .update({ customer_name: custName, order_note: note, items, total: tot })
+            .eq("id", editingPubOrder.id)
+            .eq("status", "pending")
+            .select("id")
+            .maybeSingle());
+        }
+        if (error) throw error;
+        if (!data) {
+          toast("Pesanan ini sudah dikonfirmasi kasir sehingga tidak dapat diubah lagi.", "bad");
+          editingPubOrder = null;
+          await syncPublicOrdersStatus();
+          renderPublicOrder();
+          return;
+        }
+      } else {
+        let { data, error } = await sb.from("pending_orders").insert(fullRow).select("id").single();
+        if (error && /payment_method|promo_code|discount_amount/i.test(String(error.message || ""))) {
+          const baseRow = Object.assign({}, fullRow);
+          delete baseRow.payment_method; delete baseRow.promo_code; delete baseRow.discount_amount;
+          ({ data, error } = await sb.from("pending_orders").insert(baseRow).select("id").single());
+        }
+        if (error) throw error;
+        if (data && data.id) savedId = data.id;
       }
-      if (error) throw error;
     }
+
+    const histEntry = {
+      id: savedId, outlet_id: SB_CFG.outletId || 1, queue_no: queueNo,
+      customer_name: custName, order_note: note, payment_method: pubPayMethod,
+      promo_code: promoCode, discount_amount: pubDisc, items, total: tot,
+      status: "pending", ts: Date.now()
+    };
+    if (isEditing) {
+      const idx = PUB_ORDERS.findIndex(x => x.id === editingPubOrder.id);
+      if (idx >= 0) PUB_ORDERS[idx] = histEntry;
+      else PUB_ORDERS.unshift(histEntry);
+    } else {
+      PUB_ORDERS.unshift(histEntry);
+    }
+    sv("pub_orders", PUB_ORDERS.slice(0, 30));
+
+    editingPubOrder = null;
     cart = {}; orderNote = ""; pubAppliedPromo = null; pubPromoInput = ""; cartDrawerOpen = false;
     document.body.classList.remove("has-cart-bar");
     renderPublicOrder();
     openDlg(`
       <div style="text-align:center;padding:8px 0">
-        <span class="badge ok" style="font-size:12px;padding:4px 12px">Pesanan Terkirim!</span>
+        <span class="badge ok" style="font-size:12px;padding:4px 12px">${isEditing ? "Pesanan Diperbarui!" : "Pesanan Terkirim!"}</span>
         <h2 style="margin:10px 0 4px;font-size:26px" class="num">${esc(queueNo)}</h2>
-        <p class="mu" style="font-size:13px;margin:0 0 14px">Atas nama <b>${esc(custName)}</b> &middot; Total <b class="num">${rp(tot)}</b></p>
+        <p class="mu" style="font-size:13px;margin:0 0 14px">Atas nama <b>${esc(custName)}</b> &middot; ${esc(methodLabel(pubPayMethod))} &middot; Total <b class="num">${rp(tot)}</b></p>
         <div class="alert-banner info" style="text-align:left">
-          Silakan tunjukkan nomor antrean <b>${esc(queueNo)}</b> ini ke kasir <b>${esc(CFG.outlet)}</b> untuk melakukan pembayaran.
+          Tunjukkan nomor antrean <b>${esc(queueNo)}</b> ke kasir <b>${esc(CFG.outlet)}</b>. Selama belum dikonfirmasi kasir, Anda masih bisa mengubah menu lewat tombol <b>Pesanan</b> di kanan atas.
         </div>
-        <button class="btn pri block" style="margin-top:12px" onclick="closeDlg()">Pesan Lagi</button>
+        <div class="flex-row" style="margin-top:12px">
+          <button class="btn" style="flex:1" onclick="closeDlg();openPublicHistory()">Lihat Pesanan</button>
+          <button class="btn pri" style="flex:1" onclick="closeDlg()">Pesan Lagi</button>
+        </div>
       </div>
     `);
   } catch (err) {
@@ -3436,7 +3670,7 @@ function kasir() {
             <button type="button" class="chip sm ${discMode === "rp" ? "on" : ""}" style="padding:4px 9px" onclick="discMode='rp';kasir()">Rp</button>
             <button type="button" class="chip sm ${discMode === "pct" ? "on" : ""}" style="padding:4px 9px" onclick="discMode='pct';kasir()">%</button>
           </div>
-          <input id="disc-val" class="num" type="number" min="0" inputmode="numeric" placeholder="0" value="${discVal || ""}" oninput="discVal=Math.max(0,+this.value||0);$('tt').textContent=rp(total());chg()" style="font-size:12.5px;padding:6px 9px">
+          <input id="disc-val" class="num" type="number" min="0" inputmode="numeric" placeholder="0" value="${discVal || ""}" oninput="discVal=Math.max(0,+this.value||0);$('tt').textContent=rp(total());if($('tot-sub'))$('tot-sub').innerHTML=cartCount()+' item'+(discountAmount()>0?' &middot; Diskon -'+rp(discountAmount()):' dipilih');chg()" style="font-size:12.5px;padding:6px 9px">
         </div>
         ${PROMOS.filter(p => p.active).length ? `
         <div class="quick-cash" style="margin:0 0 8px">
@@ -3448,7 +3682,7 @@ function kasir() {
         <div class="tot-box">
           <div>
             <small>Total Bayar</small>
-            <span class="mu" style="font-size:12px">${cnt} item${discAmt > 0 ? ` &middot; Diskon -${rp(discAmt)}` : " dipilih"}</span>
+            <span id="tot-sub" class="mu" style="font-size:12px">${cnt} item${discAmt > 0 ? ` &middot; Diskon -${rp(discAmt)}` : " dipilih"}</span>
           </div>
           <b id="tt" class="num">${rp(tot)}</b>
         </div>
@@ -3568,7 +3802,10 @@ function cl() {
         </div>`;
       }).join("")
     : `<div class="empty"><b>Pesanan masih kosong</b><p>Ketuk menu di samping untuk mulai mencatat pesanan pelanggan.</p></div>`;
-  $("tt").textContent = rp(total());
+  const displayTot = IS_PUBLIC_ORDER
+    ? Math.max(0, subtotal() - calcPromoDisc(pubAppliedPromo, subtotal()))
+    : total();
+  if ($("tt")) $("tt").textContent = rp(displayTot);
 }
 
 function pickMenu(i) {
@@ -3954,8 +4191,8 @@ function chg() {
 
 async function pay() {
   if (isBusy) return;
+  if (!cartCount()) return toast("Pilih minimal 1 menu sebelum memproses pembayaran.", "bad");
   const t = total();
-  if (!t) return toast("Pilih minimal 1 menu sebelum memproses pembayaran.", "bad");
   const isCash = meth === "cash";
   const p = isCash ? (+paid || 0) : t;
   if (p < t) return toast("Uang yang diterima masih kurang dari total tagihan.", "bad");
@@ -6645,7 +6882,7 @@ function confirmResetAll() {
     <p class="mu" style="margin:0 0 14px;font-size:13px">Cache transaksi, pengeluaran, dan stok di perangkat ini akan dibersihkan. Data yang sudah tersimpan di Supabase tetap aman.</p>
     <div class="flex-row">
       <button class="btn" style="flex:1" onclick="closeDlg()">Batal</button>
-      <button class="btn danger" style="flex:1" onclick="TX=[];EX=[];SL=[];PKG=[];WH=[];OC={};sv('tx',TX);sv('ex',EX);sv('sl',SL);sv('pkg',PKG);sv('wh',WH);sv('oc',OC);closeDlg();toast('Cache lokal dibersihkan.','ok');render()">Ya, Bersihkan</button>
+      <button class="btn danger" style="flex:1" onclick="TX=[];EX=[];SL=[];PKG=[];WH=[];OC={};CL={};HOLD=[];sv('tx',TX);sv('ex',EX);sv('sl',SL);sv('pkg',PKG);sv('wh',WH);sv('oc',OC);sv('cl',CL);sv('hold',HOLD);closeDlg();toast('Cache lokal dibersihkan.','ok');render()">Ya, Bersihkan</button>
     </div>
   `);
 }
