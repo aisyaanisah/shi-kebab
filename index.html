@@ -2649,25 +2649,31 @@ function openQrOrdersModal() {
 }
 
 async function acceptQrOrder(id) {
+  if (isBusy) return;
   const o = QR_ORDERS.find(x => x.id === id);
   if (!o) return;
-  cart = {};
-  (o.items || []).forEach(it => {
-    const mIdx = MENU.findIndex(m => m[1] === it.n);
-    if (mIdx >= 0) {
-      const key = it.free ? `${mIdx}:free` : String(mIdx);
-      cart[key] = (cart[key] || 0) + (Number(it.q) || 1);
+  isBusy = true;
+  try {
+    cart = {};
+    (o.items || []).forEach(it => {
+      const mIdx = MENU.findIndex(m => m[1] === it.n);
+      if (mIdx >= 0) {
+        const key = it.free ? `${mIdx}:free` : String(mIdx);
+        cart[key] = (cart[key] || 0) + (Number(it.q) || 1);
+      }
+    });
+    orderNote = [o.customer_name ? `[${o.customer_name}]` : "", o.order_note || ""].filter(Boolean).join(" ");
+    if (sb && sbConnected) {
+      await sb.from("pending_orders").update({ status: "accepted" }).eq("id", id);
     }
-  });
-  orderNote = [o.customer_name ? `[${o.customer_name}]` : "", o.order_note || ""].filter(Boolean).join(" ");
-  if (sb && sbConnected) {
-    await sb.from("pending_orders").update({ status: "accepted" }).eq("id", id);
+    QR_ORDERS = QR_ORDERS.filter(x => x.id !== id);
+    closeDlg();
+    document.body.classList.toggle("has-cart-bar", tab === "k" && cartCount() > 0);
+    kasir();
+    toast(`Pesanan ${o.queue_no} masuk ke keranjang kasir!`, "ok");
+  } finally {
+    isBusy = false;
   }
-  QR_ORDERS = QR_ORDERS.filter(x => x.id !== id);
-  closeDlg();
-  document.body.classList.toggle("has-cart-bar", tab === "k" && cartCount() > 0);
-  kasir();
-  toast(`Pesanan ${o.queue_no} masuk ke keranjang kasir!`, "ok");
 }
 
 async function cancelQrOrder(id) {
@@ -2692,6 +2698,13 @@ function pubGreeting() {
 
 const KEBAB_LOGO_SVG = `<svg viewBox="20 28 80 82" xmlns="http://www.w3.org/2000/svg"><path d="M32 54 C28 42, 42 35, 50 42 C56 32, 70 33, 74 43 C84 37, 92 46, 87 56 Z" fill="#22c55e"/><ellipse cx="47" cy="48" rx="10" ry="6.5" fill="#7c2d12"/><ellipse cx="64" cy="46" rx="11" ry="7" fill="#9a3412"/><ellipse cx="75" cy="51" rx="8" ry="5.5" fill="#7c2d12"/><path d="M39 50 Q48 43, 57 50 T77 49" fill="none" stroke="#fef3c7" stroke-width="3.2" stroke-linecap="round"/><path d="M44 53 Q55 47, 68 53" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round"/><path d="M29 52 L91 52 L77 101 C75 106, 45 106, 43 101 Z" fill="#f5d090" stroke="#c2410c" stroke-width="2.5" stroke-linejoin="round"/><path d="M42 66 L54 63 M50 76 L68 72 M48 86 L72 81" stroke="#b45309" stroke-width="2.5" stroke-linecap="round" opacity=".65"/><path d="M39 81 L81 81 L76 101 C74 106, 46 106, 44 101 Z" fill="#c2410c"/><circle cx="60" cy="92" r="5.5" fill="#fff"/><text x="60" y="94.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="#c2410c" font-family="system-ui,sans-serif">S</text></svg>`;
 
+function goPubCat(keyword) {
+  const kw = String(keyword || "").toLowerCase();
+  const found = getCats().find(c => c.toLowerCase().includes(kw));
+  cat = found || "Semua";
+  renderPublicOrder();
+}
+
 function pubMenuGridHtml(list) {
   if (!list.length) {
     return `<div class="empty" style="grid-column:1/-1"><b>Menu tidak ditemukan</b><p>Coba kata kunci lain atau pilih <b>Semua Menu</b>.</p></div>`;
@@ -2703,7 +2716,7 @@ function pubMenuGridHtml(list) {
       <button type="button" class="pub-card ${qty ? "in-cart" : ""}" onclick="pickMenu(${i})">
         <div class="pub-card-media">
           ${img
-            ? `<img src="${esc(img)}" alt="${esc(m[1])}" loading="lazy">`
+            ? `<img src="${esc(img)}" alt="${esc(m[1])}" loading="lazy" onerror="this.style.display='none'">`
             : `<div style="width:54px;height:54px;opacity:.85">${KEBAB_LOGO_SVG}</div>`}
           <span class="pub-card-pill">${esc(m[0])}</span>
           ${qty ? `<span class="pub-card-qty num">${qty}</span>` : ""}
@@ -2789,7 +2802,7 @@ function renderPublicOrder() {
         </div>
 
         <div class="promo-rail" aria-label="Banner Promo">
-          <button type="button" class="promo-slide p1" onclick="cat='Croffle Set';renderPublicOrder()">
+          <button type="button" class="promo-slide p1" onclick="goPubCat('croffle set')">
             <div>
               <span class="promo-tag">PROMO SPESIAL</span>
               <b>Croffle Box Gratis Topping!</b>
@@ -2798,7 +2811,7 @@ function renderPublicOrder() {
             <span class="promo-cta">Lihat Paket Box &rarr;</span>
           </button>
 
-          <button type="button" class="promo-slide p2" onclick="cat='Kebab Sapi';renderPublicOrder()">
+          <button type="button" class="promo-slide p2" onclick="goPubCat('kebab sapi')">
             <div>
               <span class="promo-tag">BEST SELLER</span>
               <b>Kebab Sapi &amp; Ayam Fresh Grill</b>
@@ -2807,7 +2820,7 @@ function renderPublicOrder() {
             <span class="promo-cta">Pesan Kebab &rarr;</span>
           </button>
 
-          <button type="button" class="promo-slide p3" onclick="cat='Jajanan';renderPublicOrder()">
+          <button type="button" class="promo-slide p3" onclick="goPubCat('jajanan')">
             <div>
               <span class="promo-tag">HEMAT RAME-RAME</span>
               <b>Beli 3 Risol Gratis Box!</b>
@@ -2901,6 +2914,7 @@ async function submitPublicOrder() {
       if (error) throw error;
     }
     cart = {}; orderNote = ""; cartDrawerOpen = false;
+    document.body.classList.remove("has-cart-bar");
     renderPublicOrder();
     openDlg(`
       <div style="text-align:center;padding:8px 0">
@@ -3380,7 +3394,7 @@ function menuGridHtml(list) {
     return `
     <button class="item-card ${cart[i] ? "in-cart" : ""}" onclick="pickMenu(${i})">
       ${cart[i] ? `<span class="item-badge num">${cart[i]}</span>` : ""}
-      ${img ? `<img class="item-img" src="${esc(img)}" alt="${esc(m[1])}" loading="lazy">` : ""}
+      ${img ? `<img class="item-img" src="${esc(img)}" alt="${esc(m[1])}" loading="lazy" onerror="this.style.display='none'">` : ""}
       <div>
         <div class="item-cat">${esc(m[0])}</div>
         <div class="item-name">${esc(m[1])}</div>
@@ -3556,12 +3570,12 @@ function openMenuManager(editIdx = null, keepTab = false) {
           <label class="fld">Harga Jual (Rp)</label>
           <input id="nm-price" class="num" type="number" min="0" step="500" required placeholder="15000" value="${isEdit ? cur[2] : ""}">
 
-          <label class="fld">Foto Produk (Opsional)</label>
-          <input id="nm-img-file" type="file" accept="image/*" onchange="handleMenuImgFile(this)" style="padding:6px;font-size:12px">
-          <input id="nm-img" type="hidden" value="${isEdit && MENU_IMGS[cur[1]] ? esc(MENU_IMGS[cur[1]]) : ""}">
+          <label class="fld">Foto Produk — Tempel URL atau Upload File</label>
+          <input id="nm-img" type="text" placeholder="Tempel URL gambar (https://...)" value="${isEdit && MENU_IMGS[cur[1]] ? esc(MENU_IMGS[cur[1]]) : ""}" oninput="previewMenuImgUrl(this.value)">
+          <input id="nm-img-file" type="file" accept="image/*" onchange="handleMenuImgFile(this)" style="padding:6px;font-size:12px;margin-top:6px">
           <div id="nm-img-prev" class="img-prev-wrap" style="display:${isEdit && MENU_IMGS[cur[1]] ? "flex" : "none"}">
-            <img id="nm-img-tag" src="${isEdit && MENU_IMGS[cur[1]] ? esc(MENU_IMGS[cur[1]]) : ""}" alt="Preview">
-            <div style="flex:1;min-width:0"><b style="font-size:12px;display:block">Foto siap dipakai</b><small class="mu" style="font-size:11px">Otomatis dikompres ringan</small></div>
+            <img id="nm-img-tag" src="${isEdit && MENU_IMGS[cur[1]] ? esc(MENU_IMGS[cur[1]]) : ""}" alt="Preview" onerror="this.style.opacity='0.2'">
+            <div style="flex:1;min-width:0"><b style="font-size:12px;display:block">Pratinjau Foto</b><small class="mu" style="font-size:11px">URL / file siap disimpan</small></div>
             <button type="button" class="btn sm danger" onclick="$('nm-img').value='';$('nm-img-prev').style.display='none';$('nm-img-file').value=''">Hapus</button>
           </div>
 
@@ -3622,7 +3636,7 @@ function renderMenuMgrList(activeIdx = null) {
     return `
       <div class="mgr-item ${activeIdx === i ? "active" : ""}">
         <div class="flex-row" style="min-width:0;gap:10px;flex:1">
-          ${img ? `<img class="mgr-thumb" src="${esc(img)}" alt="">` : ""}
+          ${img ? `<img class="mgr-thumb" src="${esc(img)}" alt="" onerror="this.style.display='none'">` : ""}
           <div style="min-width:0">
             <b style="font-size:13.5px;display:block">${esc(m[1])}</b>
             <div class="mgr-meta">
@@ -3652,6 +3666,19 @@ function onNewCatChange(keepFlags = false) {
   if (!keepFlags) {
     $("nm-top").checked = v === "Croffle" || v === "Croffle Set";
     $("nm-kebab").checked = v.toLowerCase().includes("kebab");
+  }
+}
+
+function previewMenuImgUrl(val) {
+  const u = (val || "").trim();
+  const prev = $("nm-img-prev"), tag = $("nm-img-tag");
+  if (!prev || !tag) return;
+  if (u) {
+    tag.style.opacity = "1";
+    tag.src = u;
+    prev.style.display = "flex";
+  } else {
+    prev.style.display = "none";
   }
 }
 
