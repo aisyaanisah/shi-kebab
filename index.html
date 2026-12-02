@@ -1028,6 +1028,103 @@
       .btn-ico-mob .ico-lbl { display: none; }
     }
 
+    /* ==================== GRAFIK PENJUALAN ==================== */
+    .chart-box {
+      background: var(--bg);
+      border: 1px solid var(--bd);
+      border-radius: 14px;
+      padding: 14px 14px 10px;
+      margin-top: 12px;
+    }
+    .chart-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .chart-kpi {
+      background: var(--sf);
+      border: 1px solid var(--bd);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .chart-kpi small { display: block; font-size: 11px; color: var(--mu); font-weight: 600; }
+    .chart-kpi b { display: block; font-size: 14px; margin-top: 2px; color: var(--tx); }
+    .chart-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 4px;
+    }
+    .chart-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 186px;
+      padding: 24px 4px 4px;
+      min-width: 100%;
+    }
+    .chart-col {
+      flex: 1;
+      min-width: 34px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      gap: 5px;
+    }
+    .chart-col.compact { min-width: 24px; }
+    .chart-bar-wrap {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      position: relative;
+    }
+    .chart-val {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--mu);
+      margin-bottom: 3px;
+      white-space: nowrap;
+    }
+    .chart-col.peak .chart-val { color: var(--ac); }
+    .chart-bar {
+      width: 100%;
+      max-width: 38px;
+      min-height: 3px;
+      border-radius: 7px 7px 3px 3px;
+      background: linear-gradient(180deg, #F59E0B, #EA580C);
+      opacity: .72;
+      transition: height .25s ease, opacity .15s ease;
+    }
+    .chart-bar.zero {
+      background: var(--bd);
+      opacity: .6;
+      min-height: 3px;
+    }
+    .chart-col.peak .chart-bar {
+      background: linear-gradient(180deg, var(--ac), #9A3412);
+      opacity: 1;
+      box-shadow: 0 4px 12px rgba(194, 65, 12, 0.25);
+    }
+    .chart-col:hover .chart-bar { opacity: 1; }
+    .chart-lbl {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--mu);
+      text-align: center;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+    .chart-col.peak .chart-lbl { color: var(--tx); font-weight: 800; }
+    @media (max-width: 640px) {
+      .chart-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .chart-bars { height: 165px; }
+    }
+
     /* ==================== RESPONSIVE BREAKPOINTS ==================== */
     @media (max-width: 960px) {
       main, main.two { grid-template-columns: minmax(0, 1fr); padding: 14px; }
@@ -1447,6 +1544,7 @@ let TX = ld("tx", []);
 let EX = ld("ex", []);
 let SL = ld("sl", []);
 let PKG = ld("pkg", []);
+let OC = ld("oc", {});
 let SS = ld("sk", {});
 let WH = ld("wh", []);
 let WS = ld("ws", {});
@@ -1474,7 +1572,7 @@ let isBusy = false;
 let cart = {}, cat = "Semua", searchQ = "", meth = "cash", paid = "";
 let bagType = "none", bagQty = 1; // 'none' | 'small' | 'large'
 let risolBoxOn = false, risolBoxQty = 1, lastAutoRisolBox = 0;
-let tab = "k", sub = "r", wsub = "r", rm = (MENU[0] && MENU[0][1]) || "Kebab Sapi Kentang";
+let tab = "k", sub = "r", wsub = "r", chartMode = "daily", rm = (MENU[0] && MENU[0][1]) || "Kebab Sapi Kentang";
 let day = dk(Date.now());
 let cartDrawerOpen = false;
 let onlyRestock = false;
@@ -1529,6 +1627,13 @@ const ICO = {
   clock: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`
 };
 const rp = n => "Rp " + Math.round(Number(n) || 0).toLocaleString("id-ID");
+const rpShort = n => {
+  const v = Math.round(Number(n) || 0);
+  if (v >= 1000000) return (+(v / 1000000).toFixed(1)).toLocaleString("id-ID") + "jt";
+  if (v >= 1000) return Math.round(v / 1000) + "rb";
+  return String(v);
+};
+const getOpenCash = d => Number(OC[d] || 0);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 const f2 = n => (+Number(n || 0).toFixed(2)).toLocaleString("id-ID");
 const dm = ym => new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate();
@@ -1979,6 +2084,19 @@ async function pullFromSupabase() {
     }));
     sv("pkg", PKG);
   }
+
+  // Tarik modal awal kembalian (opening_cash) dari daily_closings
+  const { data: closings } = await sb
+    .from("daily_closings")
+    .select("business_date,opening_cash")
+    .eq("outlet_id", oid)
+    .gte("business_date", since);
+  if (closings) {
+    closings.forEach(c => {
+      if (c.opening_cash != null) OC[c.business_date] = Number(c.opening_cash) || 0;
+    });
+    sv("oc", OC);
+  }
 }
 
 // ==================== RENDER ROUTER ====================
@@ -2169,7 +2287,9 @@ function kasir() {
     }
   }
   const cashOpts = smartCashOptions(tot);
-  const todayTxCnt = TX.filter(x => dk(x.ts) === dk(Date.now())).length;
+  const todayStr = dk(Date.now());
+  const todayTxCnt = TX.filter(x => dk(x.ts) === todayStr).length;
+  const openCashToday = getOpenCash(todayStr);
 
   $("v").innerHTML = `
     <main>
@@ -2181,6 +2301,7 @@ function kasir() {
           </div>
           <div class="flex-row">
             <span class="badge mu">${filtered.length} menu</span>
+            <button class="btn sm" type="button" onclick="openModalCash('${todayStr}')" title="Atur modal awal uang kembalian di laci">${openCashToday ? `Modal: ${rpShort(openCashToday)}` : "+ Modal Laci"}</button>
             <button class="btn sm" type="button" onclick="openKasirHistory()">${ICO.clock} Riwayat${todayTxCnt ? ` (${todayTxCnt})` : ""}</button>
             ${userRole === "owner" ? `<button class="btn sm" onclick="openMenuManager()">${ICO.plus} Tambah Menu</button>` : ""}
           </div>
@@ -2824,6 +2945,64 @@ function prn() {
   catch { toast("Dialog cetak diblokir browser. Coba buka di tab baru.", "bad"); }
 }
 
+// ==================== MODAL AWAL KEMBALIAN (KAS AWAL LACI) ====================
+function openModalCash(dateStr) {
+  const cur = getOpenCash(dateStr);
+  const tgl = new Date(dateStr + "T12:00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  openDlg(`
+    <div class="card-hd" style="margin-bottom:8px">
+      <div>
+        <h2>Modal Awal Kembalian</h2>
+        <p class="card-sub">${esc(tgl)}</p>
+      </div>
+      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup">&times;</button>
+    </div>
+    <p class="mu" style="font-size:12.5px;margin:0 0 10px">Masukkan uang receh / modal awal di laci kasir untuk kembalian pelanggan. Otomatis dihitung ke <b>Uang Fisik di Laci</b>.</p>
+    <form onsubmit="saveOpeningCash(event, '${esc(dateStr)}')">
+      <label class="fld" style="margin-top:0">Nominal Modal Awal (Rp)</label>
+      <input id="oc-val" class="num" type="number" min="0" step="1000" inputmode="numeric" placeholder="Contoh: 100000" value="${cur || ""}">
+      <div class="quick-cash" style="margin:8px 0 14px">
+        ${[50000, 100000, 150000, 200000, 300000, 500000].map(n =>
+          `<button type="button" class="btn sm num" onclick="$('oc-val').value=${n}">${n/1000}rb</button>`
+        ).join("")}
+      </div>
+      <div class="flex-row">
+        <button class="btn" type="button" style="flex:1" onclick="closeDlg()">Batal</button>
+        <button class="btn pri" type="submit" style="flex:1">Simpan Modal Awal</button>
+      </div>
+    </form>
+  `);
+}
+
+async function saveOpeningCash(e, dateStr) {
+  e.preventDefault();
+  if (isBusy) return;
+  const val = Math.max(0, Math.round(Number($("oc-val").value) || 0));
+  isBusy = true;
+  try {
+    OC[dateStr] = val;
+    sv("oc", OC);
+    if (sb && sbConnected) {
+      const { error } = await sb.from("daily_closings").upsert({
+        outlet_id: SB_CFG.outletId || 1,
+        business_date: dateStr,
+        opening_cash: val
+      }, { onConflict: "outlet_id,business_date" });
+      if (error) {
+        toast("Tersimpan lokal (gagal sinkron cloud: " + error.message + ")", "bad");
+      } else {
+        toast(`Modal awal kembalian ${rp(val)} tersimpan ke cloud!`, "ok");
+      }
+    } else {
+      toast(`Modal awal kembalian ${rp(val)} tersimpan.`, "ok");
+    }
+    closeDlg();
+    render();
+  } finally {
+    isBusy = false;
+  }
+}
+
 // ==================== TAB KASIR: REKAP SHIFT (LITE - HARI INI) ====================
 function rekapKasir() {
   const today = dk(Date.now());
@@ -2833,6 +3012,8 @@ function rekapKasir() {
   const cash = T.filter(x => isCashMethod(x.method)).reduce((s, x) => s + x.total, 0);
   const nc = om - cash;
   const ex = E.reduce((s, x) => s + x.amt, 0);
+  const openCash = getOpenCash(today);
+  const fisikLaci = openCash + cash - ex;
   const tglLabel = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   $("v").innerHTML = `
@@ -2843,14 +3024,18 @@ function rekapKasir() {
             <h2>Rekap Shift Hari Ini</h2>
             <p class="card-sub">${esc(tglLabel)} &middot; Ringkasan cepat untuk tutup kasir &amp; serah terima laci.</p>
           </div>
-          <span class="badge info">Mode Kasir</span>
+          <div class="flex-row">
+            <button class="btn sm" onclick="openModalCash('${today}')">${ICO.edit} Atur Modal Awal</button>
+            <span class="badge info">Mode Kasir</span>
+          </div>
         </div>
 
         <div class="stats">
-          <div class="stat"><small>Total Transaksi</small><b class="num">${T.length} struk</b><span class="hint">Pesanan hari ini</span></div>
-          <div class="stat"><small>Tunai di Laci</small><b class="num">${rp(cash)}</b><span class="hint">Uang fisik hasil jualan</span></div>
+          <div class="stat"><small>Total Transaksi</small><b class="num">${T.length} struk</b><span class="hint">Omzet: ${rp(om)}</span></div>
+          <div class="stat"><small>Modal Awal Kembalian</small><b class="num">${rp(openCash)}</b><span class="hint">Uang receh awal di laci</span></div>
+          <div class="stat"><small>Uang Fisik di Laci</small><b class="num">${rp(fisikLaci)}</b><span class="hint">Modal + Tunai (${rp(cash)}) &minus; Keluar (${rp(ex)})</span></div>
           <div class="stat"><small>Non-Tunai</small><b class="num">${rp(nc)}</b><span class="hint">QRIS &amp; ojek online</span></div>
-          <div class="stat ok"><small>Setoran Bersih</small><b class="num">${rp(om - ex)}</b><span class="hint">Setelah potong pengeluaran (${rp(ex)})</span></div>
+          <div class="stat ok"><small>Setoran Hasil Jualan</small><b class="num">${rp(om - ex)}</b><span class="hint">Omzet dikurangi pengeluaran</span></div>
         </div>
       </section>
 
@@ -2943,6 +3128,111 @@ function rekapKasir() {
   `;
 }
 
+function renderSalesChart(targetDay) {
+  const buckets = [];
+  let titleSub = "";
+  let compact = false;
+
+  if (chartMode === "daily") {
+    const dayTx = TX.filter(x => dk(x.ts) === targetDay);
+    const hrs = dayTx.map(x => new Date(x.ts).getHours());
+    const minH = hrs.length ? Math.min(9, ...hrs) : 9;
+    const maxH = hrs.length ? Math.max(21, ...hrs) : 21;
+    for (let h = minH; h <= maxH; h++) {
+      const list = dayTx.filter(x => new Date(x.ts).getHours() === h);
+      buckets.push({
+        lbl: String(h).padStart(2, "0") + ":00",
+        full: `Jam ${String(h).padStart(2, "0")}:00`,
+        val: list.reduce((s, x) => s + x.total, 0),
+        cnt: list.length
+      });
+    }
+    titleSub = `Omzet per jam pada ${new Date(targetDay + "T12:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}`;
+  } else if (chartMode === "weekly") {
+    const base = new Date(targetDay + "T12:00:00");
+    for (let off = -6; off <= 0; off++) {
+      const d = new Date(base.getTime() + off * 86400000);
+      const k = dk(d);
+      const list = TX.filter(x => dk(x.ts) === k);
+      const hari = d.toLocaleDateString("id-ID", { weekday: "short" });
+      buckets.push({
+        lbl: `${hari}<br>${d.getDate()}/${d.getMonth() + 1}`,
+        full: d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short" }),
+        val: list.reduce((s, x) => s + x.total, 0),
+        cnt: list.length
+      });
+    }
+    titleSub = "Omzet 7 hari terakhir (berakhir pada tanggal terpilih)";
+  } else {
+    compact = true;
+    const ym = targetDay.slice(0, 7);
+    const dMax = dm(ym);
+    const blnName = new Date(ym + "-15T12:00:00").toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+    for (let d = 1; d <= dMax; d++) {
+      const k = ym + "-" + String(d).padStart(2, "0");
+      const list = TX.filter(x => dk(x.ts) === k);
+      buckets.push({
+        lbl: String(d),
+        full: `${d} ${blnName}`,
+        val: list.reduce((s, x) => s + x.total, 0),
+        cnt: list.length
+      });
+    }
+    titleSub = `Omzet harian sepanjang bulan ${blnName}`;
+  }
+
+  const totalVal = buckets.reduce((s, b) => s + b.val, 0);
+  const totalCnt = buckets.reduce((s, b) => s + b.cnt, 0);
+  const activeCount = buckets.filter(b => b.val > 0).length;
+  const avgVal = activeCount ? totalVal / activeCount : 0;
+  const maxVal = Math.max(...buckets.map(b => b.val), 0);
+  const peak = buckets.find(b => b.val === maxVal && maxVal > 0);
+
+  return `
+    <section class="card" style="margin-top:16px">
+      <div class="card-hd">
+        <div>
+          <h2>Grafik Penjualan</h2>
+          <p class="card-sub">${esc(titleSub)}</p>
+        </div>
+        <div class="flex-row" style="gap:6px">
+          ${[["daily","Harian"],["weekly","Mingguan"],["monthly","Bulanan"]].map(([m, lbl]) =>
+            `<button type="button" class="chip sm ${chartMode === m ? "on" : ""}" onclick="chartMode='${m}';rekap()">${lbl}</button>`
+          ).join("")}
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-summary">
+          <div class="chart-kpi"><small>Total Omzet</small><b class="num">${rp(totalVal)}</b></div>
+          <div class="chart-kpi"><small>Total Transaksi</small><b class="num">${totalCnt} struk</b></div>
+          <div class="chart-kpi"><small>Rata-rata Aktif</small><b class="num">${rp(avgVal)}</b></div>
+          <div class="chart-kpi"><small>Puncak Tertinggi</small><b class="num" style="color:var(--ac)">${peak ? `${rpShort(peak.val)} (${esc(peak.full.replace(/^Jam /,""))})` : "-"}</b></div>
+        </div>
+
+        ${maxVal > 0 ? `
+          <div class="chart-scroll">
+            <div class="chart-bars">
+              ${buckets.map(b => {
+                const pct = maxVal > 0 ? Math.round((b.val / maxVal) * 100) : 0;
+                const isPeak = b.val === maxVal && maxVal > 0;
+                return `
+                  <div class="chart-col ${compact ? "compact" : ""} ${isPeak ? "peak" : ""}" title="${esc(b.full)}: ${rp(b.val)} (${b.cnt} struk)">
+                    <div class="chart-bar-wrap">
+                      <span class="chart-val num">${b.val > 0 ? rpShort(b.val) : ""}</span>
+                      <div class="chart-bar ${b.val <= 0 ? "zero" : ""}" style="height:${b.val > 0 ? Math.max(8, pct) : 2}%"></div>
+                    </div>
+                    <span class="chart-lbl num">${b.lbl}</span>
+                  </div>`;
+              }).join("")}
+            </div>
+          </div>`
+          : `<div class="empty"><b>Belum ada data penjualan di periode ini</b><p>Grafik otomatis terisi begitu ada transaksi yang tercatat.</p></div>`}
+      </div>
+    </section>
+  `;
+}
+
 // ==================== TAB 2: REKAP (OWNER LENGKAP) ====================
 function rekap() {
   const T = TX.filter(x => dk(x.ts) === day);
@@ -2951,6 +3241,8 @@ function rekap() {
   const cash = T.filter(x => isCashMethod(x.method)).reduce((s, x) => s + x.total, 0);
   const nc = om - cash;
   const ex = E.reduce((s, x) => s + x.amt, 0);
+  const openCash = getOpenCash(day);
+  const fisikLaci = openCash + cash - ex;
   const by = {};
   T.forEach(x => x.items.forEach(i => {
     by[i.n] = by[i.n] || { q: 0, o: 0 };
@@ -2966,7 +3258,7 @@ function rekap() {
         <div class="card-hd">
           <div>
             <h2>Rekap Penjualan &amp; Kas</h2>
-            <p class="card-sub">Ringkasan omzet, uang tunai di laci, pengeluaran, dan setoran bersih harian.</p>
+            <p class="card-sub">Ringkasan omzet, modal kembalian, uang fisik di laci, pengeluaran, dan setoran bersih harian.</p>
           </div>
           <div class="rekap-tools">
             <div class="date-grp">
@@ -2976,6 +3268,7 @@ function rekap() {
               <button class="btn sm" onclick="day=dk(Date.now());rekap()">Hari Ini</button>
             </div>
             <div class="csv-grp">
+              <button class="btn sm" onclick="openModalCash('${day}')">${ICO.edit} Modal Awal</button>
               <button class="btn sm" onclick="csvDay()">${ICO.dl} CSV Harian</button>
               <button class="btn sm" onclick="csvMonth()">${ICO.dl} Rekap Bulanan</button>
             </div>
@@ -2983,9 +3276,9 @@ function rekap() {
         </div>
 
         <div class="stats">
-          <div class="stat"><small>Total Transaksi</small><b class="num">${T.length} struk</b><span class="hint">Pesanan selesai hari ini</span></div>
-          <div class="stat"><small>Omzet Kotor</small><b class="num">${rp(om)}</b><span class="hint">Gabungan tunai &amp; non-tunai</span></div>
-          <div class="stat"><small>Tunai di Laci</small><b class="num">${rp(cash)}</b><span class="hint">Uang fisik hasil penjualan</span></div>
+          <div class="stat"><small>Total Transaksi</small><b class="num">${T.length} struk</b><span class="hint">Omzet: ${rp(om)}</span></div>
+          <div class="stat"><small>Modal Awal Kembalian</small><b class="num">${rp(openCash)}</b><span class="hint">Uang receh awal di laci</span></div>
+          <div class="stat"><small>Uang Fisik di Laci</small><b class="num">${rp(fisikLaci)}</b><span class="hint">Modal + Tunai (${rp(cash)}) &minus; Keluar</span></div>
           <div class="stat"><small>Non-Tunai</small><b class="num">${rp(nc)}</b><span class="hint">QRIS &amp; ojek online</span></div>
           <div class="stat bad"><small>Pengeluaran Kas</small><b class="num">${rp(ex)}</b><span class="hint">Belanja operasional harian</span></div>
           <div class="stat ok"><small>Setoran Bersih</small><b class="num">${rp(om - ex)}</b><span class="hint">Omzet dikurangi pengeluaran</span></div>
@@ -3010,6 +3303,8 @@ function rekap() {
           </table>
         </div>
       </section>
+
+      ${renderSalesChart(day)}
 
       <div class="two-col-cards">
         <section class="card" style="margin-top:0">
@@ -4458,7 +4753,7 @@ function testPrintReceipt() {
 }
 
 function backupJson() {
-  const payload = { exported_at: new Date().toISOString(), outlet: CFG, menu: MENU, stok: STOK, recipes: RS, tx: TX, expenses: EX, stock_logs: SL, pkg_logs: PKG, warehouse_logs: WH };
+  const payload = { exported_at: new Date().toISOString(), outlet: CFG, menu: MENU, stok: STOK, recipes: RS, tx: TX, expenses: EX, opening_cash: OC, stock_logs: SL, pkg_logs: PKG, warehouse_logs: WH };
   const a = document.createElement("a");
   a.href = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
   a.download = "backup-pos-shi-" + dk(Date.now()) + ".json";
@@ -4509,7 +4804,7 @@ function confirmResetAll() {
     <p class="mu" style="margin:0 0 14px;font-size:13px">Cache transaksi, pengeluaran, dan stok di perangkat ini akan dibersihkan. Data yang sudah tersimpan di Supabase tetap aman.</p>
     <div class="flex-row">
       <button class="btn" style="flex:1" onclick="closeDlg()">Batal</button>
-      <button class="btn danger" style="flex:1" onclick="TX=[];EX=[];SL=[];PKG=[];WH=[];sv('tx',TX);sv('ex',EX);sv('sl',SL);sv('pkg',PKG);sv('wh',WH);closeDlg();toast('Cache lokal dibersihkan.','ok');render()">Ya, Bersihkan</button>
+      <button class="btn danger" style="flex:1" onclick="TX=[];EX=[];SL=[];PKG=[];WH=[];OC={};sv('tx',TX);sv('ex',EX);sv('sl',SL);sv('pkg',PKG);sv('wh',WH);sv('oc',OC);closeDlg();toast('Cache lokal dibersihkan.','ok');render()">Ya, Bersihkan</button>
     </div>
   `);
 }
