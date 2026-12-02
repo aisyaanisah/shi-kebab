@@ -1113,22 +1113,323 @@
       margin: 10px auto;
       display: block;
     }
-    .pub-hdr {
-      background: var(--sf);
-      border-bottom: 1px solid var(--bd);
-      padding: 12px 16px;
-      position: sticky;
-      top: 0;
-      z-index: 30;
-    }
-    .pub-hdr-in {
+    /* ==================== PUBLIC QR SELF-ORDER UI (CONSUMER APP) ==================== */
+    body.pub-mode #app-shell > header,
+    body.pub-mode #mob-nav { display: none !important; }
+    body.pub-mode { background: var(--bg); }
+    .pub-wrap {
       max-width: 1120px;
       margin: 0 auto;
+      padding-bottom: 100px;
+    }
+    .pub-hero {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(155deg, #C2410C 0%, #9A3412 58%, #7C2D12 100%);
+      color: #fff;
+      padding: 18px 18px 46px;
+      border-radius: 0 0 28px 28px;
+    }
+    .pub-hero::before, .pub-hero::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      border: 18px solid rgba(255, 255, 255, 0.06);
+      pointer-events: none;
+    }
+    .pub-hero::before { width: 220px; height: 220px; top: -40px; right: -60px; }
+    .pub-hero::after { width: 140px; height: 140px; top: 18px; right: -10px; border-width: 12px; }
+    .pub-hero-in { max-width: 720px; margin: 0 auto; position: relative; z-index: 1; }
+    .pub-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      margin-bottom: 18px;
     }
+    .pub-brand { display: flex; align-items: center; gap: 10px; }
+    .pub-brand-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      display: grid;
+      place-items: center;
+      color: #fff;
+    }
+    .pub-brand b { display: block; font-size: 14.5px; letter-spacing: 0.04em; line-height: 1.15; }
+    .pub-brand small { display: block; font-size: 10px; opacity: .82; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 2px; }
+    .pub-cart-btn {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .pub-cart-cnt {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #fff;
+      color: var(--ac);
+      font-size: 11px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+    .pub-greet { font-size: 13px; opacity: .9; font-weight: 600; margin: 0 0 6px; }
+    .pub-hero h1 { font-size: 25px; font-weight: 900; margin: 0 0 4px; letter-spacing: -0.02em; line-height: 1.18; }
+    .pub-hero-sub { font-size: 13px; opacity: .88; margin: 0 0 16px; }
+    .pub-outlet-pill {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(8px);
+      border-radius: 16px;
+      padding: 10px 12px;
+    }
+    .pub-pin {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: #fff;
+      color: var(--ac);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .pub-outlet-pill small { display: block; font-size: 11px; opacity: .82; }
+    .pub-outlet-pill b { display: block; font-size: 14.5px; line-height: 1.25; }
+
+    .pub-body {
+      max-width: 720px;
+      margin: -26px auto 0;
+      padding: 0 14px;
+      position: relative;
+      z-index: 2;
+    }
+    .pub-cat-card {
+      background: var(--sf);
+      border-radius: 20px;
+      padding: 14px 14px 12px;
+      box-shadow: 0 10px 28px rgba(28, 25, 23, 0.08);
+      border: 1px solid var(--bd);
+      margin-bottom: 12px;
+    }
+    .pub-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ac);
+      margin: 0 0 10px;
+    }
+    .pub-cats {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .pub-cats::-webkit-scrollbar { display: none; }
+    .pub-cat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 13px;
+      border-radius: 13px;
+      background: var(--bg);
+      border: 1px solid var(--bd);
+      color: var(--tx);
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .pub-cat-chip.on {
+      background: var(--ac);
+      border-color: var(--ac);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(194, 65, 12, 0.24);
+    }
+    .pub-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--sf);
+      border: 1px solid var(--bd);
+      border-radius: 16px;
+      padding: 6px 6px 6px 14px;
+      box-shadow: 0 4px 16px rgba(28, 25, 23, 0.04);
+      margin-bottom: 18px;
+    }
+    .pub-search input {
+      border: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      padding: 8px 4px !important;
+      font-size: 13.5px;
+      flex: 1;
+    }
+    .pub-search-go {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 0;
+      background: var(--ac);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .pub-sec-hd {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .pub-sec-hd h2 { font-size: 18px; font-weight: 900; margin: 2px 0 2px; letter-spacing: -0.015em; }
+    .pub-sec-hd p { font-size: 12px; color: var(--mu); margin: 0; }
+    .pub-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
+    }
+    @media (min-width: 680px) {
+      .pub-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    }
+    .pub-card {
+      background: var(--sf);
+      border: 1.5px solid var(--bd);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      cursor: pointer;
+      padding: 0;
+      transition: transform .12s, border-color .15s, box-shadow .15s;
+      position: relative;
+    }
+    .pub-card:active { transform: scale(0.98); }
+    .pub-card.in-cart { border-color: var(--ac); box-shadow: 0 6px 18px rgba(194, 65, 12, 0.14); }
+    .pub-card-media {
+      position: relative;
+      width: 100%;
+      height: 116px;
+      background: linear-gradient(135deg, #FFF7ED, #FFEDD5);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .pub-card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .pub-card-pill {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--ac);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+    .pub-card-qty {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--ac);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 3px 8px rgba(194, 65, 12, 0.32);
+    }
+    .pub-card-info {
+      padding: 10px 11px 11px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pub-card-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--tx);
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .pub-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .pub-card-price { font-size: 14px; font-weight: 900; color: var(--ac); }
+    .pub-add-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--ac-soft);
+      color: var(--ac);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .pub-card.in-cart .pub-add-btn { background: var(--ac); color: #fff; }
+    .pub-drawer {
+      position: fixed !important;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      top: auto !important;
+      z-index: 45;
+      max-width: 540px;
+      margin: 0 auto;
+      border-radius: 22px 22px 0 0 !important;
+      max-height: 88dvh;
+      overflow-y: auto;
+      padding: 14px 16px calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+      transform: translateY(105%);
+      transition: transform .24s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.22) !important;
+    }
+    .pub-drawer.open { transform: translateY(0); }
+    .pub-drawer .sheet-handle { display: block; }
+    .pub-drawer .cart-close-mob { display: inline-flex; }
 
     /* ==================== GRAFIK PENJUALAN ==================== */
     .chart-box {
@@ -2347,14 +2648,49 @@ async function cancelQrOrder(id) {
 
 // ==================== MODE ORDER MANDIRI PELANGGAN (SCAN QR) ====================
 let pubCustName = "";
+function pubGreeting() {
+  const h = new Date().getHours();
+  if (h < 11) return "Selamat pagi, Sahabat";
+  if (h < 15) return "Selamat siang, Sahabat";
+  if (h < 18) return "Selamat sore, Sahabat";
+  return "Selamat malam, Sahabat";
+}
+
+function pubMenuGridHtml(list) {
+  if (!list.length) {
+    return `<div class="empty" style="grid-column:1/-1"><b>Menu tidak ditemukan</b><p>Coba kata kunci lain atau pilih <b>Semua Menu</b>.</p></div>`;
+  }
+  return list.map(({ m, i }) => {
+    const img = MENU_IMGS[m[1]];
+    const qty = cart[i] || 0;
+    return `
+      <button type="button" class="pub-card ${qty ? "in-cart" : ""}" onclick="pickMenu(${i})">
+        <div class="pub-card-media">
+          ${img
+            ? `<img src="${esc(img)}" alt="${esc(m[1])}" loading="lazy">`
+            : `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="1.5" opacity=".38"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>`}
+          <span class="pub-card-pill">${esc(m[0])}</span>
+          ${qty ? `<span class="pub-card-qty num">${qty}</span>` : ""}
+        </div>
+        <div class="pub-card-info">
+          <div>
+            <div class="pub-card-name">${esc(m[1])}</div>
+            ${menuHasTopping(m) ? `<span class="tag-top" style="margin-top:4px;display:inline-block">${isBoxMenu(m) ? "Gratis Topping" : "+ Pilihan Topping"}</span>` : ""}
+          </div>
+          <div class="pub-card-foot">
+            <span class="pub-card-price num">${rp(m[2])}</span>
+            <span class="pub-add-btn" aria-hidden="true">${qty ? "✓" : "+"}</span>
+          </div>
+        </div>
+      </button>`;
+  }).join("");
+}
+
 async function startPublicOrderMode() {
   const qOutlet = Number(URL_PARAMS.get("outlet")) || Number(SB_CFG.outletId) || 1;
   SB_CFG.outletId = qOutlet;
+  document.body.classList.add("pub-mode");
   unlockApp(true);
-  const hdr = document.querySelector("header.hdr");
-  const mnav = $("mob-nav");
-  if (hdr) hdr.style.display = "none";
-  if (mnav) mnav.style.display = "none";
 
   if (SB_CFG.url && SB_CFG.key && window.supabase) {
     try {
@@ -2389,49 +2725,83 @@ function renderPublicOrder() {
   });
   const cnt = cartCount(), tot = subtotal();
   $("v").innerHTML = `
-    <div class="pub-hdr">
-      <div class="pub-hdr-in">
-        <div class="brand">
-          <div class="brand-logo">S</div>
-          <div class="brand-tx">
-            <b>${esc(CFG.outlet)}</b>
-            <small>${esc(CFG.address || "Order Mandiri Scan QR")}</small>
+    <div class="pub-wrap">
+      <section class="pub-hero">
+        <div class="pub-hero-in">
+          <div class="pub-top">
+            <div class="pub-brand">
+              <div class="pub-brand-ico">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+              </div>
+              <div>
+                <b>SHI KEBAB</b>
+                <small>SHI KEBAB &amp; SHI CROFFLE</small>
+              </div>
+            </div>
+            <button type="button" class="pub-cart-btn" onclick="openCartDrawer(true)" aria-label="Lihat keranjang">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+              ${cnt ? `<span class="pub-cart-cnt num">${cnt}</span>` : ""}
+            </button>
+          </div>
+
+          <p class="pub-greet">${pubGreeting()} &#128075;</p>
+          <h1>Mau makan apa hari ini?</h1>
+          <p class="pub-hero-sub">Menu favoritmu, siap dibuat hangat &amp; spesial.</p>
+
+          <div class="pub-outlet-pill">
+            <div class="pub-pin">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            </div>
+            <div style="min-width:0;flex:1">
+              <small>Pesan dari outlet</small>
+              <b>${esc(CFG.outlet)}</b>
+              ${CFG.address ? `<small style="opacity:.82">${esc(CFG.address)}</small>` : ""}
+            </div>
+            <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;font-size:10.5px">Buka</span>
           </div>
         </div>
-        <span class="badge ok">Pesan Sendiri</span>
-      </div>
-    </div>
-    <main>
-      <section class="card">
-        <div class="card-hd">
-          <div>
-            <h2>Pilih Menu Favorit Anda</h2>
-            <p class="card-sub">Ketuk menu untuk menambahkan ke pesanan, lalu kirim langsung ke kasir.</p>
-          </div>
-          <span class="badge mu">${filtered.length} menu</span>
-        </div>
-        <div class="search-wrap">
-          <svg class="srch-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="srch" placeholder="Cari kebab, croffle, risol..." value="${esc(searchQ)}" oninput="searchQ=this.value;renderGrid()">
-          ${searchQ ? `<button class="search-clear" type="button" onclick="searchQ='';renderPublicOrder()">&times;</button>` : ""}
-        </div>
-        <div class="cats">
-          ${getCats().map(c => {
-            const cNum = c === "Semua" ? MENU.length : MENU.filter(m => m[0] === c).length;
-            return `<button class="chip sm ${c === cat ? "on" : ""}" onclick="cat='${esc(c)}';renderPublicOrder()">${esc(c)} <span class="cnt">${cNum}</span></button>`;
-          }).join("")}
-        </div>
-        <div id="menu-grid" class="grid">${menuGridHtml(filtered)}</div>
       </section>
+
+      <div class="pub-body">
+        <div class="pub-cat-card">
+          <div class="pub-kicker">JELAJAHI MENU</div>
+          <div class="pub-cats">
+            ${getCats().map(c => `
+              <button type="button" class="pub-cat-chip ${c === cat ? "on" : ""}" onclick="cat='${esc(c)}';renderPublicOrder()">
+                ${c === "Semua" ? "Semua Menu" : esc(c)}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="pub-search">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--mu)" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="srch" placeholder="Cari kebab, croffle, risol..." value="${esc(searchQ)}" oninput="searchQ=this.value;renderGrid()">
+          ${searchQ
+            ? `<button type="button" class="pub-search-go" style="background:var(--bg2);color:var(--tx)" onclick="searchQ='';renderPublicOrder()" aria-label="Hapus">&times;</button>`
+            : `<button type="button" class="pub-search-go" onclick="$('srch').focus()" aria-label="Cari">&rarr;</button>`}
+        </div>
+
+        <div class="pub-sec-hd">
+          <div>
+            <div class="pub-kicker" style="margin-bottom:2px">&#9733; ${cat === "Semua" ? "PALING DISUKAI" : esc(cat).toUpperCase()}</div>
+            <h2>${cat === "Semua" ? "Menu Favoritmu" : esc(cat)}</h2>
+            <p>Pilihan lezat yang sayang dilewatkan (${filtered.length} menu)</p>
+          </div>
+          ${cat !== "Semua" ? `<button type="button" class="btn ghost sm" style="color:var(--ac)" onclick="cat='Semua';renderPublicOrder()">Lihat semua &rsaquo;</button>` : ""}
+        </div>
+
+        <div id="menu-grid" class="pub-grid">${pubMenuGridHtml(filtered)}</div>
+      </div>
 
       <div id="cart-backdrop" class="cart-backdrop ${cartDrawerOpen ? "open" : ""}" onclick="openCartDrawer(false)"></div>
 
-      <aside id="cart-drawer" class="card cart-panel pos-drawer ${cartDrawerOpen ? "open" : ""}">
+      <aside id="cart-drawer" class="card pub-drawer ${cartDrawerOpen ? "open" : ""}">
         <div class="sheet-handle" aria-hidden="true"></div>
         <div class="card-hd">
           <div>
-            <h2>Pesanan Anda</h2>
-            <p class="card-sub">${cnt ? `${cnt} item dipilih` : "Belum ada menu dipilih"}</p>
+            <h2>Keranjang Pesanan</h2>
+            <p class="card-sub">${cnt ? `${cnt} item siap dikirim ke kasir` : "Belum ada menu dipilih"}</p>
           </div>
           <button class="btn sm cart-close-mob" onclick="openCartDrawer(false)">Tutup</button>
         </div>
@@ -2446,9 +2816,9 @@ function renderPublicOrder() {
         <input id="pub-note" placeholder="Contoh: Tidak pedas, tanpa bawang" value="${esc(orderNote)}" oninput="orderNote=this.value">
         <button class="btn pri lg block" style="margin-top:12px" onclick="submitPublicOrder()" ${cnt ? "" : "disabled"}>${ICO.send} Kirim Pesanan ke Kasir</button>
       </aside>
-    </main>
+    </div>
 
-    <button class="mob-cart-bar ${cnt ? "show" : ""}" style="bottom:14px" onclick="openCartDrawer(true)">
+    <button class="mob-cart-bar ${cnt ? "show" : ""}" style="bottom:14px;display:${cnt ? "flex" : "none"}" onclick="openCartDrawer(true)">
       <div style="text-align:left">
         <small>${cnt} item di keranjang</small>
         <b class="num">${rp(tot)}</b>
@@ -2987,7 +3357,7 @@ function renderGrid() {
     return matchCat && matchQ;
   });
   const el = $("menu-grid");
-  if (el) el.innerHTML = menuGridHtml(filtered);
+  if (el) el.innerHTML = IS_PUBLIC_ORDER ? pubMenuGridHtml(filtered) : menuGridHtml(filtered);
 }
 
 function cl() {
