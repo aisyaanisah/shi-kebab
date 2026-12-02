@@ -622,6 +622,15 @@
     .mob-cart-bar small { opacity: .92; font-size: 12px; }
 
     /* KPI & Badges */
+    /* Icon Hierarchy: ukuran & ketebalan seragam per level */
+    .btn svg, .chip svg { width: 14px; height: 14px; flex-shrink: 0; stroke-width: 2.1; }
+    .btn.lg svg { width: 16px; height: 16px; stroke-width: 2.2; }
+    .tbl-wrap .btn.sm svg, .mgr-item .btn.sm svg { width: 13px; height: 13px; stroke-width: 2; }
+    .stat-ico { width: 14px; height: 14px; color: var(--mu); flex-shrink: 0; stroke-width: 2; }
+    .badge svg { width: 13px; height: 13px; color: currentColor; flex-shrink: 0; stroke-width: 2; }
+    .nav .tab svg { width: 16px; height: 16px; stroke-width: 2; }
+    .mob-nav button svg { width: 20px; height: 20px; stroke-width: 2; }
+
     .stats {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -629,7 +638,11 @@
       margin: 12px 0;
     }
     .stats.stats-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .stats.stats-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .stats.stats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    @media (max-width: 1080px) {
+      .stats.stats-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
     .stat {
       background: var(--bg);
       border: 1px solid var(--bd);
@@ -1198,7 +1211,8 @@
       .item-name { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 8px; }
       .item-foot { flex-wrap: wrap; gap: 4px; }
       .item-price { font-size: 13.5px; }
-      .stats, .stats.stats-6, .stats.stats-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .stats, .stats.stats-6, .stats.stats-5, .stats.stats-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .stats.stats-5 .stat-span-mob { grid-column: 1 / -1; }
       .stat { padding: 11px 12px; }
       .stat b { font-size: 15.5px; }
       .stat span.hint { font-size: 10.5px; }
@@ -1564,6 +1578,10 @@ let EX = ld("ex", []);
 let SL = ld("sl", []);
 let PKG = ld("pkg", []);
 let OC = ld("oc", {});
+let CL = ld("cl", {});
+let UC = ld("uc", {});
+let HOLD = ld("hold", []);
+let OUTLETS = ld("outlets", []);
 let SS = ld("sk", {});
 let WH = ld("wh", []);
 let WS = ld("ws", {});
@@ -1577,7 +1595,7 @@ let CFG = Object.assign({
   theme: ""
 }, ld("cfg", {}));
 let SB_CFG = HAS_ENV_SB
-  ? { url: ENV.SUPABASE_URL, key: ENV.SUPABASE_ANON_KEY, outletId: Number(ENV.OUTLET_ID) || 1 }
+  ? { url: ENV.SUPABASE_URL, key: ENV.SUPABASE_ANON_KEY, outletId: Number(ld("sb_cfg", {}).outletId) || Number(ENV.OUTLET_ID) || 1 }
   : ld("sb_cfg", { url: "", key: "", outletId: Number(ENV.OUTLET_ID) || 1 });
 
 let sb = null;
@@ -1589,6 +1607,7 @@ let sbMenuMap = {};
 let isBusy = false;
 
 let cart = {}, cat = "Semua", searchQ = "", meth = "cash", paid = "";
+let discMode = "rp", discVal = 0, orderNote = "";
 let bagType = "none", bagQty = 1; // 'none' | 'small' | 'large'
 let risolBoxOn = false, risolBoxQty = 1, lastAutoRisolBox = 0;
 let tab = "k", sub = "r", wsub = "r", chartMode = "daily", rm = (MENU[0] && MENU[0][1]) || "Kebab Sapi Kentang";
@@ -1634,16 +1653,22 @@ const parseCartKey = k => {
 // ==================== HELPERS & ICONS ====================
 const $ = id => document.getElementById(id);
 const ICO = {
-  plus: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
-  filter: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>`,
-  dl: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
-  print: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>`,
-  sync: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>`,
-  edit: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`,
-  trash: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
-  logout: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
-  check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
-  clock: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`
+  plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+  filter: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>`,
+  dl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
+  print: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>`,
+  sync: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>`,
+  edit: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`,
+  trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
+  ban: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>`,
+  logout: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  clock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+  wallet: `<svg class="stat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>`,
+  pause: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`,
+  send: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>`,
+  clip: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>`,
+  store: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>`
 };
 const rp = n => "Rp " + Math.round(Number(n) || 0).toLocaleString("id-ID");
 const rpShort = n => {
@@ -1659,10 +1684,19 @@ const dm = ym => new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate();
 const SM = a => a.reduce((x, y) => x + y, 0);
 const methodLabel = code => (METHODS.find(m => m.code === code || m.label === code) || { label: code }).label;
 const isCashMethod = m => m === "cash" || m === "Tunai";
-const total = () => Object.entries(cart).reduce((s, [k, q]) => {
+const subtotal = () => Object.entries(cart).reduce((s, [k, q]) => {
   const info = parseCartKey(k);
   return s + (info ? info.price * q : 0);
 }, 0);
+const discountAmount = () => {
+  const sub = subtotal();
+  const v = Math.max(0, Number(discVal) || 0);
+  if (!v || !sub) return 0;
+  return discMode === "pct" ? Math.round(sub * Math.min(100, v) / 100) : Math.min(sub, Math.round(v));
+};
+const total = () => Math.max(0, subtotal() - discountAmount());
+const getUnitCost = i => Number(UC[i] || 0);
+const menuHpp = name => (RS[name] || []).reduce((s, [idx, qty]) => s + getUnitCost(idx) * qty, 0);
 const cartCount = () => Object.values(cart).reduce((s, q) => s + q, 0);
 const gv = (i, k, d) => (SS[i] && SS[i][k] != null ? SS[i][k] : d);
 const A = i => gv(i, "a", STOK[i][2]);
@@ -1972,7 +2006,13 @@ async function pullFromSupabase() {
     if (!MENU.some(m => m[1] === rm) && MENU.length) rm = MENU[0][1];
   }
 
-  const { data: ings } = await sb.from("ingredients").select("id,name,unit,initial_stock,default_in,min_stock,warehouse_initial,warehouse_min,active").eq("active", true).order("id", { ascending: true });
+  const { data: outs } = await sb.from("outlets").select("id,name,address,pic_name,receipt_footer,stock_mode").order("id", { ascending: true });
+  if (outs && outs.length) {
+    OUTLETS = outs;
+    sv("outlets", OUTLETS);
+  }
+
+  const { data: ings } = await sb.from("ingredients").select("*").eq("active", true).order("id", { ascending: true });
   const ingIdToIdx = {};
   if (ings && ings.length) {
     sbIngMap = {};
@@ -1984,11 +2024,13 @@ async function pullFromSupabase() {
         a: row.warehouse_initial != null ? Number(row.warehouse_initial) : Number(row.initial_stock) * 2,
         n: row.warehouse_min != null ? Number(row.warehouse_min) : Number(row.min_stock) * 2
       };
+      if (row.unit_cost != null) UC[idx] = Number(row.unit_cost) || 0;
       return [row.name, row.unit, Number(row.initial_stock), Number(row.default_in)];
     });
     sv("stok_list", STOK);
     sv("sk", SS);
     sv("ws", WS);
+    sv("uc", UC);
   }
 
   // Tarik pergerakan stok gudang (jika tabel warehouse_movements sudah dibuat)
@@ -2025,7 +2067,7 @@ async function pullFromSupabase() {
   const since = dk(Date.now() - 60 * 86400000);
   const { data: ords } = await sb
     .from("orders")
-    .select("id,order_no,business_date,status,total,created_at,void_reason,cashier_name,order_items(item_name,qty,unit_price),payments(method,amount,cash_received,change_given)")
+    .select("*,order_items(item_name,qty,unit_price),payments(method,amount,cash_received,change_given)")
     .eq("outlet_id", oid)
     .gte("business_date", since)
     .order("created_at", { ascending: true });
@@ -2039,6 +2081,8 @@ async function pullFromSupabase() {
         ts: new Date(o.created_at).getTime(),
         items: (o.order_items || []).map(i => ({ n: i.item_name, q: i.qty, p: Number(i.unit_price) })),
         total: Number(o.total),
+        discount: Number(o.discount_amount || 0),
+        note: o.order_note || "",
         method: pay.method || "cash",
         paid: Number(pay.cash_received ?? o.total),
         change: Number(pay.change_given ?? 0),
@@ -2104,17 +2148,27 @@ async function pullFromSupabase() {
     sv("pkg", PKG);
   }
 
-  // Tarik modal awal kembalian (opening_cash) dari daily_closings
+  // Tarik modal awal kembalian & tutup shift (daily_closings)
   const { data: closings } = await sb
     .from("daily_closings")
-    .select("business_date,opening_cash")
+    .select("*")
     .eq("outlet_id", oid)
     .gte("business_date", since);
   if (closings) {
     closings.forEach(c => {
       if (c.opening_cash != null) OC[c.business_date] = Number(c.opening_cash) || 0;
+      if (c.cash_counted != null) {
+        CL[c.business_date] = {
+          counted: Number(c.cash_counted),
+          diff: c.cash_diff != null ? Number(c.cash_diff) : null,
+          note: c.note || "",
+          by: c.closed_by_name || "",
+          at: c.closed_at || ""
+        };
+      }
     });
     sv("oc", OC);
+    sv("cl", CL);
   }
 }
 
@@ -2285,6 +2339,113 @@ function cartRisolCount() {
   }, 0);
 }
 
+function openHoldModal() {
+  if (!cartCount()) return toast("Keranjang masih kosong.", "bad");
+  openDlg(`
+    <div class="card-hd" style="margin-bottom:8px">
+      <div>
+        <h2>Simpan ke Antrean (Hold)</h2>
+        <p class="card-sub">${cartCount()} item &middot; <b class="num">${rp(total())}</b></p>
+      </div>
+      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup">&times;</button>
+    </div>
+    <form onsubmit="saveHoldOrder(event)">
+      <label class="fld" style="margin-top:0">Nama Pelanggan / Meja (Opsional)</label>
+      <input id="hold-label" placeholder="Contoh: Ibu Rina / Meja 2" autofocus>
+      <div class="flex-row" style="margin-top:14px">
+        <button class="btn" type="button" style="flex:1" onclick="closeDlg()">Batal</button>
+        <button class="btn pri" type="submit" style="flex:1">${ICO.pause} Simpan Antrean</button>
+      </div>
+    </form>
+  `);
+}
+
+function saveHoldOrder(e) {
+  e.preventDefault();
+  const label = ($("hold-label")?.value || "").trim() || `Antrean #${HOLD.length + 1}`;
+  HOLD.push({
+    id: Date.now(),
+    label,
+    ts: Date.now(),
+    cart: Object.assign({}, cart),
+    discMode, discVal, orderNote, bagType, bagQty, risolBoxOn, risolBoxQty,
+    total: total(),
+    cnt: cartCount()
+  });
+  sv("hold", HOLD);
+  cart = {}; paid = ""; discVal = 0; orderNote = ""; bagType = "none"; bagQty = 1; risolBoxOn = false; risolBoxQty = 1; lastAutoRisolBox = 0; cartDrawerOpen = false;
+  document.body.classList.remove("has-cart-bar");
+  closeDlg();
+  kasir();
+  toast(`Pesanan "${label}" disimpan ke Antrean.`, "ok");
+}
+
+function openHoldList() {
+  openDlg(`
+    <div class="card-hd" style="margin-bottom:10px;flex-shrink:0">
+      <div>
+        <h2>Daftar Antrean (Hold Order)</h2>
+        <p class="card-sub">Ketuk <b>Panggil</b> untuk melanjutkan pembayaran pesanan.</p>
+      </div>
+      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup" style="font-size:18px;padding:4px 10px">&times;</button>
+    </div>
+    <div class="mgr-scroll" style="max-height:58vh">
+      ${HOLD.length
+        ? HOLD.map((h, idx) => {
+            const itemsTxt = Object.entries(h.cart || {}).map(([k, q]) => {
+              const info = parseCartKey(k);
+              return info ? `${q}x ${esc(info.name)}` : "";
+            }).filter(Boolean).join(", ");
+            const jam = new Date(h.ts).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+            return `
+              <div class="mgr-item">
+                <div style="min-width:0;flex:1">
+                  <div class="flex-row" style="gap:6px">
+                    <b style="font-size:13.5px">${esc(h.label)}</b>
+                    <span class="badge mu">${jam}</span>
+                  </div>
+                  <div class="mu" style="font-size:12px;margin-top:3px">${itemsTxt || "-"}</div>
+                  ${h.orderNote ? `<div style="font-size:11.5px;color:var(--ac);margin-top:2px">Catatan: ${esc(h.orderNote)}</div>` : ""}
+                </div>
+                <div class="flex-row" style="flex-shrink:0;gap:6px">
+                  <b class="num" style="color:var(--ac);font-size:13.5px;margin-right:4px">${rp(h.total)}</b>
+                  <button class="btn sm pri" type="button" onclick="resumeHold(${idx})">Panggil</button>
+                  <button class="btn sm danger" type="button" onclick="delHold(${idx})">${ICO.trash}</button>
+                </div>
+              </div>`;
+          }).join("")
+        : `<div class="empty"><b>Tidak ada pesanan di antrean</b><p>Gunakan tombol <b>Antre</b> di keranjang untuk menyimpan pesanan sementara.</p></div>`}
+    </div>
+  `, true);
+}
+
+function resumeHold(idx) {
+  const h = HOLD[idx];
+  if (!h) return;
+  cart = Object.assign({}, h.cart);
+  discMode = h.discMode || "rp";
+  discVal = Number(h.discVal) || 0;
+  orderNote = h.orderNote || "";
+  bagType = h.bagType || "none";
+  bagQty = Number(h.bagQty) || 1;
+  risolBoxOn = Boolean(h.risolBoxOn);
+  risolBoxQty = Number(h.risolBoxQty) || 1;
+  lastAutoRisolBox = Math.floor(cartRisolCount() / 3);
+  HOLD.splice(idx, 1);
+  sv("hold", HOLD);
+  closeDlg();
+  document.body.classList.toggle("has-cart-bar", tab === "k" && cartCount() > 0);
+  kasir();
+  toast(`Pesanan "${h.label}" dipanggil kembali ke keranjang.`, "ok");
+}
+
+function delHold(idx) {
+  HOLD.splice(idx, 1);
+  sv("hold", HOLD);
+  openHoldList();
+  kasir();
+}
+
 function kasir() {
   const q = searchQ.trim().toLowerCase();
   const filtered = MENU.map((m, i) => ({ m, i })).filter(({ m }) => {
@@ -2292,7 +2453,7 @@ function kasir() {
     const matchQ = !q || m[1].toLowerCase().includes(q) || m[0].toLowerCase().includes(q);
     return matchCat && matchQ;
   });
-  const cnt = cartCount(), tot = total();
+  const cnt = cartCount(), subTot = subtotal(), discAmt = discountAmount(), tot = total();
   const risolCnt = cartRisolCount();
   const autoRisolBox = Math.floor(risolCnt / 3);
   if (autoRisolBox !== lastAutoRisolBox) {
@@ -2306,7 +2467,9 @@ function kasir() {
     }
   }
   const cashOpts = smartCashOptions(tot);
-  const todayTxCnt = TX.filter(x => dk(x.ts) === dk(Date.now())).length;
+  const todayStr = dk(Date.now());
+  const todayTxCnt = TX.filter(x => dk(x.ts) === todayStr).length;
+  const openCashToday = getOpenCash(todayStr);
 
   $("v").innerHTML = `
     <main>
@@ -2317,7 +2480,9 @@ function kasir() {
             <p class="card-sub">Ketuk menu untuk menambah pesanan. Menu bertanda <b>+ Topping</b> menampilkan pilihan tambahan.</p>
           </div>
           <div class="flex-row">
+            ${openCashToday ? `<span class="badge ok" style="gap:4px">${ICO.wallet} Modal: ${rpShort(openCashToday)}</span>` : ""}
             <span class="badge mu">${filtered.length} menu</span>
+            ${HOLD.length ? `<button class="btn sm" type="button" onclick="openHoldList()">${ICO.pause} Antrean (${HOLD.length})</button>` : ""}
             <button class="btn sm" type="button" onclick="openKasirHistory()">${ICO.clock} Riwayat${todayTxCnt ? ` (${todayTxCnt})` : ""}</button>
             ${userRole === "owner" ? `<button class="btn sm" onclick="openMenuManager()">${ICO.plus} Tambah Menu</button>` : ""}
           </div>
@@ -2349,6 +2514,7 @@ function kasir() {
             <p class="card-sub">${cnt ? `${cnt} item siap dibayar` : "Belum ada menu dipilih"}</p>
           </div>
           <div class="flex-row">
+            ${cnt ? `<button class="btn sm" type="button" onclick="openHoldModal()" title="Simpan sementara ke antrean">${ICO.pause} Antre</button>` : ""}
             ${cnt ? `<button class="btn ghost sm" onclick="clearCart()">Bersihkan</button>` : ""}
             <button class="btn sm cart-close-mob" onclick="openCartDrawer(false)">Tutup</button>
           </div>
@@ -2356,10 +2522,23 @@ function kasir() {
 
         <div id="cl" class="cart-list"></div>
 
+        ${cnt ? `
+        <div class="flex-row" style="gap:6px;margin:4px 0 8px">
+          <input id="order-note" placeholder="Catatan dapur (mis. tidak pedas, tanpa sayur)" value="${esc(orderNote)}" oninput="orderNote=this.value" style="font-size:12.5px;padding:7px 10px">
+        </div>
+        <div class="flex-row" style="gap:6px;margin:0 0 8px">
+          <span class="mu" style="font-size:12px;font-weight:700;white-space:nowrap">Diskon</span>
+          <div class="flex-row" style="gap:4px;flex-shrink:0">
+            <button type="button" class="chip sm ${discMode === "rp" ? "on" : ""}" style="padding:4px 9px" onclick="discMode='rp';kasir()">Rp</button>
+            <button type="button" class="chip sm ${discMode === "pct" ? "on" : ""}" style="padding:4px 9px" onclick="discMode='pct';kasir()">%</button>
+          </div>
+          <input id="disc-val" class="num" type="number" min="0" inputmode="numeric" placeholder="0" value="${discVal || ""}" oninput="discVal=Math.max(0,+this.value||0);$('tt').textContent=rp(total());chg()" style="font-size:12.5px;padding:6px 9px">
+        </div>` : ""}
+
         <div class="tot-box">
           <div>
             <small>Total Bayar</small>
-            <span class="mu" style="font-size:12px">${cnt} item dipilih</span>
+            <span class="mu" style="font-size:12px">${cnt} item${discAmt > 0 ? ` &middot; Diskon -${rp(discAmt)}` : " dipilih"}</span>
           </div>
           <b id="tt" class="num">${rp(tot)}</b>
         </div>
@@ -2779,7 +2958,7 @@ function add(i, d) {
 }
 
 function clearCart() {
-  cart = {}; paid = ""; bagType = "none"; bagQty = 1; risolBoxOn = false; risolBoxQty = 1; lastAutoRisolBox = 0; cartDrawerOpen = false;
+  cart = {}; paid = ""; discVal = 0; orderNote = ""; bagType = "none"; bagQty = 1; risolBoxOn = false; risolBoxQty = 1; lastAutoRisolBox = 0; cartDrawerOpen = false;
   document.body.classList.remove("has-cart-bar");
   kasir();
   toast("Keranjang pesanan dibersihkan.");
@@ -2824,8 +3003,11 @@ async function pay() {
   const usedBagType = bagType;
   const usedBagQty = usedBagType === "none" ? 0 : Math.max(1, Number(bagQty) || 1);
   const usedRisolBoxQty = (cartRisolCount() >= 3 && risolBoxOn) ? Math.max(1, Number(risolBoxQty) || 1) : 0;
+  const discAmt = discountAmount();
+  const cleanNote = (orderNote || "").trim();
   const txObj = {
     id: orderNo, ts: Date.now(), items, total: t,
+    discount: discAmt, note: cleanNote,
     method: meth, paid: p, change: p - t, pic: activePic
   };
 
@@ -2855,25 +3037,36 @@ async function pay() {
 
   if (sb && sbConnected) {
     try {
-      const rpcParams = no => ({
-        p_outlet_id: SB_CFG.outletId || 1,
-        p_order_no: no,
-        p_business_date: todayKey,
-        p_cashier_name: activePic,
-        p_method: meth,
-        p_total: t,
-        p_cash_received: isCash ? p : null,
-        p_change_given: isCash ? (p - t) : null,
-        p_items: items.map(it => ({ name: it.n, qty: it.q, price: it.p }))
-      });
-      let res = await sb.rpc("create_pos_order", rpcParams(orderNo));
+      const rpcParams = (no, withExtra = true) => {
+        const base = {
+          p_outlet_id: SB_CFG.outletId || 1,
+          p_order_no: no,
+          p_business_date: todayKey,
+          p_cashier_name: activePic,
+          p_method: meth,
+          p_total: t,
+          p_cash_received: isCash ? p : null,
+          p_change_given: isCash ? (p - t) : null,
+          p_items: items.map(it => ({ name: it.n, qty: it.q, price: it.p }))
+        };
+        if (withExtra) { base.p_discount = discAmt; base.p_note = cleanNote; }
+        return base;
+      };
+      let res = await sb.rpc("create_pos_order", rpcParams(orderNo, true));
+      // Fallback otomatis jika RPC Supabase belum di-upgrade dengan p_discount / p_note
+      if (res.error && /function .* does not exist|p_discount|p_note/i.test(String(res.error.message || ""))) {
+        res = await sb.rpc("create_pos_order", rpcParams(orderNo, false));
+      }
       // Jika terjadi bentrok nomor order (mis. setelah void atau 2 perangkat bersamaan), retry dengan nomor unik
       if (res.error && (res.error.code === "23505" || String(res.error.message || "").includes("duplicate"))) {
         const oldNo = orderNo;
         orderNo = todayPrefix + String(maxSeq + 1).padStart(3, "0") + "-" + String(Date.now()).slice(-3);
         txObj.id = orderNo;
         pkgEntries.forEach(pe => { pe.note = pe.note.replace("order " + oldNo, "order " + orderNo); });
-        res = await sb.rpc("create_pos_order", rpcParams(orderNo));
+        res = await sb.rpc("create_pos_order", rpcParams(orderNo, true));
+        if (res.error && /function .* does not exist|p_discount|p_note/i.test(String(res.error.message || ""))) {
+          res = await sb.rpc("create_pos_order", rpcParams(orderNo, false));
+        }
       }
       if (res.error) throw res.error;
       txObj.sbId = res.data;
@@ -2909,7 +3102,7 @@ async function pay() {
 
   TX.push(txObj);
   sv("tx", TX);
-  cart = {}; paid = ""; bagType = "none"; bagQty = 1; risolBoxOn = false; risolBoxQty = 1; lastAutoRisolBox = 0; cartDrawerOpen = false;
+  cart = {}; paid = ""; discVal = 0; orderNote = ""; bagType = "none"; bagQty = 1; risolBoxOn = false; risolBoxQty = 1; lastAutoRisolBox = 0; cartDrawerOpen = false;
   document.body.classList.remove("has-cart-bar");
   kasir();
   showRc(txObj);
@@ -2918,20 +3111,24 @@ async function pay() {
   }
 }
 
-// ==================== STRUK THERMAL ====================
+// ==================== STRUK THERMAL + WA + RAWBT ====================
 function rcHtml(x) {
   const d = new Date(x.ts);
+  const sub = (x.items || []).reduce((s, i) => s + i.q * i.p, 0);
+  const disc = Number(x.discount || 0);
   return `<div class="rcp">
     <div class="c"><b style="font-size:14px">${esc(CFG.outlet)}</b></div>
     ${CFG.address ? `<div class="c">${esc(CFG.address)}</div>` : ""}
     <div class="c">${d.toLocaleString("id-ID")}</div>
     <div>No: ${esc(x.id)}${(x.pic || CFG.pic) ? " | Kasir: " + esc(x.pic || CFG.pic) : ""}</div>
+    ${x.note ? `<div style="margin-top:3px"><b>Catatan:</b> ${esc(x.note)}</div>` : ""}
     <hr>
     ${x.items.map(i => `
       <div>${esc(i.n)}</div>
       <div class="r"><span>${i.q} x ${Number(i.p).toLocaleString("id-ID")}</span><span>${(i.q * i.p).toLocaleString("id-ID")}</span></div>
     `).join("")}
     <hr>
+    ${disc > 0 ? `<div class="r"><span>Subtotal</span><span>${rp(sub)}</span></div><div class="r"><span>Diskon</span><span>-${rp(disc)}</span></div>` : ""}
     <div class="r"><b>TOTAL</b><b>${rp(x.total)}</b></div>
     <div class="r"><span>Bayar (${esc(methodLabel(x.method))})</span><span>${rp(x.paid)}</span></div>
     ${isCashMethod(x.method) ? `<div class="r"><span>Kembalian</span><span>${rp(x.change)}</span></div>` : ""}
@@ -2940,7 +3137,30 @@ function rcHtml(x) {
   </div>`;
 }
 
+function receiptPlainText(x) {
+  const d = new Date(x.ts).toLocaleString("id-ID");
+  const lines = [
+    `*${CFG.outlet}*`,
+    ...(CFG.address ? [CFG.address] : []),
+    d,
+    `No: #${x.id}${(x.pic || CFG.pic) ? " | Kasir: " + (x.pic || CFG.pic) : ""}`,
+    ...(x.note ? [`Catatan: ${x.note}`] : []),
+    "--------------------------------",
+    ...(x.items || []).map(i => `${i.n}\n  ${i.q} x ${Number(i.p).toLocaleString("id-ID")} = ${(i.q * i.p).toLocaleString("id-ID")}`),
+    "--------------------------------",
+    ...(Number(x.discount || 0) > 0 ? [`Diskon: -${rp(x.discount)}`] : []),
+    `*TOTAL: ${rp(x.total)}*`,
+    `Bayar (${methodLabel(x.method)}): ${rp(x.paid)}`,
+    ...(isCashMethod(x.method) ? [`Kembalian: ${rp(x.change)}`] : []),
+    "--------------------------------",
+    CFG.foot || ""
+  ];
+  return lines.join("\n");
+}
+
+let lastShownRc = null;
 function showRc(x) {
+  lastShownRc = x;
   $("rc").innerHTML = rcHtml(x);
   openDlg(`
     <div class="card-hd" style="margin-bottom:10px">
@@ -2952,8 +3172,29 @@ function showRc(x) {
       <button class="btn" style="flex:1" onclick="closeDlg()">Transaksi Baru</button>
       <button class="btn pri" style="flex:1" onclick="prn()">${ICO.print} Cetak Struk</button>
     </div>
-    <p class="mu" style="font-size:11.5px;margin:8px 0 0;text-align:center">Pilih printer thermal 58mm / 80mm pada dialog cetak browser.</p>
+    <div class="flex-row" style="margin-top:8px">
+      <button class="btn sm" style="flex:1" onclick="sendReceiptWA()">${ICO.send} Kirim WA</button>
+      <button class="btn sm" style="flex:1" onclick="printRawBT()">${ICO.print} Bluetooth (RawBT)</button>
+    </div>
+    <p class="mu" style="font-size:11.5px;margin:8px 0 0;text-align:center">Untuk printer Bluetooth 58mm di Android, gunakan tombol <b>Bluetooth (RawBT)</b>.</p>
   `);
+}
+
+function sendReceiptWA() {
+  if (!lastShownRc) return;
+  const txt = encodeURIComponent(receiptPlainText(lastShownRc));
+  window.open("https://wa.me/?text=" + txt, "_blank");
+}
+
+function printRawBT() {
+  if (!lastShownRc) return;
+  const plain = receiptPlainText(lastShownRc).replace(/\*/g, "") + "\n\n\n";
+  try {
+    const b64 = btoa(unescape(encodeURIComponent(plain)));
+    location.href = "rawbt:base64," + b64;
+  } catch {
+    toast("Pastikan aplikasi RawBT terpasang di HP Android Anda.", "bad");
+  }
 }
 
 function prn() {
@@ -3020,6 +3261,120 @@ async function saveOpeningCash(e, dateStr) {
   }
 }
 
+// ==================== TUTUP SHIFT / HITUNG FISIK LACI (CASH OPNAME) ====================
+function calcExpectedDrawer(dateStr) {
+  const T = TX.filter(x => dk(x.ts) === dateStr);
+  const E = EX.filter(x => dk(x.ts) === dateStr);
+  const cash = T.filter(x => isCashMethod(x.method)).reduce((s, x) => s + x.total, 0);
+  const ex = E.reduce((s, x) => s + x.amt, 0);
+  const openCash = getOpenCash(dateStr);
+  return { openCash, cash, ex, expected: openCash + cash - ex };
+}
+
+function closingBannerHtml(dateStr) {
+  const cl = CL[dateStr];
+  if (!cl || cl.counted == null) return "";
+  const { expected } = calcExpectedDrawer(dateStr);
+  const diff = cl.counted - expected;
+  const cls = diff === 0 ? "ok" : diff < 0 ? "bad" : "warn";
+  const statusTxt = diff === 0 ? "COCOK 100%" : diff < 0 ? `KURANG ${rp(Math.abs(diff))}` : `LEBIH ${rp(diff)}`;
+  return `<div class="alert-banner ${cls}" style="margin:0 0 12px">
+    <b>Tutup Shift Tercatat (${statusTxt})</b> &middot; Fisik Laci: <b>${rp(cl.counted)}</b> vs Seharusnya: <b>${rp(expected)}</b>${cl.by ? ` &middot; oleh ${esc(cl.by)}` : ""}${cl.note ? `<br><span style="font-weight:500">Catatan: ${esc(cl.note)}</span>` : ""}
+  </div>`;
+}
+
+function openCloseShift(dateStr) {
+  const { openCash, cash, ex, expected } = calcExpectedDrawer(dateStr);
+  const prev = CL[dateStr];
+  openDlg(`
+    <div class="card-hd" style="margin-bottom:8px">
+      <div>
+        <h2>Tutup Shift &amp; Hitung Laci</h2>
+        <p class="card-sub">Bandingkan uang fisik di laci dengan hitungan sistem.</p>
+      </div>
+      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="tot-box" style="margin:0 0 12px">
+      <div>
+        <small>Uang Fisik Seharusnya</small>
+        <span class="mu" style="font-size:11.5px">Modal ${rpShort(openCash)} + Tunai ${rpShort(cash)} &minus; Keluar ${rpShort(ex)}</span>
+      </div>
+      <b class="num" style="font-size:18px">${rp(expected)}</b>
+    </div>
+    <form onsubmit="saveCloseShift(event, '${esc(dateStr)}', ${expected})">
+      <label class="fld" style="margin-top:0">Uang Fisik Hasil Hitung di Laci (Rp)</label>
+      <input id="cs-counted" class="num" type="number" min="0" inputmode="numeric" required placeholder="Masukkan total uang fisik" value="${prev && prev.counted != null ? prev.counted : ""}" oninput="previewCloseDiff(${expected})">
+      <div id="cs-diff" style="margin-top:8px"></div>
+      <label class="fld">Catatan Tutup Shift (Opsional)</label>
+      <input id="cs-note" placeholder="Contoh: Shift malam aman, uang receh disisakan" value="${esc(prev?.note || "")}">
+      <div class="flex-row" style="margin-top:14px">
+        <button class="btn" type="button" style="flex:1" onclick="closeDlg()">Batal</button>
+        <button class="btn pri" type="submit" style="flex:1">${ICO.check} Simpan Tutup Shift</button>
+      </div>
+    </form>
+  `);
+  if (prev && prev.counted != null) previewCloseDiff(expected);
+}
+
+function previewCloseDiff(expected) {
+  const el = $("cs-diff");
+  const inp = $("cs-counted");
+  if (!el || !inp || inp.value === "") { if (el) el.innerHTML = ""; return; }
+  const counted = Math.max(0, Math.round(Number(inp.value) || 0));
+  const diff = counted - expected;
+  if (diff === 0) {
+    el.innerHTML = `<div class="change-box ok"><b>COCOK 100%</b> &middot; Tidak ada selisih kas.</div>`;
+  } else if (diff < 0) {
+    el.innerHTML = `<div class="change-box bad num"><b>KURANG ${rp(Math.abs(diff))}</b> &middot; Cek ulang uang fisik atau catatan pengeluaran.</div>`;
+  } else {
+    el.innerHTML = `<div class="change-box ok num" style="background:var(--warn-soft);color:var(--warn)"><b>LEBIH ${rp(diff)}</b> &middot; Ada kelebihan uang tunai di laci.</div>`;
+  }
+}
+
+async function saveCloseShift(e, dateStr, expected) {
+  e.preventDefault();
+  if (isBusy) return;
+  const counted = Math.max(0, Math.round(Number($("cs-counted").value) || 0));
+  const note = ($("cs-note")?.value || "").trim();
+  const diff = counted - expected;
+  const by = actorLabel();
+  isBusy = true;
+  try {
+    CL[dateStr] = { counted, diff, note, by, at: new Date().toISOString() };
+    sv("cl", CL);
+    if (sb && sbConnected) {
+      let { error } = await sb.from("daily_closings").upsert({
+        outlet_id: SB_CFG.outletId || 1,
+        business_date: dateStr,
+        opening_cash: getOpenCash(dateStr),
+        cash_counted: counted,
+        cash_diff: diff,
+        note,
+        closed_by_name: by,
+        closed_at: new Date().toISOString()
+      }, { onConflict: "outlet_id,business_date" });
+      if (error && /cash_diff|closed_by_name|opening_cash/i.test(String(error.message || ""))) {
+        const res2 = await sb.from("daily_closings").upsert({
+          outlet_id: SB_CFG.outletId || 1,
+          business_date: dateStr,
+          cash_counted: counted,
+          note,
+          closed_at: new Date().toISOString()
+        }, { onConflict: "outlet_id,business_date" });
+        error = res2.error;
+      }
+      if (error) toast("Tersimpan lokal (gagal sinkron cloud: " + error.message + ")", "bad");
+      else toast("Laporan Tutup Shift berhasil disimpan ke cloud!", "ok");
+    } else {
+      toast("Laporan Tutup Shift berhasil disimpan.", "ok");
+    }
+    closeDlg();
+    render();
+  } finally {
+    isBusy = false;
+  }
+}
+
 // ==================== TAB KASIR: REKAP SHIFT (LITE - HARI INI) ====================
 function rekapKasir() {
   const today = dk(Date.now());
@@ -3041,14 +3396,43 @@ function rekapKasir() {
             <h2>Rekap Shift Hari Ini</h2>
             <p class="card-sub">${esc(tglLabel)} &middot; Ringkasan cepat untuk tutup kasir &amp; serah terima laci.</p>
           </div>
-          <span class="badge info">Mode Kasir</span>
+          <div class="flex-row">
+            <button class="btn sm pri" onclick="openCloseShift('${today}')">${ICO.check} Tutup Shift</button>
+            <span class="badge info">Mode Kasir</span>
+          </div>
         </div>
 
-        <div class="stats stats-4">
-          <div class="stat"><small>Total Transaksi</small><b class="num">${T.length} struk</b><span class="hint">Omzet: ${rp(om)}</span></div>
-          <div class="stat"><small>Uang Fisik di Laci</small><b class="num">${rp(fisikLaci)}</b><span class="hint">${openCash ? `Modal ${rpShort(openCash)} + ` : ""}Tunai ${rpShort(cash)} &minus; Keluar ${rpShort(ex)}</span></div>
-          <div class="stat"><small>Non-Tunai</small><b class="num">${rp(nc)}</b><span class="hint">QRIS &amp; ojek online</span></div>
-          <div class="stat ok"><small>Setoran Hasil Jualan</small><b class="num">${rp(om - ex)}</b><span class="hint">Omzet dikurangi pengeluaran</span></div>
+        ${closingBannerHtml(today)}
+
+        <div class="stats stats-5">
+          <div class="stat">
+            <small>Total Transaksi</small>
+            <b class="num">${T.length} struk</b>
+            <span class="hint">Omzet: ${rp(om)}</span>
+          </div>
+          <div class="stat">
+            <div class="stat-hd">
+              <small>Modal Awal</small>
+              ${ICO.wallet}
+            </div>
+            <b class="num">${rp(openCash)}</b>
+            <span class="hint">Uang receh dari Owner</span>
+          </div>
+          <div class="stat">
+            <small>Uang Fisik di Laci</small>
+            <b class="num">${rp(fisikLaci)}</b>
+            <span class="hint">Modal + Tunai (${rpShort(cash)}) &minus; Keluar</span>
+          </div>
+          <div class="stat">
+            <small>Non-Tunai</small>
+            <b class="num">${rp(nc)}</b>
+            <span class="hint">QRIS &amp; ojek online</span>
+          </div>
+          <div class="stat ok stat-span-mob">
+            <small>Setoran Hasil Jualan</small>
+            <b class="num">${rp(om - ex)}</b>
+            <span class="hint">Omzet dikurangi pengeluaran (${rp(ex)})</span>
+          </div>
         </div>
       </section>
 
@@ -3246,6 +3630,75 @@ function renderSalesChart(targetDay) {
   `;
 }
 
+function renderProfitAndCashierCard(T, om, ex) {
+  let totalHpp = 0;
+  T.forEach(x => (x.items || []).forEach(it => { totalHpp += menuHpp(it.n) * it.q; }));
+  const hasCostData = Object.values(UC).some(v => Number(v) > 0);
+  const grossProfit = om - totalHpp;
+  const netProfit = grossProfit - ex;
+  const marginPct = om > 0 ? Math.round((grossProfit / om) * 100) : 0;
+
+  const byPic = {};
+  T.forEach(x => {
+    const nm = (x.pic || "Kasir").trim() || "Kasir";
+    if (!byPic[nm]) byPic[nm] = { cnt: 0, cash: 0, nc: 0, om: 0 };
+    byPic[nm].cnt += 1;
+    byPic[nm].om += x.total;
+    if (isCashMethod(x.method)) byPic[nm].cash += x.total;
+    else byPic[nm].nc += x.total;
+  });
+  const picRows = Object.entries(byPic).sort((a, b) => b[1].om - a[1].om);
+
+  return `
+    <div class="two-col-cards" style="margin-top:16px">
+      <section class="card" style="margin-top:0">
+        <div class="card-hd card-hd-inline">
+          <div style="min-width:0">
+            <h2>HPP &amp; Estimasi Laba Bersih</h2>
+            <p class="card-sub">Dihitung otomatis dari takaran resep &times; harga beli bahan baku.</p>
+          </div>
+          <button class="btn sm" style="flex-shrink:0" onclick="openIngredientManager()">${ICO.edit} Harga Bahan</button>
+        </div>
+        ${hasCostData ? `
+          <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:4px 0 0">
+            <div class="stat"><small>Total HPP Bahan</small><b class="num">${rp(totalHpp)}</b><span class="hint">Modal bahan terjual</span></div>
+            <div class="stat"><small>Laba Kotor</small><b class="num">${rp(grossProfit)}</b><span class="hint">Margin ${marginPct}% dari omzet</span></div>
+            <div class="stat bad"><small>Pengeluaran Kas</small><b class="num">${rp(ex)}</b><span class="hint">Biaya operasional hari ini</span></div>
+            <div class="stat ${netProfit >= 0 ? "ok" : "bad"}"><small>Estimasi Laba Bersih</small><b class="num">${rp(netProfit)}</b><span class="hint">Laba kotor &minus; pengeluaran</span></div>
+          </div>`
+          : `<div class="alert-banner info" style="margin:4px 0 0">Belum ada harga beli bahan baku yang diisi. Klik <b>Harga Bahan</b> di atas lalu isi kolom <b>Harga Beli / Satuan</b> agar sistem otomatis menghitung HPP &amp; Laba Bersih.</div>`}
+      </section>
+
+      <section class="card" style="margin-top:0">
+        <div class="card-hd card-hd-inline">
+          <div style="min-width:0">
+            <h2>Laporan per Kasir</h2>
+            <p class="card-sub">Performa penjualan &amp; setoran berdasarkan kasir yang bertugas.</p>
+          </div>
+          <span class="badge mu" style="flex-shrink:0">${picRows.length} kasir</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Nama Kasir</th><th>Struk</th><th>Tunai</th><th>Non-Tunai</th><th>Total</th></tr></thead>
+            <tbody>
+              ${picRows.length
+                ? picRows.map(([nm, v]) => `
+                    <tr>
+                      <td><b>${esc(nm)}</b></td>
+                      <td class="num">${v.cnt}</td>
+                      <td class="num">${rp(v.cash)}</td>
+                      <td class="num">${rp(v.nc)}</td>
+                      <td class="num"><b>${rp(v.om)}</b></td>
+                    </tr>`).join("")
+                : `<tr><td colspan="5"><div class="empty"><b>Belum ada data kasir di tanggal ini</b></div></td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  `;
+}
+
 // ==================== TAB 2: REKAP (OWNER LENGKAP) ====================
 function rekap() {
   const T = TX.filter(x => dk(x.ts) === day);
@@ -3286,6 +3739,8 @@ function rekap() {
             </div>
           </div>
         </div>
+
+        ${closingBannerHtml(day)}
 
         <div class="stats stats-6">
           <div class="stat">
@@ -3344,6 +3799,7 @@ function rekap() {
       </section>
 
       ${renderSalesChart(day)}
+      ${renderProfitAndCashierCard(T, om, ex)}
 
       <div class="two-col-cards">
         <section class="card" style="margin-top:0">
@@ -3420,7 +3876,7 @@ function rekap() {
                           <div class="flex-row" style="justify-content:flex-end">
                             <button class="btn sm" onclick="openEditPayMethod('${esc(x.id)}')">${ICO.edit} Metode</button>
                             <button class="btn sm" onclick="rep('${esc(x.id)}')">${ICO.print} Struk</button>
-                            <button class="btn sm danger" onclick="confirmVoid('${esc(x.id)}')">Void</button>
+                            <button class="btn sm danger" onclick="confirmVoid('${esc(x.id)}')">${ICO.ban} Void</button>
                           </div>
                         </td>
                       </tr>`).join("")
@@ -3723,7 +4179,7 @@ function stok() {
             <div class="date-grp">
               <input type="date" value="${day}" style="flex:1;width:auto" onchange="day=this.value;stok()">
               <button class="btn sm" onclick="day=dk(Date.now());stok()">Hari Ini</button>
-              ${isOwner ? `<button class="btn sm" onclick="openIngredientManager()">+ Bahan Baku</button>` : ""}
+              ${isOwner ? `<button class="btn sm" onclick="openIngredientManager()">${ICO.plus} Bahan Baku</button>` : ""}
             </div>
             <div class="stok-subtabs" style="${isOwner ? "" : "grid-template-columns:1fr 1fr"}">
               ${subList.map(s =>
@@ -3789,6 +4245,7 @@ function sRing(ym) {
                <option value="auto" ${on ? "selected" : ""}>Otomatis + Manual</option>
                <option value="manual" ${on ? "" : "selected"}>Manual Saja</option>
              </select>
+             <button class="btn sm btn-ico-mob" title="Stock Opname Fisik" aria-label="Stock Opname Fisik" onclick="openStockOpname('${ym}')">${ICO.clip}<span class="ico-lbl"> Opname</span></button>
              <button class="btn sm btn-ico-mob" title="Unduh CSV Stok" aria-label="Unduh CSV Stok" onclick="csvStok()">${ICO.dl}<span class="ico-lbl"> Unduh CSV</span></button>`
           : `<span class="mu ico-lbl" style="font-size:12.5px">Pemotongan otomatis sesuai resep aktif</span>`}
       </div>
@@ -3821,6 +4278,96 @@ function sRing(ym) {
       ${bd.length ? `<div class="alert-banner bad">Ditemukan selisih pada tanggal: ${bd.map(r => `Tgl ${r[0]} (${f2(r[3])})`).join(", ")}. Periksa catatan manual atau stok fisik.</div>` : ""}
     </div>
   `;
+}
+
+function openStockOpname(ym) {
+  if (userRole !== "owner") return;
+  openDlg(`
+    <div class="card-hd" style="margin-bottom:10px;flex-shrink:0">
+      <div>
+        <h2>Stock Opname Fisik Outlet</h2>
+        <p class="card-sub">Isi kolom <b>Stok Fisik</b> hanya untuk bahan yang ingin disesuaikan. Sistem otomatis mencatat selisihnya.</p>
+      </div>
+      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup" style="font-size:18px;padding:4px 10px">&times;</button>
+    </div>
+    <form onsubmit="saveStockOpname(event, '${esc(ym)}')" style="display:flex;flex-direction:column;min-height:0;flex:1">
+      <div class="tbl-wrap mgr-scroll" style="max-height:55vh">
+        <table>
+          <thead><tr><th>Bahan Baku</th><th>Sistem</th><th>Stok Fisik Nyata</th><th>Selisih</th></tr></thead>
+          <tbody>
+            ${STOK.map((s, i) => {
+              const sys = +calc(i, ym).s.toFixed(2);
+              return `
+                <tr>
+                  <td><b>${esc(s[0])}</b> <span class="mu">(${esc(s[1])})</span></td>
+                  <td class="num">${f2(sys)}</td>
+                  <td><input id="op-${i}" class="num" type="number" step="any" min="0" placeholder="${sys}" oninput="previewOpname(${i}, ${sys})" style="width:90px;padding:5px 7px;font-size:13px"></td>
+                  <td id="opd-${i}" class="num mu">-</td>
+                </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+      <div class="flex-row" style="margin-top:12px;flex-shrink:0">
+        <button class="btn" type="button" style="flex:1" onclick="closeDlg()">Batal</button>
+        <button class="btn pri" type="submit" style="flex:1">${ICO.check} Simpan Penyesuaian Opname</button>
+      </div>
+    </form>
+  `, true);
+}
+
+function previewOpname(i, sys) {
+  const inp = $("op-" + i), cell = $("opd-" + i);
+  if (!inp || !cell) return;
+  if (inp.value === "") { cell.className = "num mu"; cell.textContent = "-"; return; }
+  const diff = +(Number(inp.value) - sys).toFixed(3);
+  if (diff === 0) { cell.className = "num ok"; cell.textContent = "0 (Cocok)"; }
+  else if (diff > 0) { cell.className = "num ok"; cell.textContent = "+" + f2(diff); }
+  else { cell.className = "num bad"; cell.textContent = f2(diff); }
+}
+
+async function saveStockOpname(e, ym) {
+  e.preventDefault();
+  if (isBusy) return;
+  const changes = [];
+  STOK.forEach((s, i) => {
+    const inp = $("op-" + i);
+    if (!inp || inp.value === "") return;
+    const sys = +calc(i, ym).s.toFixed(3);
+    const fisik = Math.max(0, Number(inp.value) || 0);
+    const diff = +(fisik - sys).toFixed(3);
+    if (Math.abs(diff) >= 0.001) changes.push({ i, diff, fisik, sys });
+  });
+  if (!changes.length) return toast("Tidak ada selisih stok fisik yang perlu disesuaikan.", "info");
+  isBusy = true;
+  try {
+    const dt = day;
+    const actor = actorLabel();
+    for (const ch of changes) {
+      const isPlus = ch.diff > 0;
+      const absQ = Math.abs(ch.diff);
+      const note = `Stock Opname oleh ${actor} (Sistem ${f2(ch.sys)} → Fisik ${f2(ch.fisik)})`;
+      const obj = { ts: new Date(dt + "T12:00:00").getTime() + SL.length + ch.i, i: ch.i, q: absQ, t: isPlus ? "m" : "p", note };
+      if (sb && sbConnected && STOK[ch.i] && sbIngMap[STOK[ch.i][0]]) {
+        const { data } = await sb.from("stock_movements").insert({
+          outlet_id: SB_CFG.outletId || 1,
+          ingredient_id: sbIngMap[STOK[ch.i][0]],
+          business_date: dt,
+          type: isPlus ? "purchase" : "usage_manual",
+          qty: isPlus ? absQ : -absQ,
+          note
+        }).select("id").single();
+        if (data) obj.sbId = data.id;
+      }
+      SL.push(obj);
+    }
+    sv("sl", SL);
+    closeDlg();
+    toast(`Stock Opname selesai! ${changes.length} bahan disesuaikan.`, "ok");
+    render();
+  } finally {
+    isBusy = false;
+  }
 }
 
 function actorLabel() {
@@ -4065,8 +4612,16 @@ function openIngredientManager(editIdx = null, keepTab = false) {
             </div>
           </div>
 
-          <label class="fld">Batas Minimal (Peringatan RESTOCK)</label>
-          <input id="ing-min" class="num" type="number" step="any" min="0" value="${isEdit ? Mn(editIdx) : 5}">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div>
+              <label class="fld">Batas Minimal</label>
+              <input id="ing-min" class="num" type="number" step="any" min="0" value="${isEdit ? Mn(editIdx) : 5}">
+            </div>
+            <div>
+              <label class="fld">Harga Beli / Satuan (Rp)</label>
+              <input id="ing-cost" class="num" type="number" min="0" step="100" placeholder="0" value="${isEdit ? getUnitCost(editIdx) : 0}">
+            </div>
+          </div>
 
           <div class="flex-row" style="margin-top:14px">
             ${isEdit ? `<button class="btn" type="button" onclick="openIngredientManager(null,true)">Batal</button>` : ""}
@@ -4113,6 +4668,7 @@ function renderIngMgrList(activeIdx = null) {
             <span class="badge mu">${esc(s[1])}</span>
             <span class="num">Awal: <b>${f2(A(i))}</b></span>
             <span class="num">Min: <b>${f2(Mn(i))}</b></span>
+            ${getUnitCost(i) > 0 ? `<span class="num" style="color:var(--ok)">HPP: <b>${rp(getUnitCost(i))}</b></span>` : ""}
           </div>
         </div>
         <div class="flex-row" style="flex-shrink:0">
@@ -4134,6 +4690,7 @@ async function saveIngredient(e, editIdx = null) {
   const awal = Math.max(0, Number($("ing-awal").value) || 0);
   const masuk = Math.max(0, Number($("ing-in").value) || 0);
   const minS = Math.max(0, Number($("ing-min").value) || 0);
+  const cost = Math.max(0, Math.round(Number($("ing-cost")?.value) || 0));
   if (!name) return toast("Nama bahan baku wajib diisi.", "bad");
 
   const dup = STOK.findIndex(s => s[0].toLowerCase() === name.toLowerCase());
@@ -4143,22 +4700,32 @@ async function saveIngredient(e, editIdx = null) {
   const idx = editIdx !== null && STOK[editIdx] ? editIdx : STOK.length;
   STOK[idx] = [name, unit, awal, masuk];
   SS[idx] = { a: awal, m: masuk, n: minS };
+  UC[idx] = cost;
   sv("stok_list", STOK);
   sv("sk", SS);
+  sv("uc", UC);
 
   if (sb && sbConnected) {
     try {
+      const payload = { name, unit, initial_stock: awal, default_in: masuk, min_stock: minS, unit_cost: cost, active: true };
+      const fallbackPayload = { name, unit, initial_stock: awal, default_in: masuk, min_stock: minS, active: true };
       if (oldName && sbIngMap[oldName]) {
-        const { error } = await sb.from("ingredients").update({
-          name, unit, initial_stock: awal, default_in: masuk, min_stock: minS, active: true
-        }).eq("id", sbIngMap[oldName]);
+        let { error } = await sb.from("ingredients").update(payload).eq("id", sbIngMap[oldName]);
+        if (error && /unit_cost/i.test(String(error.message || ""))) {
+          ({ error } = await sb.from("ingredients").update(fallbackPayload).eq("id", sbIngMap[oldName]));
+        }
         if (error) throw error;
         sbIngMap[name] = sbIngMap[oldName];
         if (oldName !== name) delete sbIngMap[oldName];
       } else {
-        const { data, error } = await sb.from("ingredients").upsert({
-          name, unit, group_name: "Tambahan", initial_stock: awal, default_in: masuk, min_stock: minS, active: true
-        }, { onConflict: "name" }).select("id").single();
+        let { data, error } = await sb.from("ingredients").upsert(
+          Object.assign({ group_name: "Tambahan" }, payload), { onConflict: "name" }
+        ).select("id").single();
+        if (error && /unit_cost/i.test(String(error.message || ""))) {
+          ({ data, error } = await sb.from("ingredients").upsert(
+            Object.assign({ group_name: "Tambahan" }, fallbackPayload), { onConflict: "name" }
+          ).select("id").single());
+        }
         if (error) throw error;
         if (data) sbIngMap[name] = data.id;
       }
@@ -4190,8 +4757,8 @@ async function deleteIngredient(idx) {
   const name = target[0];
   STOK.splice(idx, 1);
 
-  // Re-index SS, WS, SL, WH, dan RS agar tidak ada indeks yang bergeser salah
-  const nextSS = {}, nextWS = {};
+  // Re-index SS, WS, UC, SL, PKG, WH, dan RS agar tidak ada indeks yang bergeser salah
+  const nextSS = {}, nextWS = {}, nextUC = {};
   Object.keys(SS).forEach(k => {
     const n = +k;
     if (n < idx) nextSS[n] = SS[k];
@@ -4202,8 +4769,15 @@ async function deleteIngredient(idx) {
     if (n < idx) nextWS[n] = WS[k];
     else if (n > idx) nextWS[n - 1] = WS[k];
   });
+  Object.keys(UC).forEach(k => {
+    const n = +k;
+    if (n < idx) nextUC[n] = UC[k];
+    else if (n > idx) nextUC[n - 1] = UC[k];
+  });
   SS = nextSS;
   WS = nextWS;
+  UC = nextUC;
+  sv("uc", UC);
   SL = SL.filter(l => l.i !== idx).map(l => (l.i > idx ? Object.assign({}, l, { i: l.i - 1 }) : l));
   PKG = PKG.filter(g => g.i !== idx).map(g => (g.i > idx ? Object.assign({}, g, { i: g.i - 1 }) : g));
   WH = WH.filter(w => w.i !== idx).map(w => (w.i > idx ? Object.assign({}, w, { i: w.i - 1 }) : w));
@@ -4698,6 +5272,23 @@ function setting() {
         </section>
 
         <section class="card">
+          <div class="card-hd card-hd-inline">
+            <div style="min-width:0">
+              <h2>Multi-Cabang / Pilih Outlet</h2>
+              <p class="card-sub">Pindah cabang aktif atau tambahkan cabang baru dalam 1 akun Owner.</p>
+            </div>
+            <button class="btn sm" style="flex-shrink:0" onclick="openAddOutlet()">${ICO.plus} Cabang</button>
+          </div>
+          <div class="flex-row" style="gap:8px;align-items:center">
+            <select id="outlet-sel" style="flex:1" onchange="switchOutlet(+this.value)">
+              ${(OUTLETS.length ? OUTLETS : [{ id: SB_CFG.outletId || 1, name: CFG.outlet }]).map(o =>
+                `<option value="${o.id}" ${o.id === (SB_CFG.outletId || 1) ? "selected" : ""}>${esc(o.name)}${o.address ? " — " + esc(o.address) : ""}</option>`
+              ).join("")}
+            </select>
+          </div>
+        </section>
+
+        <section class="card">
           <div class="card-hd">
             <div>
               <h2>Master Data Outlet</h2>
@@ -4749,7 +5340,7 @@ function setting() {
           <label class="fld">Pesan Penutup Struk</label>
           <input id="c3" value="${esc(CFG.foot)}" oninput="livePreview()">
 
-          <button class="btn pri btn-mob-full" style="margin-top:14px" onclick="saveOutlet()">Simpan Profil Outlet</button>
+          <button class="btn pri btn-mob-full" style="margin-top:14px" onclick="saveOutlet()">${ICO.check} Simpan Profil Outlet</button>
         </section>
 
         <section class="card">
@@ -4827,6 +5418,75 @@ async function saveOutlet() {
   }
   updateHeader();
   toast("Profil outlet & tampilan struk berhasil disimpan!", "ok");
+}
+
+async function switchOutlet(newId) {
+  if (!newId || newId === (SB_CFG.outletId || 1)) return;
+  SB_CFG.outletId = newId;
+  sv("sb_cfg", SB_CFG);
+  const found = OUTLETS.find(o => o.id === newId);
+  if (found) {
+    CFG.outlet = found.name || CFG.outlet;
+    CFG.address = found.address || "";
+    CFG.pic = found.pic_name || "";
+    CFG.foot = found.receipt_footer || CFG.foot;
+    sv("cfg", CFG);
+  }
+  TX = []; EX = []; SL = []; PKG = []; OC = {}; CL = {};
+  if (sb && sbConnected) {
+    setSyncState("syncing", "Pindah cabang...");
+    await pullFromSupabase();
+    updateHeader();
+  }
+  toast(`Beralih ke cabang "${CFG.outlet}".`, "ok");
+  render();
+}
+
+function openAddOutlet() {
+  openDlg(`
+    <div class="card-hd" style="margin-bottom:8px">
+      <div>
+        <h2>Tambah Cabang Baru</h2>
+        <p class="card-sub">Cabang baru otomatis memakai master menu &amp; resep yang sama.</p>
+      </div>
+      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup">&times;</button>
+    </div>
+    <form onsubmit="saveNewOutlet(event)">
+      <label class="fld" style="margin-top:0">Nama Cabang</label>
+      <input id="no-name" required placeholder="Contoh: Shi Kebab Cabang 2">
+      <label class="fld">Alamat Singkat</label>
+      <input id="no-addr" placeholder="Contoh: Jl. Sudirman No. 45">
+      <div class="flex-row" style="margin-top:14px">
+        <button class="btn" type="button" style="flex:1" onclick="closeDlg()">Batal</button>
+        <button class="btn pri" type="submit" style="flex:1">${ICO.plus} Buat Cabang</button>
+      </div>
+    </form>
+  `);
+}
+
+async function saveNewOutlet(e) {
+  e.preventDefault();
+  const name = $("no-name").value.trim();
+  const address = ($("no-addr")?.value || "").trim();
+  if (!name) return toast("Nama cabang wajib diisi.", "bad");
+  if (sb && sbConnected) {
+    const { data, error } = await sb.from("outlets").insert({
+      name, address, pic_name: "", receipt_footer: CFG.foot, stock_mode: CFG.mode
+    }).select("*").single();
+    if (error) return toast("Gagal membuat cabang: " + error.message, "bad");
+    OUTLETS.push(data);
+    sv("outlets", OUTLETS);
+    closeDlg();
+    toast(`Cabang "${name}" berhasil ditambahkan!`, "ok");
+    render();
+  } else {
+    const nextId = Math.max(1, ...OUTLETS.map(o => o.id)) + 1;
+    OUTLETS.push({ id: nextId, name, address });
+    sv("outlets", OUTLETS);
+    closeDlg();
+    toast(`Cabang "${name}" ditambahkan secara lokal.`, "ok");
+    render();
+  }
 }
 
 async function syncNow() {
