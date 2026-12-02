@@ -2985,11 +2985,42 @@ function csvMonth() {
 }
 
 // ==================== TAB 3: STOK ====================
+// Skema otomatis Kantong Plastik Kresek per transaksi (per struk):
+// - Risol / Sosis Solo: mulai 3 pcs = 1 kresek (kelipatan 3 pcs)
+// - Kebab: 1-3 porsi = 1 kresek | Box Croffle: 1-2 box = 1 kresek | Croffle/Fries: 1-4 item = 1 kresek
+// - Konversi satuan: jika satuan 'Pak' (1 Pak = 50 lembar) -> lembar / 50; jika Pcs/Lembar -> lembar
+function calcKresekLembar(items) {
+  let risol = 0, kebab = 0, box = 0, lain = 0;
+  (items || []).forEach(t => {
+    const nm = String(t.n || "").toLowerCase();
+    const q = Number(t.q) || 0;
+    if (!q || nm.startsWith("topping")) return;
+    if (nm.includes("risol") || nm.includes("sosis solo")) risol += q;
+    else if (nm.startsWith("kebab")) kebab += q;
+    else if (nm.includes("box")) box += q;
+    else lain += q;
+  });
+  let lembar = 0;
+  if (risol >= 3) lembar += Math.floor(risol / 3);
+  if (kebab > 0)  lembar += Math.ceil(kebab / 3);
+  if (box > 0)    lembar += Math.ceil(box / 2);
+  if (lain > 0)   lembar += Math.ceil(lain / 4);
+  return lembar;
+}
+
 function use(i, ym) {
   const n = dm(ym), z = () => Array(n).fill(0), a = z(), p = z(), b = z();
+  const isKresek = STOK[i] && /kresek/i.test(STOK[i][0]);
+  const kresekDiv = isKresek && /pak/i.test(STOK[i][1]) ? 50 : 1;
   TX.forEach(x => {
     const k = dk(x.ts);
-    if (k.startsWith(ym)) x.items.forEach(t => (RS[t.n] || []).forEach(r => { if (r[0] === i) a[+k.slice(8) - 1] += r[1] * t.q; }));
+    if (!k.startsWith(ym)) return;
+    const dIdx = +k.slice(8) - 1;
+    x.items.forEach(t => (RS[t.n] || []).forEach(r => { if (r[0] === i) a[dIdx] += r[1] * t.q; }));
+    if (isKresek) {
+      const lbr = calcKresekLembar(x.items);
+      if (lbr > 0) a[dIdx] += lbr / kresekDiv;
+    }
   });
   SL.forEach(l => {
     const k = dk(l.ts);
