@@ -147,18 +147,18 @@
       min-width: 0;
     }
     .brand-logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      background: linear-gradient(135deg, var(--ac), #ea580c);
-      color: #fff;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #FFF7ED, #FFEDD5);
+      border: 1.5px solid rgba(194, 65, 12, 0.22);
       display: grid;
       place-items: center;
       flex-shrink: 0;
-      font-weight: 800;
-      font-size: 16px;
-      box-shadow: 0 4px 12px rgba(194, 65, 12, 0.28);
+      padding: 3px;
+      box-shadow: 0 3px 10px rgba(194, 65, 12, 0.14);
     }
+    .brand-logo svg { width: 100%; height: 100%; display: block; }
     .brand-tx { min-width: 0; }
     .brand-tx b {
       display: block;
@@ -1113,145 +1113,182 @@
       margin: 10px auto;
       display: block;
     }
-    /* ==================== PUBLIC QR SELF-ORDER UI (CONSUMER APP) ==================== */
+    /* ==================== PUBLIC QR SELF-ORDER UI (ORIGINAL SHI KEBAB) ==================== */
     body.pub-mode #app-shell > header,
     body.pub-mode #mob-nav { display: none !important; }
     body.pub-mode { background: var(--bg); }
     .pub-wrap {
-      max-width: 1120px;
+      max-width: 960px;
       margin: 0 auto;
-      padding-bottom: 100px;
+      padding-bottom: 104px;
     }
-    .pub-hero {
-      position: relative;
-      overflow: hidden;
-      background: linear-gradient(155deg, #C2410C 0%, #9A3412 58%, #7C2D12 100%);
-      color: #fff;
-      padding: 18px 18px 46px;
-      border-radius: 0 0 28px 28px;
+    .pub-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 32;
+      background: color-mix(in srgb, var(--sf) 92%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--bd);
+      padding: 10px 14px;
     }
-    .pub-hero::before, .pub-hero::after {
-      content: "";
-      position: absolute;
-      border-radius: 50%;
-      border: 18px solid rgba(255, 255, 255, 0.06);
-      pointer-events: none;
-    }
-    .pub-hero::before { width: 220px; height: 220px; top: -40px; right: -60px; }
-    .pub-hero::after { width: 140px; height: 140px; top: 18px; right: -10px; border-width: 12px; }
-    .pub-hero-in { max-width: 720px; margin: 0 auto; position: relative; z-index: 1; }
-    .pub-top {
+    .pub-topbar-in {
+      max-width: 960px;
+      margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 18px;
     }
-    .pub-brand { display: flex; align-items: center; gap: 10px; }
-    .pub-brand-ico {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.16);
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      display: grid;
-      place-items: center;
-      color: #fff;
-    }
-    .pub-brand b { display: block; font-size: 14.5px; letter-spacing: 0.04em; line-height: 1.15; }
-    .pub-brand small { display: block; font-size: 10px; opacity: .82; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 2px; }
+    .pub-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .pub-brand b { display: block; font-size: 15px; font-weight: 900; letter-spacing: 0.01em; line-height: 1.15; color: var(--tx); }
+    .pub-brand small { display: block; font-size: 11.5px; color: var(--mu); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
     .pub-cart-btn {
       position: relative;
-      width: 40px;
       height: 40px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.16);
-      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 0 14px;
+      border-radius: 999px;
+      background: var(--ac);
+      border: 0;
       color: #fff;
-      display: grid;
-      place-items: center;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 800;
       cursor: pointer;
+      box-shadow: 0 4px 12px rgba(194, 65, 12, 0.28);
+      flex-shrink: 0;
     }
     .pub-cart-cnt {
-      position: absolute;
-      top: -4px;
-      right: -4px;
       min-width: 20px;
       height: 20px;
-      padding: 0 5px;
+      padding: 0 6px;
       border-radius: 999px;
       background: #fff;
       color: var(--ac);
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 900;
       display: grid;
       place-items: center;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
     }
-    .pub-greet { font-size: 13px; opacity: .9; font-weight: 600; margin: 0 0 6px; }
-    .pub-hero h1 { font-size: 25px; font-weight: 900; margin: 0 0 4px; letter-spacing: -0.02em; line-height: 1.18; }
-    .pub-hero-sub { font-size: 13px; opacity: .88; margin: 0 0 16px; }
-    .pub-outlet-pill {
+    .pub-body {
+      padding: 14px 14px 0;
+    }
+    .pub-welcome {
       display: flex;
       align-items: center;
-      gap: 12px;
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      backdrop-filter: blur(8px);
-      border-radius: 16px;
-      padding: 10px 12px;
-    }
-    .pub-pin {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      background: #fff;
-      color: var(--ac);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-    .pub-outlet-pill small { display: block; font-size: 11px; opacity: .82; }
-    .pub-outlet-pill b { display: block; font-size: 14.5px; line-height: 1.25; }
-
-    .pub-body {
-      max-width: 720px;
-      margin: -26px auto 0;
-      padding: 0 14px;
-      position: relative;
-      z-index: 2;
-    }
-    .pub-cat-card {
-      background: var(--sf);
-      border-radius: 20px;
-      padding: 14px 14px 12px;
-      box-shadow: 0 10px 28px rgba(28, 25, 23, 0.08);
-      border: 1px solid var(--bd);
+      justify-content: space-between;
+      gap: 10px;
       margin-bottom: 12px;
     }
-    .pub-kicker {
-      font-size: 11px;
+    .pub-welcome h1 { font-size: 20px; font-weight: 900; margin: 0 0 2px; letter-spacing: -0.02em; color: var(--tx); }
+    .pub-welcome p { font-size: 12.5px; color: var(--mu); margin: 0; }
+
+    /* Promo Banner Carousel */
+    .promo-rail {
+      display: flex;
+      gap: 11px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+      scrollbar-width: none;
+    }
+    .promo-rail::-webkit-scrollbar { display: none; }
+    .promo-slide {
+      flex: 0 0 84%;
+      max-width: 340px;
+      scroll-snap-align: start;
+      border-radius: 18px;
+      padding: 15px 16px;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      border: 0;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 126px;
+      box-shadow: 0 8px 22px rgba(28, 25, 23, 0.12);
+    }
+    .promo-slide.p1 { background: linear-gradient(135deg, #C2410C 0%, #EA580C 65%, #F59E0B 100%); }
+    .promo-slide.p2 { background: linear-gradient(135deg, #1E293B 0%, #7C2D12 100%); }
+    .promo-slide.p3 { background: linear-gradient(135deg, #0F766E 0%, #059669 100%); }
+    .promo-slide::after {
+      content: "";
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      right: -28px;
+      bottom: -34px;
+      pointer-events: none;
+    }
+    .promo-tag {
+      display: inline-block;
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(4px);
+      font-size: 10px;
       font-weight: 800;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: var(--ac);
-      margin: 0 0 10px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 7px;
+    }
+    .promo-slide b { display: block; font-size: 16px; font-weight: 900; line-height: 1.2; margin-bottom: 4px; position: relative; z-index: 1; }
+    .promo-slide small { display: block; font-size: 12px; opacity: .92; line-height: 1.35; max-width: 90%; position: relative; z-index: 1; }
+    .promo-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #fff;
+      position: relative;
+      z-index: 1;
+    }
+
+    .pub-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--sf);
+      border: 1.5px solid var(--bd);
+      border-radius: 14px;
+      padding: 4px 6px 4px 12px;
+      margin-bottom: 12px;
+    }
+    .pub-search input {
+      border: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      padding: 8px 4px !important;
+      font-size: 13.5px;
+      flex: 1;
     }
     .pub-cats {
       display: flex;
-      gap: 8px;
+      gap: 7px;
       overflow-x: auto;
-      padding-bottom: 2px;
+      padding-bottom: 4px;
+      margin-bottom: 14px;
       scrollbar-width: none;
     }
     .pub-cats::-webkit-scrollbar { display: none; }
     .pub-cat-chip {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 9px 13px;
-      border-radius: 13px;
-      background: var(--bg);
+      gap: 5px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: var(--sf);
       border: 1px solid var(--bd);
       color: var(--tx);
       font-size: 12.5px;
@@ -1264,48 +1301,16 @@
       background: var(--ac);
       border-color: var(--ac);
       color: #fff;
-      box-shadow: 0 4px 12px rgba(194, 65, 12, 0.24);
-    }
-    .pub-search {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--sf);
-      border: 1px solid var(--bd);
-      border-radius: 16px;
-      padding: 6px 6px 6px 14px;
-      box-shadow: 0 4px 16px rgba(28, 25, 23, 0.04);
-      margin-bottom: 18px;
-    }
-    .pub-search input {
-      border: 0 !important;
-      background: transparent !important;
-      box-shadow: none !important;
-      padding: 8px 4px !important;
-      font-size: 13.5px;
-      flex: 1;
-    }
-    .pub-search-go {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      border: 0;
-      background: var(--ac);
-      color: #fff;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(194, 65, 12, 0.22);
     }
     .pub-sec-hd {
       display: flex;
-      align-items: flex-end;
+      align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
-    .pub-sec-hd h2 { font-size: 18px; font-weight: 900; margin: 2px 0 2px; letter-spacing: -0.015em; }
-    .pub-sec-hd p { font-size: 12px; color: var(--mu); margin: 0; }
+    .pub-sec-hd h2 { font-size: 16.5px; font-weight: 900; margin: 0; letter-spacing: -0.01em; }
     .pub-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1313,6 +1318,7 @@
     }
     @media (min-width: 680px) {
       .pub-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+      .promo-slide { flex: 1; max-width: none; }
     }
     .pub-card {
       background: var(--sf);
@@ -1798,7 +1804,21 @@
   <div id="auth-gate">
     <form class="auth-card" onsubmit="doLogin(event)">
       <div class="auth-head">
-        <div class="brand-logo" aria-hidden="true">S</div>
+        <div class="brand-logo" style="width:58px;height:58px;border-radius:16px;padding:4px" aria-hidden="true">
+          <svg viewBox="20 28 80 82" xmlns="http://www.w3.org/2000/svg">
+            <path d="M32 54 C28 42, 42 35, 50 42 C56 32, 70 33, 74 43 C84 37, 92 46, 87 56 Z" fill="#22c55e"/>
+            <ellipse cx="47" cy="48" rx="10" ry="6.5" fill="#7c2d12"/>
+            <ellipse cx="64" cy="46" rx="11" ry="7" fill="#9a3412"/>
+            <ellipse cx="75" cy="51" rx="8" ry="5.5" fill="#7c2d12"/>
+            <path d="M39 50 Q48 43, 57 50 T77 49" fill="none" stroke="#fef3c7" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M44 53 Q55 47, 68 53" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M29 52 L91 52 L77 101 C75 106, 45 106, 43 101 Z" fill="#f5d090" stroke="#c2410c" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M42 66 L54 63 M50 76 L68 72 M48 86 L72 81" stroke="#b45309" stroke-width="2.5" stroke-linecap="round" opacity=".65"/>
+            <path d="M39 81 L81 81 L76 101 C74 106, 46 106, 44 101 Z" fill="#c2410c"/>
+            <circle cx="60" cy="92" r="5.5" fill="#fff"/>
+            <text x="60" y="94.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="#c2410c" font-family="system-ui,sans-serif">S</text>
+          </svg>
+        </div>
         <h1>Masuk ke POS Kasir</h1>
         <p>Gunakan akun kasir atau owner <b>Shi Kebab &amp; Shi Croffle</b> untuk mulai mencatat transaksi outlet.</p>
       </div>
@@ -1828,7 +1848,21 @@
     <header>
       <div class="hdr-in">
         <div class="brand">
-          <div class="brand-logo" aria-hidden="true">S</div>
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="20 28 80 82" xmlns="http://www.w3.org/2000/svg">
+              <path d="M32 54 C28 42, 42 35, 50 42 C56 32, 70 33, 74 43 C84 37, 92 46, 87 56 Z" fill="#22c55e"/>
+              <ellipse cx="47" cy="48" rx="10" ry="6.5" fill="#7c2d12"/>
+              <ellipse cx="64" cy="46" rx="11" ry="7" fill="#9a3412"/>
+              <ellipse cx="75" cy="51" rx="8" ry="5.5" fill="#7c2d12"/>
+              <path d="M39 50 Q48 43, 57 50 T77 49" fill="none" stroke="#fef3c7" stroke-width="3.2" stroke-linecap="round"/>
+              <path d="M44 53 Q55 47, 68 53" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M29 52 L91 52 L77 101 C75 106, 45 106, 43 101 Z" fill="#f5d090" stroke="#c2410c" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M42 66 L54 63 M50 76 L68 72 M48 86 L72 81" stroke="#b45309" stroke-width="2.5" stroke-linecap="round" opacity=".65"/>
+              <path d="M39 81 L81 81 L76 101 C74 106, 46 106, 44 101 Z" fill="#c2410c"/>
+              <circle cx="60" cy="92" r="5.5" fill="#fff"/>
+              <text x="60" y="94.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="#c2410c" font-family="system-ui,sans-serif">S</text>
+            </svg>
+          </div>
           <div class="brand-tx">
             <b id="hdr-outlet">SHI KEBAB</b>
             <small id="hdr-sub">Siap melayani pesanan hari ini</small>
@@ -2656,6 +2690,8 @@ function pubGreeting() {
   return "Selamat malam, Sahabat";
 }
 
+const KEBAB_LOGO_SVG = `<svg viewBox="20 28 80 82" xmlns="http://www.w3.org/2000/svg"><path d="M32 54 C28 42, 42 35, 50 42 C56 32, 70 33, 74 43 C84 37, 92 46, 87 56 Z" fill="#22c55e"/><ellipse cx="47" cy="48" rx="10" ry="6.5" fill="#7c2d12"/><ellipse cx="64" cy="46" rx="11" ry="7" fill="#9a3412"/><ellipse cx="75" cy="51" rx="8" ry="5.5" fill="#7c2d12"/><path d="M39 50 Q48 43, 57 50 T77 49" fill="none" stroke="#fef3c7" stroke-width="3.2" stroke-linecap="round"/><path d="M44 53 Q55 47, 68 53" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round"/><path d="M29 52 L91 52 L77 101 C75 106, 45 106, 43 101 Z" fill="#f5d090" stroke="#c2410c" stroke-width="2.5" stroke-linejoin="round"/><path d="M42 66 L54 63 M50 76 L68 72 M48 86 L72 81" stroke="#b45309" stroke-width="2.5" stroke-linecap="round" opacity=".65"/><path d="M39 81 L81 81 L76 101 C74 106, 46 106, 44 101 Z" fill="#c2410c"/><circle cx="60" cy="92" r="5.5" fill="#fff"/><text x="60" y="94.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="#c2410c" font-family="system-ui,sans-serif">S</text></svg>`;
+
 function pubMenuGridHtml(list) {
   if (!list.length) {
     return `<div class="empty" style="grid-column:1/-1"><b>Menu tidak ditemukan</b><p>Coba kata kunci lain atau pilih <b>Semua Menu</b>.</p></div>`;
@@ -2668,7 +2704,7 @@ function pubMenuGridHtml(list) {
         <div class="pub-card-media">
           ${img
             ? `<img src="${esc(img)}" alt="${esc(m[1])}" loading="lazy">`
-            : `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="1.5" opacity=".38"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>`}
+            : `<div style="width:54px;height:54px;opacity:.85">${KEBAB_LOGO_SVG}</div>`}
           <span class="pub-card-pill">${esc(m[0])}</span>
           ${qty ? `<span class="pub-card-qty num">${qty}</span>` : ""}
         </div>
@@ -2725,70 +2761,79 @@ function renderPublicOrder() {
   });
   const cnt = cartCount(), tot = subtotal();
   $("v").innerHTML = `
-    <div class="pub-wrap">
-      <section class="pub-hero">
-        <div class="pub-hero-in">
-          <div class="pub-top">
-            <div class="pub-brand">
-              <div class="pub-brand-ico">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-              </div>
-              <div>
-                <b>SHI KEBAB</b>
-                <small>SHI KEBAB &amp; SHI CROFFLE</small>
-              </div>
-            </div>
-            <button type="button" class="pub-cart-btn" onclick="openCartDrawer(true)" aria-label="Lihat keranjang">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
-              ${cnt ? `<span class="pub-cart-cnt num">${cnt}</span>` : ""}
-            </button>
-          </div>
-
-          <p class="pub-greet">${pubGreeting()} &#128075;</p>
-          <h1>Mau makan apa hari ini?</h1>
-          <p class="pub-hero-sub">Menu favoritmu, siap dibuat hangat &amp; spesial.</p>
-
-          <div class="pub-outlet-pill">
-            <div class="pub-pin">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-            </div>
-            <div style="min-width:0;flex:1">
-              <small>Pesan dari outlet</small>
-              <b>${esc(CFG.outlet)}</b>
-              ${CFG.address ? `<small style="opacity:.82">${esc(CFG.address)}</small>` : ""}
-            </div>
-            <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;font-size:10.5px">Buka</span>
+    <div class="pub-topbar">
+      <div class="pub-topbar-in">
+        <div class="pub-brand">
+          <div class="brand-logo" aria-hidden="true">${KEBAB_LOGO_SVG}</div>
+          <div style="min-width:0">
+            <b>SHI KEBAB</b>
+            <small>${esc(CFG.outlet)}${CFG.address ? " · " + esc(CFG.address) : ""}</small>
           </div>
         </div>
-      </section>
+        <button type="button" class="pub-cart-btn" onclick="openCartDrawer(true)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+          <span>Keranjang</span>
+          ${cnt ? `<span class="pub-cart-cnt num">${cnt}</span>` : ""}
+        </button>
+      </div>
+    </div>
 
+    <div class="pub-wrap">
       <div class="pub-body">
-        <div class="pub-cat-card">
-          <div class="pub-kicker">JELAJAHI MENU</div>
-          <div class="pub-cats">
-            ${getCats().map(c => `
-              <button type="button" class="pub-cat-chip ${c === cat ? "on" : ""}" onclick="cat='${esc(c)}';renderPublicOrder()">
-                ${c === "Semua" ? "Semua Menu" : esc(c)}
-              </button>
-            `).join("")}
+        <div class="pub-welcome">
+          <div>
+            <h1>${pubGreeting()}!</h1>
+            <p>Pilih kebab hangat, croffle renyah, atau risol favoritmu.</p>
           </div>
+          <span class="badge ok">Buka</span>
+        </div>
+
+        <div class="promo-rail" aria-label="Banner Promo">
+          <button type="button" class="promo-slide p1" onclick="cat='Croffle Set';renderPublicOrder()">
+            <div>
+              <span class="promo-tag">PROMO SPESIAL</span>
+              <b>Croffle Box Gratis Topping!</b>
+              <small>Pesan Mini, Squad, atau Jumbo Box langsung dapat Add-on Topping Rp 0.</small>
+            </div>
+            <span class="promo-cta">Lihat Paket Box &rarr;</span>
+          </button>
+
+          <button type="button" class="promo-slide p2" onclick="cat='Kebab Sapi';renderPublicOrder()">
+            <div>
+              <span class="promo-tag">BEST SELLER</span>
+              <b>Kebab Sapi &amp; Ayam Fresh Grill</b>
+              <small>Tortilla renyah panggang hangat dengan daging melimpah &amp; saus spesial.</small>
+            </div>
+            <span class="promo-cta">Pesan Kebab &rarr;</span>
+          </button>
+
+          <button type="button" class="promo-slide p3" onclick="cat='Jajanan';renderPublicOrder()">
+            <div>
+              <span class="promo-tag">HEMAT RAME-RAME</span>
+              <b>Beli 3 Risol Gratis Box!</b>
+              <small>Mix Risol Mayo, Matcha, &amp; Choco Crunchy makin rapi buat dibawa pulang.</small>
+            </div>
+            <span class="promo-cta">Pilih Jajanan &rarr;</span>
+          </button>
         </div>
 
         <div class="pub-search">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--mu)" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <input id="srch" placeholder="Cari kebab, croffle, risol..." value="${esc(searchQ)}" oninput="searchQ=this.value;renderGrid()">
-          ${searchQ
-            ? `<button type="button" class="pub-search-go" style="background:var(--bg2);color:var(--tx)" onclick="searchQ='';renderPublicOrder()" aria-label="Hapus">&times;</button>`
-            : `<button type="button" class="pub-search-go" onclick="$('srch').focus()" aria-label="Cari">&rarr;</button>`}
+          ${searchQ ? `<button type="button" class="btn ghost sm" onclick="searchQ='';renderPublicOrder()" aria-label="Hapus">&times;</button>` : ""}
+        </div>
+
+        <div class="pub-cats">
+          ${getCats().map(c => `
+            <button type="button" class="pub-cat-chip ${c === cat ? "on" : ""}" onclick="cat='${esc(c)}';renderPublicOrder()">
+              ${c === "Semua" ? "Semua Menu" : esc(c)}
+            </button>
+          `).join("")}
         </div>
 
         <div class="pub-sec-hd">
-          <div>
-            <div class="pub-kicker" style="margin-bottom:2px">&#9733; ${cat === "Semua" ? "PALING DISUKAI" : esc(cat).toUpperCase()}</div>
-            <h2>${cat === "Semua" ? "Menu Favoritmu" : esc(cat)}</h2>
-            <p>Pilihan lezat yang sayang dilewatkan (${filtered.length} menu)</p>
-          </div>
-          ${cat !== "Semua" ? `<button type="button" class="btn ghost sm" style="color:var(--ac)" onclick="cat='Semua';renderPublicOrder()">Lihat semua &rsaquo;</button>` : ""}
+          <h2>${cat === "Semua" ? "Daftar Menu" : esc(cat)}</h2>
+          <span class="badge mu">${filtered.length} menu</span>
         </div>
 
         <div id="menu-grid" class="pub-grid">${pubMenuGridHtml(filtered)}</div>
