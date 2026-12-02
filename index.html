@@ -1975,8 +1975,34 @@ const ENV = window.__ENV__ || {};
 const HAS_ENV_SB = Boolean(ENV.SUPABASE_URL && ENV.SUPABASE_ANON_KEY);
 const REQUIRE_AUTH = ENV.REQUIRE_AUTH !== false;
 
+const DEFAULT_MENU_IMGS = {
+  "Kebab Sapi Kentang": "https://images.unsplash.com/photo-1529006557810-274b9b2fc783?auto=format&fit=crop&w=480&q=75",
+  "Kebab Sapi Telur": "https://images.unsplash.com/photo-1778168199427-4e839943d20f?auto=format&fit=crop&w=480&q=75",
+  "Kebab Sapi Sosis": "https://images.unsplash.com/photo-1676300187013-7540d4e9440d?auto=format&fit=crop&w=480&q=75",
+  "Kebab Sapi Ayam": "https://images.unsplash.com/photo-1561651823-34feb02250e4?auto=format&fit=crop&w=480&q=75",
+  "Kebab Ayam Kentang": "https://images.unsplash.com/photo-1633321702518-7feccafb94d5?auto=format&fit=crop&w=480&q=75",
+  "Kebab Ayam Telur": "https://images.unsplash.com/photo-1778168199427-4e839943d20f?auto=format&fit=crop&w=480&q=75",
+  "Kebab Ayam Sosis": "https://images.unsplash.com/photo-1529006557810-274b9b2fc783?auto=format&fit=crop&w=480&q=75",
+  "Risol Mayo": "https://images.unsplash.com/photo-1515022376298-7333f33e704b?auto=format&fit=crop&w=480&q=75",
+  "Sosis Solo": "https://images.unsplash.com/photo-1515022376298-7333f33e704b?auto=format&fit=crop&w=480&q=75",
+  "Risol Matcha": "https://images.unsplash.com/photo-1786114576679-072a22e2384c?auto=format&fit=crop&w=480&q=75",
+  "Risol Choco Cruncy": "https://images.unsplash.com/photo-1728034319857-759b36c35a8d?auto=format&fit=crop&w=480&q=75",
+  "French Fries Cheese": "https://images.unsplash.com/photo-1682117650826-881357860ec9?auto=format&fit=crop&w=480&q=75",
+  "Croffle Original": "https://images.unsplash.com/photo-1678465952838-c9d7f5daaa65?auto=format&fit=crop&w=480&q=75",
+  "Croffle Brown Sugar": "https://images.unsplash.com/photo-1641924675534-bec33d867137?auto=format&fit=crop&w=480&q=75",
+  "Mini Box (Isi 4 Croffle)": "https://images.unsplash.com/photo-1766238955595-a1aed45faf9a?auto=format&fit=crop&w=480&q=75",
+  "Squad Box (Isi 6 Croffle)": "https://images.unsplash.com/photo-1641924675534-bec33d867137?auto=format&fit=crop&w=480&q=75",
+  "Jumbo Box (Isi 10 Croffle)": "https://images.unsplash.com/photo-1777627828619-01253d9ee6c2?auto=format&fit=crop&w=480&q=75",
+  "Topping Nutella": "https://images.unsplash.com/photo-1728034319857-759b36c35a8d?auto=format&fit=crop&w=480&q=75",
+  "Topping Strawberry": "https://images.unsplash.com/photo-1721324464134-9617d28687f9?auto=format&fit=crop&w=480&q=75",
+  "Topping Choco Almond": "https://images.unsplash.com/photo-1728034319857-759b36c35a8d?auto=format&fit=crop&w=480&q=75",
+  "Topping Tiramisu Oreo": "https://images.unsplash.com/photo-1728034319857-759b36c35a8d?auto=format&fit=crop&w=480&q=75",
+  "Topping Red Velvet": "https://images.unsplash.com/photo-1721324464134-9617d28687f9?auto=format&fit=crop&w=480&q=75",
+  "Topping Choco Cheese": "https://images.unsplash.com/photo-1728034319857-759b36c35a8d?auto=format&fit=crop&w=480&q=75",
+  "Topping Green Tea": "https://images.unsplash.com/photo-1786114576679-072a22e2384c?auto=format&fit=crop&w=480&q=75"
+};
 let MENU = ld("menu", null) || DEFAULT_MENU.map(m => [...m]);
-let MENU_IMGS = ld("menu_imgs", {});
+let MENU_IMGS = Object.assign({}, DEFAULT_MENU_IMGS, ld("menu_imgs", {}));
 let STOK = ld("stok_list", null) || DEFAULT_STOK.map(s => [...s]);
 let QR_ORDERS = [];
 const URL_PARAMS = new URLSearchParams(location.search);
@@ -1990,6 +2016,7 @@ let OC = ld("oc", {});
 let CL = ld("cl", {});
 let UC = ld("uc", {});
 let HOLD = ld("hold", []);
+let PROMOS = ld("promos", []);
 let OUTLETS = ld("outlets", []);
 let SS = ld("sk", {});
 let WH = ld("wh", []);
@@ -2019,7 +2046,7 @@ let cart = {}, cat = "Semua", searchQ = "", meth = "cash", paid = "";
 let discMode = "rp", discVal = 0, orderNote = "";
 let bagType = "none", bagQty = 1; // 'none' | 'small' | 'large'
 let risolBoxOn = false, risolBoxQty = 1, lastAutoRisolBox = 0;
-let tab = "k", sub = "r", wsub = "r", chartMode = "daily", rm = (MENU[0] && MENU[0][1]) || "Kebab Sapi Kentang";
+let tab = "k", sub = "r", wsub = "r", msub = "menu", chartMode = "daily", rm = (MENU[0] && MENU[0][1]) || "Kebab Sapi Kentang";
 let day = dk(Date.now());
 let cartDrawerOpen = false;
 let onlyRestock = false;
@@ -2038,6 +2065,7 @@ const ROLE_TABS = {
   owner: [
     { id: "r", label: "Rekap", mob: "Rekap", ico: `<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>` },
     { id: "w", label: "Stok Gudang", mob: "Gudang", ico: `<path d="M3 9 12 4l9 5v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21V12h6v9"/>` },
+    { id: "m", label: "Menu & Promo", mob: "Menu", ico: `<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/><circle cx="19" cy="18" r="2"/>` },
     { id: "s", label: "Setelan", mob: "Setelan", ico: `<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>` }
   ]
 };
@@ -2410,7 +2438,7 @@ async function pullFromSupabase() {
       sbMenuMap[m.name] = m.id;
       menuIdToName[m.id] = m.name;
       if (m.image_url) MENU_IMGS[m.name] = m.image_url;
-      else if ("image_url" in m) delete MENU_IMGS[m.name];
+      else if (DEFAULT_MENU_IMGS[m.name]) MENU_IMGS[m.name] = DEFAULT_MENU_IMGS[m.name];
       const cName = catMap[m.category_id] || "Lainnya";
       const hasTop = m.name in TOP_FLAGS ? Boolean(TOP_FLAGS[m.name]) : (cName === "Croffle" || cName === "Croffle Set");
       return [cName, m.name, Number(m.price), hasTop];
@@ -2584,6 +2612,16 @@ async function pullFromSupabase() {
     sv("oc", OC);
     sv("cl", CL);
   }
+  // Tarik daftar kode promo
+  const { data: prms } = await sb.from("promos").select("*").order("id", { ascending: false });
+  if (prms) {
+    PROMOS = prms.map(p => ({
+      id: p.id, code: p.code, title: p.title || "",
+      disc_type: p.disc_type || "pct", disc_value: Number(p.disc_value) || 0,
+      min_order: Number(p.min_order) || 0, active: p.active !== false
+    }));
+    sv("promos", PROMOS);
+  }
   await fetchQrOrders(true);
 }
 
@@ -2662,7 +2700,13 @@ async function acceptQrOrder(id) {
         cart[key] = (cart[key] || 0) + (Number(it.q) || 1);
       }
     });
-    orderNote = [o.customer_name ? `[${o.customer_name}]` : "", o.order_note || ""].filter(Boolean).join(" ");
+    orderNote = [o.customer_name ? `[${o.customer_name}]` : "", o.promo_code ? `[Promo ${o.promo_code}]` : "", o.order_note || ""].filter(Boolean).join(" ");
+    if (Number(o.discount_amount) > 0) {
+      discMode = "rp";
+      discVal = Number(o.discount_amount);
+    } else {
+      discVal = 0;
+    }
     if (sb && sbConnected) {
       await sb.from("pending_orders").update({ status: "accepted" }).eq("id", id);
     }
@@ -2687,7 +2731,49 @@ async function cancelQrOrder(id) {
 }
 
 // ==================== MODE ORDER MANDIRI PELANGGAN (SCAN QR) ====================
-let pubCustName = "";
+let pubCustName = "", pubPromoInput = "", pubAppliedPromo = null;
+function calcPromoDisc(promo, sub) {
+  if (!promo || !sub || sub < (Number(promo.min_order) || 0)) return 0;
+  return promo.disc_type === "pct"
+    ? Math.round(sub * Math.min(100, Number(promo.disc_value) || 0) / 100)
+    : Math.min(sub, Math.round(Number(promo.disc_value) || 0));
+}
+
+function applyPublicPromo() {
+  const code = (pubPromoInput || "").trim().toUpperCase();
+  if (!code) return toast("Ketik kode promo terlebih dahulu.", "bad");
+  const found = PROMOS.find(p => p.active && p.code.toUpperCase() === code);
+  if (!found) return toast(`Kode promo "${code}" tidak ditemukan atau sudah tidak aktif.`, "bad");
+  const sub = subtotal();
+  if (found.min_order > 0 && sub < found.min_order) {
+    return toast(`Promo ${found.code} minimal belanja ${rp(found.min_order)}.`, "bad");
+  }
+  pubAppliedPromo = found;
+  toast(`Kode promo ${found.code} berhasil dipakai!`, "ok");
+  renderPublicOrder();
+}
+
+function removePublicPromo() {
+  pubAppliedPromo = null;
+  pubPromoInput = "";
+  renderPublicOrder();
+}
+
+function applyKasirPromo(code) {
+  const found = PROMOS.find(p => p.active && p.code === code);
+  if (!found) return;
+  const sub = subtotal();
+  if (found.min_order > 0 && sub < found.min_order) {
+    return toast(`Promo ${found.code} minimal belanja ${rp(found.min_order)}.`, "bad");
+  }
+  discMode = found.disc_type === "pct" ? "pct" : "rp";
+  discVal = Number(found.disc_value) || 0;
+  if (!orderNote.includes(`[Promo ${found.code}]`)) {
+    orderNote = `[Promo ${found.code}] ${orderNote}`.trim();
+  }
+  kasir();
+  toast(`Promo ${found.code} diterapkan!`, "ok");
+}
 function pubGreeting() {
   const h = new Date().getHours();
   if (h < 11) return "Selamat pagi, Sahabat";
@@ -2744,17 +2830,26 @@ async function startPublicOrderMode() {
   if (SB_CFG.url && SB_CFG.key && window.supabase) {
     try {
       sb = window.supabase.createClient(SB_CFG.url.trim(), SB_CFG.key.trim());
-      const [{ data: out }, { data: cats }, { data: mItems }] = await Promise.all([
+      const [{ data: out }, { data: cats }, { data: mItems }, { data: prms }] = await Promise.all([
         sb.from("outlets").select("id,name,address").eq("id", qOutlet).maybeSingle(),
         sb.from("categories").select("id,name,sort_order").order("sort_order", { ascending: true }),
-        sb.from("menu_items").select("*").eq("active", true).order("id", { ascending: true })
+        sb.from("menu_items").select("*").eq("active", true).order("id", { ascending: true }),
+        sb.from("promos").select("*").eq("active", true)
       ]);
+      if (prms) {
+        PROMOS = prms.map(p => ({
+          id: p.id, code: p.code, title: p.title || "",
+          disc_type: p.disc_type || "pct", disc_value: Number(p.disc_value) || 0,
+          min_order: Number(p.min_order) || 0, active: true
+        }));
+      }
       if (out) { CFG.outlet = out.name || CFG.outlet; CFG.address = out.address || ""; }
       if (cats && mItems && mItems.length) {
         const catMap = {};
         cats.forEach(c => { catMap[c.id] = c.name; });
         MENU = mItems.map(m => {
           if (m.image_url) MENU_IMGS[m.name] = m.image_url;
+          else if (DEFAULT_MENU_IMGS[m.name]) MENU_IMGS[m.name] = DEFAULT_MENU_IMGS[m.name];
           const cName = catMap[m.category_id] || "Lainnya";
           return [cName, m.name, Number(m.price), cName === "Croffle" || cName === "Croffle Set"];
         });
@@ -2772,7 +2867,10 @@ function renderPublicOrder() {
     const matchQ = !q || m[1].toLowerCase().includes(q) || m[0].toLowerCase().includes(q);
     return matchCat && matchQ;
   });
-  const cnt = cartCount(), tot = subtotal();
+  const cnt = cartCount(), sub = subtotal();
+  if (pubAppliedPromo && sub < (Number(pubAppliedPromo.min_order) || 0)) pubAppliedPromo = null;
+  const pubDisc = calcPromoDisc(pubAppliedPromo, sub);
+  const tot = Math.max(0, sub - pubDisc);
   $("v").innerHTML = `
     <div class="pub-topbar">
       <div class="pub-topbar-in">
@@ -2865,10 +2963,23 @@ function renderPublicOrder() {
         </div>
         <div id="cl" class="cart-list"></div>
         <div class="tot-box">
-          <div><small>Total Estimasi</small><span class="mu" style="font-size:12px">Bayar langsung di kasir</span></div>
+          <div>
+            <small>Total Estimasi</small>
+            <span class="mu" style="font-size:12px">${pubDisc > 0 ? `Promo ${esc(pubAppliedPromo.code)}: -${rp(pubDisc)}` : "Bayar langsung di kasir"}</span>
+          </div>
           <b id="tt" class="num">${rp(tot)}</b>
         </div>
-        <label class="fld" style="margin-top:6px">Nama Anda / No. Meja</label>
+        <label class="fld" style="margin-top:6px">Kode Promo / Voucher (Opsional)</label>
+        ${pubAppliedPromo
+          ? `<div class="alert-banner ok" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;padding:8px 12px">
+               <span><b>${esc(pubAppliedPromo.code)}</b> terpasang (-${rp(pubDisc)})</span>
+               <button type="button" class="btn sm" onclick="removePublicPromo()">Lepas</button>
+             </div>`
+          : `<div class="flex-row" style="gap:6px">
+               <input id="pub-promo" placeholder="Masukkan kode promo (mis. KEBAB10)" value="${esc(pubPromoInput)}" oninput="pubPromoInput=this.value" style="text-transform:uppercase;flex:1">
+               <button type="button" class="btn sm pri" style="height:40px;padding:0 14px" onclick="applyPublicPromo()">Pakai</button>
+             </div>`}
+        <label class="fld">Nama Anda / No. Meja</label>
         <input id="pub-name" placeholder="Contoh: Budi / Meja 3" value="${esc(pubCustName)}" oninput="pubCustName=this.value">
         <label class="fld">Catatan Pesanan (Opsional)</label>
         <input id="pub-note" placeholder="Contoh: Tidak pedas, tanpa bawang" value="${esc(orderNote)}" oninput="orderNote=this.value">
@@ -2897,23 +3008,34 @@ async function submitPublicOrder() {
     const info = parseCartKey(k);
     return info ? { n: info.name, q, p: info.price, free: info.free } : null;
   }).filter(Boolean);
-  const tot = subtotal();
+  const sub = subtotal();
+  const pubDisc = calcPromoDisc(pubAppliedPromo, sub);
+  const tot = Math.max(0, sub - pubDisc);
+  const promoCode = pubAppliedPromo ? pubAppliedPromo.code : "";
   const queueNo = "QR-" + String(Math.floor(100 + Math.random() * 900));
   isBusy = true;
   try {
     if (sb) {
-      const { error } = await sb.from("pending_orders").insert({
+      const fullRow = {
         outlet_id: SB_CFG.outletId || 1,
         queue_no: queueNo,
         customer_name: custName,
         order_note: note,
+        promo_code: promoCode,
+        discount_amount: pubDisc,
         items,
         total: tot,
         status: "pending"
-      });
+      };
+      let { error } = await sb.from("pending_orders").insert(fullRow);
+      if (error && /promo_code|discount_amount/i.test(String(error.message || ""))) {
+        const baseRow = Object.assign({}, fullRow);
+        delete baseRow.promo_code; delete baseRow.discount_amount;
+        ({ error } = await sb.from("pending_orders").insert(baseRow));
+      }
       if (error) throw error;
     }
-    cart = {}; orderNote = ""; cartDrawerOpen = false;
+    cart = {}; orderNote = ""; pubAppliedPromo = null; pubPromoInput = ""; cartDrawerOpen = false;
     document.body.classList.remove("has-cart-bar");
     renderPublicOrder();
     openDlg(`
@@ -2946,6 +3068,7 @@ function render() {
   else if (tab === "r") rekap();
   else if (tab === "t") stok();
   else if (tab === "w") gudang();
+  else if (tab === "m") menuPromoOwner();
   else setting();
 }
 
@@ -3314,7 +3437,13 @@ function kasir() {
             <button type="button" class="chip sm ${discMode === "pct" ? "on" : ""}" style="padding:4px 9px" onclick="discMode='pct';kasir()">%</button>
           </div>
           <input id="disc-val" class="num" type="number" min="0" inputmode="numeric" placeholder="0" value="${discVal || ""}" oninput="discVal=Math.max(0,+this.value||0);$('tt').textContent=rp(total());chg()" style="font-size:12.5px;padding:6px 9px">
-        </div>` : ""}
+        </div>
+        ${PROMOS.filter(p => p.active).length ? `
+        <div class="quick-cash" style="margin:0 0 8px">
+          ${PROMOS.filter(p => p.active).map(p =>
+            `<button type="button" class="chip sm" style="font-size:11px;padding:4px 8px" onclick="applyKasirPromo('${esc(p.code)}')">${esc(p.code)} (${p.disc_type === "pct" ? p.disc_value + "%" : rpShort(p.disc_value)})</button>`
+          ).join("")}
+        </div>` : ""}` : ""}
 
         <div class="tot-box">
           <div>
@@ -3650,8 +3779,8 @@ function renderMenuMgrList(activeIdx = null) {
           ${confirming
             ? `<button class="btn sm" type="button" onclick="mgrMenuDelIdx=null;renderMenuMgrList(${activeIdx ?? "null"})">Batal</button>
                <button class="btn sm danger" type="button" onclick="deleteMenu(${i})">Ya, Hapus</button>`
-            : `<button class="btn sm" type="button" onclick="openMenuManager(${i})">Edit</button>
-               <button class="btn sm danger" type="button" onclick="mgrMenuDelIdx=${i};renderMenuMgrList(${activeIdx ?? "null"})">Hapus</button>`}
+            : `<button class="btn sm" type="button" onclick="if(tab==='m'){ownEditMenuIdx=${i};menuPromoOwner();window.scrollTo({top:0,behavior:'smooth'})}else openMenuManager(${i})">${ICO.edit} Edit</button>
+               <button class="btn sm danger" type="button" onclick="mgrMenuDelIdx=${i};renderMenuMgrList(${activeIdx ?? "null"})">${ICO.trash} Hapus</button>`}
         </div>
       </div>
     `;
@@ -3779,8 +3908,9 @@ async function saveMenu(e, editIdx = null) {
     toast(oldName ? `Menu "${name}" diperbarui.` : `Menu "${name}" ditambahkan.`, "ok");
   }
 
-  openMenuManager();
-  render();
+  ownEditMenuIdx = null;
+  if (tab === "m") menuPromoOwner();
+  else { openMenuManager(); render(); }
 }
 
 async function deleteMenu(idx) {
@@ -3792,8 +3922,9 @@ async function deleteMenu(idx) {
   sv("menu", MENU);
   if (sb && sbConnected) await sb.from("menu_items").update({ active: false }).eq("name", name);
   toast(`Menu "${name}" dihapus dari daftar.`);
-  openMenuManager();
-  render();
+  ownEditMenuIdx = null;
+  if (tab === "m") menuPromoOwner();
+  else { openMenuManager(); render(); }
 }
 
 function add(i, d) {
@@ -4244,8 +4375,8 @@ function rekapKasir() {
             <p class="card-sub">${esc(tglLabel)} &middot; Ringkasan cepat untuk tutup kasir &amp; serah terima laci.</p>
           </div>
           <div class="flex-row">
+            <button class="btn sm" onclick="goTab('h')">${ICO.clock} Riwayat (${T.length})</button>
             <button class="btn sm pri" onclick="openCloseShift('${today}')">${ICO.check} Tutup Shift</button>
-            <span class="badge info">Mode Kasir</span>
           </div>
         </div>
 
@@ -4283,8 +4414,7 @@ function rekapKasir() {
         </div>
       </section>
 
-      <div class="two-col-cards">
-        <section class="card" style="margin-top:0">
+      <section class="card">
           <div class="card-hd card-hd-inline">
             <div style="min-width:0">
               <h2>Catat Pengeluaran Shift</h2>
@@ -4334,40 +4464,6 @@ function rekapKasir() {
             </table>
           </div>
         </section>
-
-        <section class="card" style="margin-top:0">
-          <div class="card-hd card-hd-inline">
-            <div style="min-width:0">
-              <h2>Transaksi Hari Ini</h2>
-              <p class="card-sub">Cetak ulang struk pelanggan bila diperlukan. Pembatalan (void) dilakukan oleh Owner.</p>
-            </div>
-            <span class="badge mu" style="flex-shrink:0">${T.length} struk</span>
-          </div>
-
-          <div class="tbl-wrap">
-            <table>
-              <thead><tr><th>No Struk</th><th>Waktu</th><th>Metode</th><th>Total</th><th>Aksi</th></tr></thead>
-              <tbody>
-                ${T.length
-                  ? T.slice().reverse().map(x => `
-                      <tr>
-                        <td><b class="num">${esc(x.id)}</b></td>
-                        <td class="mu num">${new Date(x.ts).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" })}</td>
-                        <td><span class="badge info">${esc(methodLabel(x.method))}</span></td>
-                        <td class="num"><b>${rp(x.total)}</b></td>
-                        <td>
-                          <div class="flex-row" style="justify-content:flex-end">
-                            <button class="btn sm" onclick="openEditPayMethod('${esc(x.id)}')">${ICO.edit} Metode</button>
-                            <button class="btn sm" onclick="rep('${esc(x.id)}')">${ICO.print} Struk</button>
-                          </div>
-                        </td>
-                      </tr>`).join("")
-                  : `<tr><td colspan="5"><div class="empty"><b>Belum ada transaksi hari ini</b><p>Transaksi dari tab Kasir akan langsung muncul di sini.</p></div></td></tr>`}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </div>
     </main>
   `;
 }
@@ -6087,6 +6183,211 @@ function csvGudang() {
   dl("stok-gudang-" + day.slice(0, 7) + ".csv", r);
 }
 
+// ==================== TAB 3 OWNER: KELOLA MENU & KODE PROMO ====================
+let ownEditMenuIdx = null;
+function menuPromoOwner() {
+  const existingCats = getCats().filter(c => c !== "Semua");
+  const isEdit = ownEditMenuIdx !== null && MENU[ownEditMenuIdx];
+  const cur = isEdit ? MENU[ownEditMenuIdx] : null;
+  const activePromos = PROMOS.filter(p => p.active).length;
+
+  $("v").innerHTML = `
+    <main class="full">
+      <section class="card">
+        <div class="card-hd">
+          <div>
+            <h2>Kelola Menu &amp; Kode Promo</h2>
+            <p class="card-sub">Atur daftar menu, harga jual, foto produk, dan buat kode promo voucher untuk pelanggan &amp; kasir.</p>
+          </div>
+          <div class="stok-subtabs" style="grid-template-columns:1fr 1fr;min-width:220px">
+            <button class="chip sm ${msub === "menu" ? "on" : ""}" onclick="msub='menu';menuPromoOwner()">Daftar Menu (${MENU.length})</button>
+            <button class="chip sm ${msub === "promo" ? "on" : ""}" onclick="msub='promo';menuPromoOwner()">Kode Promo (${activePromos})</button>
+          </div>
+        </div>
+
+        ${msub === "menu" ? `
+          <div class="mgr-grid" style="overflow:visible">
+            <div class="mgr-form-box ${isEdit ? "editing" : ""}" style="overflow:visible">
+              <div class="flex-row" style="justify-content:space-between;margin-bottom:6px">
+                <b style="font-size:14px">${isEdit ? "Edit Menu" : "+ Tambah Menu Baru"}</b>
+                ${isEdit ? `<span class="badge warn">Mengedit</span>` : ""}
+              </div>
+              <form onsubmit="saveMenu(event, ${isEdit ? ownEditMenuIdx : "null"})">
+                <label class="fld" style="margin-top:4px">Nama Menu</label>
+                <input id="nm-name" required placeholder="Contoh: Croffle Keju Susu" value="${isEdit ? esc(cur[1]) : ""}">
+
+                <label class="fld">Kategori</label>
+                <select id="nm-cat" onchange="onNewCatChange(${isEdit ? "true" : "false"})">
+                  ${existingCats.map(c => `<option value="${esc(c)}" ${isEdit && cur[0] === c ? "selected" : ""}>${esc(c)}</option>`).join("")}
+                  <option value="__new__">+ Buat Kategori Baru...</option>
+                </select>
+                <input id="nm-cat-new" style="display:none;margin-top:6px" placeholder="Ketik nama kategori baru">
+
+                <label class="fld">Harga Jual (Rp)</label>
+                <input id="nm-price" class="num" type="number" min="0" step="500" required placeholder="15000" value="${isEdit ? cur[2] : ""}">
+
+                <label class="fld">Foto Produk — Tempel URL atau Upload File</label>
+                <input id="nm-img" type="text" placeholder="Tempel URL gambar (https://...)" value="${isEdit && MENU_IMGS[cur[1]] ? esc(MENU_IMGS[cur[1]]) : ""}" oninput="previewMenuImgUrl(this.value)">
+                <input id="nm-img-file" type="file" accept="image/*" onchange="handleMenuImgFile(this)" style="padding:6px;font-size:12px;margin-top:6px">
+                <div id="nm-img-prev" class="img-prev-wrap" style="display:${isEdit && MENU_IMGS[cur[1]] ? "flex" : "none"}">
+                  <img id="nm-img-tag" src="${isEdit && MENU_IMGS[cur[1]] ? esc(MENU_IMGS[cur[1]]) : ""}" alt="Preview" onerror="this.style.opacity='0.2'">
+                  <div style="flex:1;min-width:0"><b style="font-size:12px;display:block">Pratinjau Foto</b><small class="mu" style="font-size:11px">URL / file siap disimpan</small></div>
+                  <button type="button" class="btn sm danger" onclick="$('nm-img').value='';$('nm-img-prev').style.display='none';$('nm-img-file').value=''">Hapus</button>
+                </div>
+
+                <label class="chk-row">
+                  <input type="checkbox" id="nm-top" ${isEdit && menuHasTopping(cur) ? "checked" : ""}>
+                  <span>Tampilkan pilihan <b>Add-on Topping</b></span>
+                </label>
+                <label class="chk-row">
+                  <input type="checkbox" id="nm-kebab" ${isEdit && cur[0].toLowerCase().includes("kebab") ? "checked" : ""}>
+                  <span>Hitung sebagai <b>Kebab</b> (audit Tortilla)</span>
+                </label>
+
+                <div class="flex-row" style="margin-top:14px">
+                  ${isEdit ? `<button class="btn" type="button" onclick="ownEditMenuIdx=null;menuPromoOwner()">Batal</button>` : ""}
+                  <button class="btn pri" style="flex:1" type="submit">${ICO.check} ${isEdit ? "Simpan Perubahan" : "Simpan Menu"}</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="mgr-list-pane">
+              <div class="search-wrap" style="margin-bottom:8px">
+                <svg class="srch-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input id="mgr-menu-q" placeholder="Cari nama menu..." value="${esc(mgrMenuQ)}" oninput="mgrMenuQ=this.value;renderMenuMgrList(${isEdit ? ownEditMenuIdx : "null"})">
+                ${mgrMenuQ ? `<button class="search-clear" type="button" onclick="mgrMenuQ='';menuPromoOwner()">&times;</button>` : ""}
+              </div>
+              <div class="cats" style="margin-bottom:8px">
+                ${getCats().map(c => `<button type="button" class="chip sm ${c === mgrMenuCat ? "on" : ""}" onclick="mgrMenuCat='${esc(c)}';menuPromoOwner()">${esc(c)}</button>`).join("")}
+              </div>
+              <div id="mgr-menu-list" style="display:flex;flex-direction:column;gap:8px"></div>
+            </div>
+          </div>`
+        : `
+          <div class="form-panel">
+            <div class="form-panel-title">Buat Kode Promo / Voucher Baru</div>
+            <div class="form-panel-sub">Kode promo aktif bisa langsung dipakai pelanggan di halaman <b>Scan QR Order</b> maupun oleh <b>Kasir</b>.</div>
+            <form onsubmit="savePromo(event)">
+              <div class="sf-grid wh">
+                <div class="sf-field">
+                  <label for="pr-code">Kode Promo</label>
+                  <input id="pr-code" required placeholder="KEBAB10" style="text-transform:uppercase">
+                </div>
+                <div class="sf-field sf-mob-full">
+                  <label for="pr-title">Keterangan Promo</label>
+                  <input id="pr-title" placeholder="Mis. Diskon Akhir Pekan 10%">
+                </div>
+                <div class="sf-field">
+                  <label for="pr-type">Jenis Diskon</label>
+                  <select id="pr-type">
+                    <option value="pct">Persen (%)</option>
+                    <option value="rp">Potongan (Rp)</option>
+                  </select>
+                </div>
+                <div class="sf-field">
+                  <label for="pr-val">Nilai Diskon</label>
+                  <input id="pr-val" class="num" type="number" min="1" required placeholder="10">
+                </div>
+                <div class="sf-field">
+                  <label for="pr-min">Min. Belanja (Rp)</label>
+                  <input id="pr-min" class="num" type="number" min="0" step="1000" placeholder="0" value="0">
+                </div>
+                <button class="btn pri sf-submit sf-span-2" type="submit">${ICO.plus} Buat Promo</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="flex-row" style="justify-content:space-between;margin-bottom:8px">
+            <b style="font-size:14px">Daftar Kode Promo</b>
+            <span class="badge mu">${PROMOS.length} promo</span>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Kode Promo</th><th>Keterangan</th><th>Diskon</th><th>Min. Belanja</th><th>Status</th><th>Aksi</th></tr></thead>
+              <tbody>
+                ${PROMOS.length
+                  ? PROMOS.map((p, idx) => `
+                      <tr>
+                        <td><b class="num" style="color:var(--ac)">${esc(p.code)}</b></td>
+                        <td class="mu" style="text-align:left;white-space:normal">${esc(p.title || "-")}</td>
+                        <td class="num"><b>${p.disc_type === "pct" ? `${p.disc_value}%` : rp(p.disc_value)}</b></td>
+                        <td class="num">${p.min_order > 0 ? rp(p.min_order) : "Tanpa min."}</td>
+                        <td><span class="badge ${p.active ? "ok" : "mu"}">${p.active ? "AKTIF" : "NONAKTIF"}</span></td>
+                        <td>
+                          <div class="flex-row" style="justify-content:flex-end">
+                            <button class="btn sm" onclick="togglePromo(${idx})">${p.active ? "Matikan" : "Aktifkan"}</button>
+                            <button class="btn sm danger" onclick="delPromo(${idx})">${ICO.trash} Hapus</button>
+                          </div>
+                        </td>
+                      </tr>`).join("")
+                  : `<tr><td colspan="6"><div class="empty"><b>Belum ada kode promo</b><p>Buat kode promo di atas (mis. <b>KEBAB10</b>) agar pelanggan bisa memasukkannya saat order.</p></div></td></tr>`}
+              </tbody>
+            </table>
+          </div>`}
+      </section>
+    </main>
+  `;
+  if (msub === "menu") {
+    renderMenuMgrList(isEdit ? ownEditMenuIdx : null);
+    if (!isEdit) onNewCatChange(false);
+  }
+}
+
+async function savePromo(e) {
+  e.preventDefault();
+  if (isBusy) return;
+  const code = ($("pr-code").value || "").trim().toUpperCase().replace(/\s+/g, "");
+  const title = ($("pr-title").value || "").trim() || `Promo ${code}`;
+  const disc_type = $("pr-type").value;
+  const disc_value = Math.max(1, Math.round(Number($("pr-val").value) || 0));
+  const min_order = Math.max(0, Math.round(Number($("pr-min").value) || 0));
+  if (!code) return toast("Kode promo wajib diisi.", "bad");
+  if (disc_type === "pct" && disc_value > 100) return toast("Diskon persen maksimal 100%.", "bad");
+  if (PROMOS.some(p => p.code === code)) return toast(`Kode promo "${code}" sudah terdaftar.`, "bad");
+
+  isBusy = true;
+  try {
+    const obj = { id: Date.now(), code, title, disc_type, disc_value, min_order, active: true };
+    if (sb && sbConnected) {
+      const { data, error } = await sb.from("promos").insert({
+        code, title, disc_type, disc_value, min_order, active: true
+      }).select("*").single();
+      if (error) return toast("Gagal simpan promo ke cloud: " + error.message, "bad");
+      if (data) obj.id = data.id;
+    }
+    PROMOS.unshift(obj);
+    sv("promos", PROMOS);
+    toast(`Kode promo "${code}" berhasil dibuat!`, "ok");
+    menuPromoOwner();
+  } finally {
+    isBusy = false;
+  }
+}
+
+async function togglePromo(idx) {
+  const p = PROMOS[idx];
+  if (!p) return;
+  p.active = !p.active;
+  sv("promos", PROMOS);
+  if (sb && sbConnected && p.id) {
+    await sb.from("promos").update({ active: p.active }).eq("id", p.id);
+  }
+  toast(`Promo "${p.code}" ${p.active ? "diaktifkan" : "dinonaktifkan"}.`, "ok");
+  menuPromoOwner();
+}
+
+async function delPromo(idx) {
+  const p = PROMOS[idx];
+  if (!p) return;
+  if (sb && sbConnected && p.id) {
+    await sb.from("promos").delete().eq("id", p.id);
+  }
+  PROMOS.splice(idx, 1);
+  sv("promos", PROMOS);
+  toast(`Promo "${p.code}" dihapus.`);
+  menuPromoOwner();
+}
+
 // ==================== TAB 4: SETELAN (OWNER) ====================
 function setting() {
   const sampleTx = {
@@ -6153,33 +6454,6 @@ function setting() {
               <a class="btn sm" href="${esc(qrOrderUrl())}" target="_blank" style="text-decoration:none">Buka Preview</a>
               <button class="btn sm pri" type="button" onclick="printQrPoster()">${ICO.print} Cetak QR</button>
             </div>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-hd">
-            <div>
-              <h2>Master Data Outlet</h2>
-              <p class="card-sub">Kelola daftar menu jualan dan bahan baku tanpa perlu edit database manual.</p>
-            </div>
-          </div>
-
-          <div class="master-grid">
-            <button type="button" class="master-tile" onclick="openMenuManager()">
-              <div class="mt-top">
-                <b>Kelola Daftar Menu</b>
-                <span class="badge info">${MENU.length} menu</span>
-              </div>
-              <small>Tambah menu baru, ubah harga, kategori, dan atur Add-on Topping.</small>
-            </button>
-
-            <button type="button" class="master-tile" onclick="openIngredientManager()">
-              <div class="mt-top">
-                <b>Kelola Bahan Baku</b>
-                <span class="badge info">${STOK.length} bahan</span>
-              </div>
-              <small>Tambah bahan baru, ubah satuan, stok awal, dan batas peringatan restock.</small>
-            </button>
           </div>
         </section>
 
