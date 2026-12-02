@@ -628,11 +628,30 @@
       gap: 10px;
       margin: 12px 0;
     }
+    .stats.stats-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .stats.stats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .stat {
       background: var(--bg);
       border: 1px solid var(--bd);
       border-radius: 12px;
       padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .stat-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .stat.clickable {
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+    }
+    .stat.clickable:hover {
+      border-color: var(--ac);
+      background: var(--sf);
     }
     .stat small { display: block; color: var(--mu); font-size: 12px; font-weight: 700; }
     .stat b { display: block; font-size: 19px; font-weight: 800; margin-top: 3px; }
@@ -1179,7 +1198,7 @@
       .item-name { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 8px; }
       .item-foot { flex-wrap: wrap; gap: 4px; }
       .item-price { font-size: 13.5px; }
-      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .stats, .stats.stats-6, .stats.stats-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
       .stat { padding: 11px 12px; }
       .stat b { font-size: 15.5px; }
       .stat span.hint { font-size: 10.5px; }
@@ -2287,9 +2306,7 @@ function kasir() {
     }
   }
   const cashOpts = smartCashOptions(tot);
-  const todayStr = dk(Date.now());
-  const todayTxCnt = TX.filter(x => dk(x.ts) === todayStr).length;
-  const openCashToday = getOpenCash(todayStr);
+  const todayTxCnt = TX.filter(x => dk(x.ts) === dk(Date.now())).length;
 
   $("v").innerHTML = `
     <main>
@@ -2301,7 +2318,6 @@ function kasir() {
           </div>
           <div class="flex-row">
             <span class="badge mu">${filtered.length} menu</span>
-            <button class="btn sm" type="button" onclick="openModalCash('${todayStr}')" title="Atur modal awal uang kembalian di laci">${openCashToday ? `Modal: ${rpShort(openCashToday)}` : "+ Modal Laci"}</button>
             <button class="btn sm" type="button" onclick="openKasirHistory()">${ICO.clock} Riwayat${todayTxCnt ? ` (${todayTxCnt})` : ""}</button>
             ${userRole === "owner" ? `<button class="btn sm" onclick="openMenuManager()">${ICO.plus} Tambah Menu</button>` : ""}
           </div>
@@ -2947,6 +2963,7 @@ function prn() {
 
 // ==================== MODAL AWAL KEMBALIAN (KAS AWAL LACI) ====================
 function openModalCash(dateStr) {
+  if (userRole !== "owner") return;
   const cur = getOpenCash(dateStr);
   const tgl = new Date(dateStr + "T12:00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   openDlg(`
@@ -2976,7 +2993,7 @@ function openModalCash(dateStr) {
 
 async function saveOpeningCash(e, dateStr) {
   e.preventDefault();
-  if (isBusy) return;
+  if (userRole !== "owner" || isBusy) return;
   const val = Math.max(0, Math.round(Number($("oc-val").value) || 0));
   isBusy = true;
   try {
@@ -3024,16 +3041,12 @@ function rekapKasir() {
             <h2>Rekap Shift Hari Ini</h2>
             <p class="card-sub">${esc(tglLabel)} &middot; Ringkasan cepat untuk tutup kasir &amp; serah terima laci.</p>
           </div>
-          <div class="flex-row">
-            <button class="btn sm" onclick="openModalCash('${today}')">${ICO.edit} Atur Modal Awal</button>
-            <span class="badge info">Mode Kasir</span>
-          </div>
+          <span class="badge info">Mode Kasir</span>
         </div>
 
-        <div class="stats">
+        <div class="stats stats-4">
           <div class="stat"><small>Total Transaksi</small><b class="num">${T.length} struk</b><span class="hint">Omzet: ${rp(om)}</span></div>
-          <div class="stat"><small>Modal Awal Kembalian</small><b class="num">${rp(openCash)}</b><span class="hint">Uang receh awal di laci</span></div>
-          <div class="stat"><small>Uang Fisik di Laci</small><b class="num">${rp(fisikLaci)}</b><span class="hint">Modal + Tunai (${rp(cash)}) &minus; Keluar (${rp(ex)})</span></div>
+          <div class="stat"><small>Uang Fisik di Laci</small><b class="num">${rp(fisikLaci)}</b><span class="hint">${openCash ? `Modal ${rpShort(openCash)} + ` : ""}Tunai ${rpShort(cash)} &minus; Keluar ${rpShort(ex)}</span></div>
           <div class="stat"><small>Non-Tunai</small><b class="num">${rp(nc)}</b><span class="hint">QRIS &amp; ojek online</span></div>
           <div class="stat ok"><small>Setoran Hasil Jualan</small><b class="num">${rp(om - ex)}</b><span class="hint">Omzet dikurangi pengeluaran</span></div>
         </div>
@@ -3268,20 +3281,46 @@ function rekap() {
               <button class="btn sm" onclick="day=dk(Date.now());rekap()">Hari Ini</button>
             </div>
             <div class="csv-grp">
-              <button class="btn sm" onclick="openModalCash('${day}')">${ICO.edit} Modal Awal</button>
               <button class="btn sm" onclick="csvDay()">${ICO.dl} CSV Harian</button>
               <button class="btn sm" onclick="csvMonth()">${ICO.dl} Rekap Bulanan</button>
             </div>
           </div>
         </div>
 
-        <div class="stats">
-          <div class="stat"><small>Total Transaksi</small><b class="num">${T.length} struk</b><span class="hint">Omzet: ${rp(om)}</span></div>
-          <div class="stat"><small>Modal Awal Kembalian</small><b class="num">${rp(openCash)}</b><span class="hint">Uang receh awal di laci</span></div>
-          <div class="stat"><small>Uang Fisik di Laci</small><b class="num">${rp(fisikLaci)}</b><span class="hint">Modal + Tunai (${rp(cash)}) &minus; Keluar</span></div>
-          <div class="stat"><small>Non-Tunai</small><b class="num">${rp(nc)}</b><span class="hint">QRIS &amp; ojek online</span></div>
-          <div class="stat bad"><small>Pengeluaran Kas</small><b class="num">${rp(ex)}</b><span class="hint">Belanja operasional harian</span></div>
-          <div class="stat ok"><small>Setoran Bersih</small><b class="num">${rp(om - ex)}</b><span class="hint">Omzet dikurangi pengeluaran</span></div>
+        <div class="stats stats-6">
+          <div class="stat">
+            <small>Total Transaksi</small>
+            <b class="num">${T.length} struk</b>
+            <span class="hint">Omzet kotor: ${rp(om)}</span>
+          </div>
+          <div class="stat clickable" onclick="openModalCash('${day}')" title="Klik untuk atur modal awal kembalian">
+            <div class="stat-hd">
+              <small>Modal Awal Kembalian</small>
+              <span class="badge info" style="font-size:10px;padding:1px 7px">Ubah</span>
+            </div>
+            <b class="num">${rp(openCash)}</b>
+            <span class="hint">Klik kartu untuk atur uang receh laci</span>
+          </div>
+          <div class="stat">
+            <small>Uang Fisik di Laci</small>
+            <b class="num">${rp(fisikLaci)}</b>
+            <span class="hint">Modal + Tunai (${rpShort(cash)}) &minus; Keluar</span>
+          </div>
+          <div class="stat">
+            <small>Non-Tunai</small>
+            <b class="num">${rp(nc)}</b>
+            <span class="hint">QRIS &amp; ojek online</span>
+          </div>
+          <div class="stat bad">
+            <small>Pengeluaran Kas</small>
+            <b class="num">${rp(ex)}</b>
+            <span class="hint">Belanja operasional harian</span>
+          </div>
+          <div class="stat ok">
+            <small>Setoran Bersih</small>
+            <b class="num">${rp(om - ex)}</b>
+            <span class="hint">Omzet dikurangi pengeluaran</span>
+          </div>
         </div>
 
         <h3 style="margin:16px 0 8px;font-size:14.5px">Menu Terlaris Hari Ini</h3>
