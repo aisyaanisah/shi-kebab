@@ -1401,7 +1401,8 @@ const DEFAULT_STOK = [
   ["Kertas Bungkus / Kantong Kebab","Pcs",500,400],["Mini Box Croffle (4)","Pcs",80,60],
   ["Squad Box Croffle (6)","Pcs",60,50],["Jumbo Box Croffle (10)","Pcs",40,30],
   ["Kantong Plastik Kresek Kecil","Pak",10,5],["Kantong Plastik Kresek Besar","Pak",10,5],
-  ["Kantong Plastik Kresek","Pak",15,10],["Gas LPG 3 Kg","Tabung",6,8]
+  ["Kantong Plastik Kresek","Pak",15,10],["Gas LPG 3 Kg","Tabung",6,8],
+  ["Box Risoles","Pcs",100,80]
 ];
 
 function defRS() {
@@ -1445,6 +1446,7 @@ let TOP_FLAGS = ld("top_flags", {});
 let TX = ld("tx", []);
 let EX = ld("ex", []);
 let SL = ld("sl", []);
+let PKG = ld("pkg", []);
 let SS = ld("sk", {});
 let WH = ld("wh", []);
 let WS = ld("ws", {});
@@ -1471,6 +1473,7 @@ let isBusy = false;
 
 let cart = {}, cat = "Semua", searchQ = "", meth = "cash", paid = "";
 let bagType = "none", bagQty = 1; // 'none' | 'small' | 'large'
+let risolBoxOn = false, risolBoxQty = 1, lastAutoRisolBox = 0;
 let tab = "k", sub = "r", wsub = "r", rm = (MENU[0] && MENU[0][1]) || "Kebab Sapi Kentang";
 let day = dk(Date.now());
 let cartDrawerOpen = false;
@@ -1954,6 +1957,27 @@ async function pullFromSupabase() {
     }));
     sv("sl", SL);
   }
+
+  // Tarik pemakaian kemasan pilihan kasir (Kresek Kecil/Besar & Box Risoles)
+  const { data: pkgMovs } = await sb
+    .from("stock_movements")
+    .select("id,ingredient_id,business_date,qty,note")
+    .eq("outlet_id", oid)
+    .eq("type", "usage_auto")
+    .is("order_item_id", null)
+    .gte("business_date", since);
+  if (pkgMovs && ings) {
+    const idToIdx = {};
+    ings.forEach(r => { const idx = STOK.findIndex(s => s[0] === r.name); if (idx >= 0) idToIdx[r.id] = idx; });
+    PKG = pkgMovs.filter(m => idToIdx[m.ingredient_id] != null).map(m => ({
+      sbId: m.id,
+      ts: new Date(m.business_date + "T12:00:00").getTime() + (m.id % 1000),
+      i: idToIdx[m.ingredient_id],
+      q: Math.abs(Number(m.qty)),
+      note: m.note || ""
+    }));
+    sv("pkg", PKG);
+  }
 }
 
 // ==================== RENDER ROUTER ====================
@@ -1977,6 +2001,13 @@ function openCartDrawer(open) {
   if (b) b.classList.toggle("open", open);
 }
 
+function cartRisolCount() {
+  return Object.entries(cart).reduce((s, [k, q]) => {
+    const info = parseCartKey(k);
+    return s + (info && /risol/i.test(info.name) ? q : 0);
+  }, 0);
+}
+
 function kasir() {
   const q = searchQ.trim().toLowerCase();
   const filtered = MENU.map((m, i) => ({ m, i })).filter(({ m }) => {
@@ -1985,6 +2016,18 @@ function kasir() {
     return matchCat && matchQ;
   });
   const cnt = cartCount(), tot = total();
+  const risolCnt = cartRisolCount();
+  const autoRisolBox = Math.floor(risolCnt / 3);
+  if (autoRisolBox !== lastAutoRisolBox) {
+    lastAutoRisolBox = autoRisolBox;
+    if (autoRisolBox > 0) {
+      risolBoxOn = true;
+      risolBoxQty = autoRisolBox;
+    } else {
+      risolBoxOn = false;
+      risolBoxQty = 1;
+    }
+  }
   const cashOpts = smartCashOptions(tot);
 
   $("v").innerHTML = `
@@ -2041,6 +2084,21 @@ function kasir() {
           </div>
           <b id="tt" class="num">${rp(tot)}</b>
         </div>
+
+        ${autoRisolBox > 0 ? `
+        <div class="flex-row" style="justify-content:space-between;margin:6px 0 4px">
+          <label class="fld" style="margin:0">Box Risoles <span class="badge mu" style="font-size:10px;padding:1px 6px;margin-left:4px">${risolCnt} risol &middot; ${autoRisolBox} box</span></label>
+          ${risolBoxOn ? `
+            <div class="qty-box" style="padding:2px">
+              <button type="button" style="width:24px;height:24px;font-size:13px" onclick="risolBoxQty=Math.max(1,risolBoxQty-1);kasir()">&minus;</button>
+              <span class="num" style="font-size:12px;min-width:36px">${risolBoxQty} pcs</span>
+              <button type="button" style="width:24px;height:24px;font-size:13px" onclick="risolBoxQty=risolBoxQty+1;kasir()">+</button>
+            </div>` : ""}
+        </div>
+        <div class="pay-methods" style="margin-top:4px">
+          <button type="button" class="chip ${!risolBoxOn ? "on" : ""}" onclick="risolBoxOn=false;kasir()">Tanpa Box</button>
+          <button type="button" class="chip ${risolBoxOn ? "on" : ""}" onclick="risolBoxOn=true;if(risolBoxQty<1)risolBoxQty=Math.max(1,Math.floor(cartRisolCount()/3));kasir()">Pakai Box Risoles</button>
+        </div>` : ""}
 
         <div class="flex-row" style="justify-content:space-between;margin:6px 0 4px">
           <label class="fld" style="margin:0">Kantong Plastik Kresek</label>
@@ -2442,7 +2500,7 @@ function add(i, d) {
 }
 
 function clearCart() {
-  cart = {}; paid = ""; bagType = "none"; bagQty = 1; cartDrawerOpen = false;
+  cart = {}; paid = ""; bagType = "none"; bagQty = 1; risolBoxOn = false; risolBoxQty = 1; lastAutoRisolBox = 0; cartDrawerOpen = false;
   document.body.classList.remove("has-cart-bar");
   kasir();
   toast("Keranjang pesanan dibersihkan.");
@@ -2486,11 +2544,35 @@ async function pay() {
 
   const usedBagType = bagType;
   const usedBagQty = usedBagType === "none" ? 0 : Math.max(1, Number(bagQty) || 1);
+  const usedRisolBoxQty = (cartRisolCount() >= 3 && risolBoxOn) ? Math.max(1, Number(risolBoxQty) || 1) : 0;
   const txObj = {
     id: orderNo, ts: Date.now(), items, total: t,
-    method: meth, paid: p, change: p - t, pic: activePic,
-    bagType: usedBagType, bagQty: usedBagQty
+    method: meth, paid: p, change: p - t, pic: activePic
   };
+
+  // Siapkan daftar kemasan pilihan kasir (Kresek & Box Risoles)
+  const pkgEntries = [];
+  if (usedBagType !== "none" && usedBagQty > 0) {
+    const kIdx = findKresekIdx(usedBagType);
+    if (kIdx >= 0 && STOK[kIdx]) {
+      const div = /pak/i.test(STOK[kIdx][1]) ? 50 : 1;
+      pkgEntries.push({
+        i: kIdx,
+        q: usedBagQty / div,
+        note: `${usedBagType === "small" ? "Kresek Kecil" : "Kresek Besar"} (${usedBagQty} lbr) order ${orderNo}`
+      });
+    }
+  }
+  if (usedRisolBoxQty > 0) {
+    const bIdx = findBoxRisolIdx();
+    if (bIdx >= 0 && STOK[bIdx]) {
+      pkgEntries.push({
+        i: bIdx,
+        q: usedRisolBoxQty,
+        note: `Box Risoles (${usedRisolBoxQty} pcs) order ${orderNo}`
+      });
+    }
+  }
 
   if (sb && sbConnected) {
     try {
@@ -2508,26 +2590,28 @@ async function pay() {
       let res = await sb.rpc("create_pos_order", rpcParams(orderNo));
       // Jika terjadi bentrok nomor order (mis. setelah void atau 2 perangkat bersamaan), retry dengan nomor unik
       if (res.error && (res.error.code === "23505" || String(res.error.message || "").includes("duplicate"))) {
+        const oldNo = orderNo;
         orderNo = todayPrefix + String(maxSeq + 1).padStart(3, "0") + "-" + String(Date.now()).slice(-3);
         txObj.id = orderNo;
+        pkgEntries.forEach(pe => { pe.note = pe.note.replace("order " + oldNo, "order " + orderNo); });
         res = await sb.rpc("create_pos_order", rpcParams(orderNo));
       }
       if (res.error) throw res.error;
       txObj.sbId = res.data;
 
-      // Catat pengurangan stok Kantong Plastik Kresek sesuai pilihan kasir (Kecil / Besar)
-      if (usedBagType !== "none" && usedBagQty > 0) {
-        const targetIdx = findKresekIdx(usedBagType);
-        if (targetIdx >= 0 && STOK[targetIdx] && sbIngMap[STOK[targetIdx][0]]) {
-          const div = /pak/i.test(STOK[targetIdx][1]) ? 50 : 1;
-          await sb.from("stock_movements").insert({
+      // Catat pengurangan stok kemasan pilihan kasir (Kresek Kecil/Besar & Box Risoles)
+      for (const pe of pkgEntries) {
+        const ingName = STOK[pe.i]?.[0];
+        if (ingName && sbIngMap[ingName]) {
+          const { data: mv } = await sb.from("stock_movements").insert({
             outlet_id: SB_CFG.outletId || 1,
-            ingredient_id: sbIngMap[STOK[targetIdx][0]],
+            ingredient_id: sbIngMap[ingName],
             business_date: todayKey,
             type: "usage_auto",
-            qty: -(usedBagQty / div),
-            note: `${usedBagType === "small" ? "Kresek Kecil" : "Kresek Besar"} (${usedBagQty} lbr) order ${orderNo}`
-          });
+            qty: -pe.q,
+            note: pe.note
+          }).select("id").single();
+          if (mv) pe.sbId = mv.id;
         }
       }
       toast(`Pembayaran #${orderNo} berhasil & tersimpan ke cloud!`, "ok");
@@ -2539,9 +2623,14 @@ async function pay() {
     toast(`Pembayaran #${orderNo} berhasil dicatat!`, "ok");
   }
 
+  if (pkgEntries.length) {
+    pkgEntries.forEach(pe => PKG.push({ sbId: pe.sbId, ts: txObj.ts, i: pe.i, q: pe.q, note: pe.note }));
+    sv("pkg", PKG);
+  }
+
   TX.push(txObj);
   sv("tx", TX);
-  cart = {}; paid = ""; bagType = "none"; bagQty = 1; cartDrawerOpen = false;
+  cart = {}; paid = ""; bagType = "none"; bagQty = 1; risolBoxOn = false; risolBoxQty = 1; lastAutoRisolBox = 0; cartDrawerOpen = false;
   document.body.classList.remove("has-cart-bar");
   kasir();
   showRc(txObj);
@@ -2972,7 +3061,16 @@ async function voidTx(id) {
       status: "void", voided_at: new Date().toISOString(), void_reason: reason
     }).eq("id", target.sbId);
     if (error) toast("Gagal void di cloud: " + error.message, "bad");
+    // Kembalikan stok kemasan pilihan kasir (Kresek & Box Risoles) untuk order yang di-void
+    await sb.from("stock_movements")
+      .delete()
+      .eq("outlet_id", SB_CFG.outletId || 1)
+      .eq("type", "usage_auto")
+      .is("order_item_id", null)
+      .like("note", "%order " + id);
   }
+  PKG = PKG.filter(g => !String(g.note || "").includes("order " + id));
+  sv("pkg", PKG);
   TX = TX.filter(x => x.id !== id);
   sv("tx", TX);
   closeDlg();
@@ -3033,20 +3131,21 @@ function findKresekIdx(type) {
   return STOK.findIndex(s => /kresek/i.test(s[0]));
 }
 
+function findBoxRisolIdx() {
+  return STOK.findIndex(s => /box/i.test(s[0]) && /risol/i.test(s[0]));
+}
+
 function use(i, ym) {
   const n = dm(ym), z = () => Array(n).fill(0), a = z(), p = z(), b = z();
-  const isKresek = STOK[i] && /kresek/i.test(STOK[i][0]);
-  const kresekDiv = isKresek && /pak/i.test(STOK[i][1]) ? 50 : 1;
   TX.forEach(x => {
     const k = dk(x.ts);
     if (!k.startsWith(ym)) return;
     const dIdx = +k.slice(8) - 1;
     x.items.forEach(t => (RS[t.n] || []).forEach(r => { if (r[0] === i) a[dIdx] += r[1] * t.q; }));
-    if (isKresek && x.bagType && x.bagType !== "none" && x.bagQty > 0) {
-      if (findKresekIdx(x.bagType) === i) {
-        a[dIdx] += x.bagQty / kresekDiv;
-      }
-    }
+  });
+  PKG.forEach(g => {
+    const k = dk(g.ts);
+    if (g.i === i && k.startsWith(ym)) a[+k.slice(8) - 1] += g.q;
   });
   SL.forEach(l => {
     const k = dk(l.ts);
@@ -3587,7 +3686,9 @@ async function deleteIngredient(idx) {
   SS = nextSS;
   WS = nextWS;
   SL = SL.filter(l => l.i !== idx).map(l => (l.i > idx ? Object.assign({}, l, { i: l.i - 1 }) : l));
+  PKG = PKG.filter(g => g.i !== idx).map(g => (g.i > idx ? Object.assign({}, g, { i: g.i - 1 }) : g));
   WH = WH.filter(w => w.i !== idx).map(w => (w.i > idx ? Object.assign({}, w, { i: w.i - 1 }) : w));
+  sv("pkg", PKG);
   Object.keys(RS).forEach(mName => {
     RS[mName] = (RS[mName] || []).filter(r => r[0] !== idx).map(r => [r[0] > idx ? r[0] - 1 : r[0], r[1]]);
   });
