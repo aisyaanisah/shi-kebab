@@ -2069,13 +2069,76 @@ function renderKasirHistoryList() {
           </div>
           <div class="mu" style="font-size:12.5px;margin-top:4px;line-height:1.4">${itemsSummary || "-"}</div>
         </div>
-        <div class="flex-row" style="flex-shrink:0;gap:10px">
-          <b class="num" style="color:var(--ac);font-size:14px">${rp(x.total)}</b>
+        <div class="flex-row" style="flex-shrink:0;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+          <b class="num" style="color:var(--ac);font-size:14px;margin-right:4px">${rp(x.total)}</b>
+          <button class="btn sm" type="button" onclick="openEditPayMethod('${esc(x.id)}', true)">${ICO.edit} Metode</button>
           <button class="btn sm" type="button" onclick="rep('${esc(x.id)}')">${ICO.print} Struk</button>
         </div>
       </div>
     `;
   }).join("");
+}
+
+let editPayChoice = "cash";
+function openEditPayMethod(id, fromKasirModal = false) {
+  const tx = TX.find(x => x.id === id);
+  if (!tx) return;
+  const curCode = (METHODS.find(m => m.code === tx.method || m.label === tx.method) || METHODS[0]).code;
+  editPayChoice = curCode;
+  renderEditPayModal(tx, fromKasirModal);
+}
+
+function renderEditPayModal(tx, fromKasirModal) {
+  openDlg(`
+    <div class="card-hd" style="margin-bottom:8px">
+      <div>
+        <h2>Ubah Metode Pembayaran</h2>
+        <p class="card-sub">Transaksi <b class="num">#${esc(tx.id)}</b> &middot; <b class="num">${rp(tx.total)}</b></p>
+      </div>
+      <button class="btn ghost sm" onclick="${fromKasirModal ? "openKasirHistory()" : "closeDlg()"}" aria-label="Tutup">&times;</button>
+    </div>
+    <p class="mu" style="font-size:12.5px;margin:0 0 10px">Metode saat ini: <span class="badge info">${esc(methodLabel(tx.method))}</span>. Pilih metode pembayaran baru:</p>
+    <div class="pay-methods" style="margin:0 0 14px">
+      ${METHODS.map(m => `
+        <button type="button" class="chip ${editPayChoice === m.code ? "on" : ""}" onclick="editPayChoice='${m.code}';renderEditPayModal(TX.find(x=>x.id==='${esc(tx.id)}'), ${fromKasirModal})">${m.label}</button>
+      `).join("")}
+    </div>
+    <div class="flex-row">
+      <button class="btn" type="button" style="flex:1" onclick="${fromKasirModal ? "openKasirHistory()" : "closeDlg()"}">Batal</button>
+      <button class="btn pri" type="button" style="flex:1" onclick="saveEditPayMethod('${esc(tx.id)}', ${fromKasirModal})">Simpan Metode</button>
+    </div>
+  `);
+}
+
+async function saveEditPayMethod(id, fromKasirModal = false) {
+  if (isBusy) return;
+  const tx = TX.find(x => x.id === id);
+  if (!tx) return;
+  const nextMethod = editPayChoice;
+  const isCash = isCashMethod(nextMethod);
+  isBusy = true;
+  try {
+    if (sb && sbConnected && tx.sbId) {
+      const { error } = await sb.from("payments").update({
+        method: nextMethod,
+        cash_received: isCash ? tx.total : null,
+        change_given: isCash ? 0 : null
+      }).eq("order_id", tx.sbId);
+      if (error) throw error;
+    }
+    tx.method = nextMethod;
+    tx.paid = tx.total;
+    tx.change = 0;
+    sv("tx", TX);
+    toast(`Metode pembayaran #${tx.id} diubah ke ${methodLabel(nextMethod)}.`, "ok");
+    if (fromKasirModal) openKasirHistory();
+    else { closeDlg(); render(); }
+  } catch (err) {
+    console.error(err);
+    toast("Gagal mengubah metode di cloud: " + (err.message || err), "bad");
+  } finally {
+    isBusy = false;
+  }
 }
 
 function cartRisolCount() {
@@ -2863,7 +2926,12 @@ function rekapKasir() {
                         <td class="mu num">${new Date(x.ts).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" })}</td>
                         <td><span class="badge info">${esc(methodLabel(x.method))}</span></td>
                         <td class="num"><b>${rp(x.total)}</b></td>
-                        <td><button class="btn sm" onclick="rep('${esc(x.id)}')">${ICO.print} Struk</button></td>
+                        <td>
+                          <div class="flex-row" style="justify-content:flex-end">
+                            <button class="btn sm" onclick="openEditPayMethod('${esc(x.id)}')">${ICO.edit} Metode</button>
+                            <button class="btn sm" onclick="rep('${esc(x.id)}')">${ICO.print} Struk</button>
+                          </div>
+                        </td>
                       </tr>`).join("")
                   : `<tr><td colspan="5"><div class="empty"><b>Belum ada transaksi hari ini</b><p>Transaksi dari tab Kasir akan langsung muncul di sini.</p></div></td></tr>`}
               </tbody>
@@ -3016,6 +3084,7 @@ function rekap() {
                         <td class="num"><b>${rp(x.total)}</b></td>
                         <td>
                           <div class="flex-row" style="justify-content:flex-end">
+                            <button class="btn sm" onclick="openEditPayMethod('${esc(x.id)}')">${ICO.edit} Metode</button>
                             <button class="btn sm" onclick="rep('${esc(x.id)}')">${ICO.print} Struk</button>
                             <button class="btn sm danger" onclick="confirmVoid('${esc(x.id)}')">Void</button>
                           </div>
@@ -3133,28 +3202,37 @@ function confirmVoid(id) {
 }
 
 async function voidTx(id) {
+  if (isBusy) return;
   const reason = ($("vr")?.value || "").trim() || "Dibatalkan kasir";
   const target = TX.find(x => x.id === id);
-  if (sb && sbConnected && target && target.sbId) {
-    const { error } = await sb.from("orders").update({
-      status: "void", voided_at: new Date().toISOString(), void_reason: reason
-    }).eq("id", target.sbId);
-    if (error) toast("Gagal void di cloud: " + error.message, "bad");
-    // Kembalikan stok kemasan pilihan kasir (Kresek & Box Risoles) untuk order yang di-void
-    await sb.from("stock_movements")
-      .delete()
-      .eq("outlet_id", SB_CFG.outletId || 1)
-      .eq("type", "usage_auto")
-      .is("order_item_id", null)
-      .like("note", "%order " + id);
+  isBusy = true;
+  try {
+    if (sb && sbConnected && target && target.sbId) {
+      const { error } = await sb.from("orders").update({
+        status: "void", voided_at: new Date().toISOString(), void_reason: reason
+      }).eq("id", target.sbId);
+      if (error) {
+        toast("Gagal void di cloud: " + error.message, "bad");
+        return;
+      }
+      // Kembalikan stok kemasan pilihan kasir (Kresek & Box Risoles) untuk order yang di-void
+      await sb.from("stock_movements")
+        .delete()
+        .eq("outlet_id", SB_CFG.outletId || 1)
+        .eq("type", "usage_auto")
+        .is("order_item_id", null)
+        .like("note", "%order " + id);
+    }
+    PKG = PKG.filter(g => !String(g.note || "").includes("order " + id));
+    sv("pkg", PKG);
+    TX = TX.filter(x => x.id !== id);
+    sv("tx", TX);
+    closeDlg();
+    toast(`Transaksi #${id} berhasil dibatalkan.`, "ok");
+    render();
+  } finally {
+    isBusy = false;
   }
-  PKG = PKG.filter(g => !String(g.note || "").includes("order " + id));
-  sv("pkg", PKG);
-  TX = TX.filter(x => x.id !== id);
-  sv("tx", TX);
-  closeDlg();
-  toast(`Transaksi #${id} berhasil dibatalkan.`, "ok");
-  rekap();
 }
 
 // ==================== CSV EXPORTS ====================
@@ -3250,15 +3328,42 @@ function audit(ym) {
   return c.d.map((v, i) => [i + 1, +v.toFixed(3), k[i], +(v - k[i]).toFixed(3)]);
 }
 
-async function setS(i, k, v) {
+function setS(i, k, v) {
   if (userRole !== "owner") return;
   const val = Math.max(0, +v || 0);
+  const oldVal = k === "a" ? A(i) : k === "m" ? Mx(i) : Mn(i);
+  if (val === oldVal) return;
+  const label = k === "a" ? "Stok Awal Outlet" : k === "m" ? "Stok Masuk Standar Outlet" : "Batas Minimal Outlet";
+  const ingName = STOK[i] ? STOK[i][0] : "Bahan";
+  const unit = STOK[i] ? STOK[i][1] : "";
+  openDlg(`
+    <h2 style="margin:0 0 6px">Simpan Perubahan Stok Outlet?</h2>
+    <p class="mu" style="margin:0 0 12px;font-size:13px">Anda akan mengubah <b>${label}</b> untuk <b>${esc(ingName)}</b>:</p>
+    <div class="tot-box" style="margin:0 0 14px">
+      <div>
+        <small>Nilai Lama &rarr; Baru</small>
+        <b class="num" style="font-size:16px;color:var(--tx)">${f2(oldVal)} &rarr; <span style="color:var(--ac)">${f2(val)} ${esc(unit)}</span></b>
+      </div>
+    </div>
+    <div class="flex-row">
+      <button class="btn" style="flex:1" onclick="closeDlg();render()">Batal</button>
+      <button class="btn pri" style="flex:1" onclick="confirmSetS(${i},'${k}',${val})">Ya, Simpan</button>
+    </div>
+  `);
+}
+
+async function confirmSetS(i, k, val) {
+  closeDlg();
   SS[i] = SS[i] || {};
   SS[i][k] = val;
   sv("sk", SS);
   if (sb && sbConnected && STOK[i] && sbIngMap[STOK[i][0]]) {
     const col = k === "a" ? "initial_stock" : k === "m" ? "default_in" : "min_stock";
-    await sb.from("ingredients").update({ [col]: val }).eq("id", sbIngMap[STOK[i][0]]);
+    const { error } = await sb.from("ingredients").update({ [col]: val }).eq("id", sbIngMap[STOK[i][0]]);
+    if (error) toast("Tersimpan lokal (gagal sinkron cloud: " + error.message + ")", "bad");
+    else toast("Stok outlet berhasil disimpan ke cloud!", "ok");
+  } else {
+    toast("Stok outlet berhasil disimpan.", "ok");
   }
   render();
 }
@@ -3307,7 +3412,7 @@ function stok() {
 function stokRowsHtml(ym) {
   const isOwner = userRole === "owner";
   const cellVal = (i, k, v) => isOwner
-    ? `<input type="number" step="any" min="0" class="num" value="${v}" onchange="setS(${i},'${k}',this.value)" style="width:72px;padding:5px 7px;font-size:13px">`
+    ? `<input type="number" step="any" min="0" enterkeyhint="done" class="num" value="${v}" onchange="setS(${i},'${k}',this.value)" style="width:72px;padding:5px 7px;font-size:13px">`
     : `<span class="num">${f2(v)}</span>`;
   const sq = stokQ.trim().toLowerCase();
   const html = STOK.map((s, i) => {
@@ -3355,6 +3460,7 @@ function sRing(ym) {
       </div>
     </div>
 
+    ${isOwner ? `<div class="mu" style="font-size:11.5px;margin:-4px 0 8px">Tips: Ubah angka <b>Awal</b> / <b>Masuk</b> / <b>Batas Min</b> lalu tekan <b>Enter</b> atau ketuk di luar kolom untuk konfirmasi simpan.</div>` : ""}
     <div class="mu mob-scroll-hint" style="display:none;font-size:11.5px;margin:-4px 0 8px">Geser tabel ke kanan &rarr; untuk melihat <b>Sisa</b> &amp; <b>Status</b>.</div>
     <div class="tbl-wrap">
       <table>
@@ -3831,16 +3937,21 @@ function sRes() {
 }
 
 async function setR(k, v) {
-  const val = +v || 0;
+  const val = +v;
+  if (!val || val <= 0) {
+    toast("Takaran bahan harus lebih dari 0 (gunakan tombol Hapus jika ingin menghapus).", "bad");
+    return render();
+  }
   RS[rm][k][1] = val;
   sv("rs", RS);
   const ingIdx = RS[rm][k][0];
-  if (sb && sbConnected && sbMenuMap[rm] && STOK[ingIdx] && sbIngMap[STOK[ingIdx][0]] && val > 0) {
-    await sb.from("recipes").upsert({
+  if (sb && sbConnected && sbMenuMap[rm] && STOK[ingIdx] && sbIngMap[STOK[ingIdx][0]]) {
+    const { error } = await sb.from("recipes").upsert({
       menu_item_id: sbMenuMap[rm],
       ingredient_id: sbIngMap[STOK[ingIdx][0]],
       qty_per_unit: val
     }, { onConflict: "menu_item_id,ingredient_id" });
+    if (error) return toast("Gagal simpan resep di cloud: " + error.message, "bad");
   }
   toast("Takaran resep diperbarui.", "ok");
 }
@@ -3991,7 +4102,7 @@ function gudang() {
 }
 
 function whRowsHtml() {
-  const inp = (i, k, v) => `<input type="number" step="any" min="0" class="num" value="${v}" onchange="setWS(${i},'${k}',this.value)" style="width:76px;padding:5px 7px;font-size:13px">`;
+  const inp = (i, k, v) => `<input type="number" step="any" min="0" enterkeyhint="done" class="num" value="${v}" onchange="setWS(${i},'${k}',this.value)" style="width:76px;padding:5px 7px;font-size:13px">`;
   const wq = whQ.trim().toLowerCase();
   const html = STOK.map((s, i) => {
     const c = calcWh(i), [label, cls] = wstt(i, c.sisa);
@@ -4026,6 +4137,7 @@ function wRing() {
       </div>
     </div>
 
+    <div class="mu" style="font-size:11.5px;margin:-4px 0 8px">Tips: Ubah angka <b>Awal Gudang</b> / <b>Batas Min</b> lalu tekan <b>Enter</b> atau ketuk di luar kolom untuk konfirmasi simpan.</div>
     <div class="mu mob-scroll-hint" style="display:none;font-size:11.5px;margin:-4px 0 8px">Geser tabel ke kanan &rarr; untuk melihat <b>Sisa Gudang</b> &amp; <b>Status</b>.</div>
     <div class="tbl-wrap">
       <table>
@@ -4346,7 +4458,7 @@ function testPrintReceipt() {
 }
 
 function backupJson() {
-  const payload = { exported_at: new Date().toISOString(), outlet: CFG, menu: MENU, stok: STOK, recipes: RS, tx: TX, expenses: EX, stock_logs: SL, warehouse_logs: WH };
+  const payload = { exported_at: new Date().toISOString(), outlet: CFG, menu: MENU, stok: STOK, recipes: RS, tx: TX, expenses: EX, stock_logs: SL, pkg_logs: PKG, warehouse_logs: WH };
   const a = document.createElement("a");
   a.href = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
   a.download = "backup-pos-shi-" + dk(Date.now()) + ".json";
@@ -4397,7 +4509,7 @@ function confirmResetAll() {
     <p class="mu" style="margin:0 0 14px;font-size:13px">Cache transaksi, pengeluaran, dan stok di perangkat ini akan dibersihkan. Data yang sudah tersimpan di Supabase tetap aman.</p>
     <div class="flex-row">
       <button class="btn" style="flex:1" onclick="closeDlg()">Batal</button>
-      <button class="btn danger" style="flex:1" onclick="TX=[];EX=[];SL=[];WH=[];sv('tx',TX);sv('ex',EX);sv('sl',SL);sv('wh',WH);closeDlg();toast('Cache lokal dibersihkan.','ok');render()">Ya, Bersihkan</button>
+      <button class="btn danger" style="flex:1" onclick="TX=[];EX=[];SL=[];PKG=[];WH=[];sv('tx',TX);sv('ex',EX);sv('sl',SL);sv('pkg',PKG);sv('wh',WH);closeDlg();toast('Cache lokal dibersihkan.','ok');render()">Ya, Bersihkan</button>
     </div>
   `);
 }
