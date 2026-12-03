@@ -3100,8 +3100,8 @@ function renderPublicOrder() {
           <button type="button" class="promo-slide p3" onclick="goPubCat('jajanan')">
             <div>
               <span class="promo-tag">HEMAT RAME-RAME</span>
-              <b>Beli 3 Risol Gratis Box!</b>
-              <small>Mix Risol Mayo, Matcha, &amp; Choco Crunchy makin rapi buat dibawa pulang.</small>
+              <b>Beli 3 Risol / Sosis Solo Gratis Box!</b>
+              <small>Mix Risol Mayo, Matcha, Choco Crunchy, &amp; Sosis Solo makin rapi dibawa pulang.</small>
             </div>
             <span class="promo-cta">Pilih Jajanan &rarr;</span>
           </button>
@@ -3472,7 +3472,7 @@ async function saveEditPayMethod(id, fromKasirModal = false) {
 function cartRisolCount() {
   return Object.entries(cart).reduce((s, [k, q]) => {
     const info = parseCartKey(k);
-    return s + (info && /risol/i.test(info.name) ? q : 0);
+    return s + (info && /risol|sosis\s*solo/i.test(info.name) ? q : 0);
   }, 0);
 }
 
@@ -3689,7 +3689,7 @@ function kasir() {
 
         ${autoRisolBox > 0 ? `
         <div class="flex-row" style="justify-content:space-between;margin:6px 0 4px">
-          <label class="fld" style="margin:0">Box Risoles <span class="badge mu" style="font-size:10px;padding:1px 6px;margin-left:4px">${risolCnt} risol &middot; ${autoRisolBox} box</span></label>
+          <label class="fld" style="margin:0">Box Risoles <span class="badge mu" style="font-size:10px;padding:1px 6px;margin-left:4px">${risolCnt} pcs &middot; ${autoRisolBox} box</span></label>
           ${risolBoxOn ? `
             <div class="qty-box" style="padding:2px">
               <button type="button" style="width:24px;height:24px;font-size:13px" onclick="risolBoxQty=Math.max(1,risolBoxQty-1);kasir()">&minus;</button>
