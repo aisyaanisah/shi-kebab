@@ -640,6 +640,7 @@
     .stats.stats-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .stats.stats-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .stats.stats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .stats.stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     @media (max-width: 1080px) {
       .stats.stats-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
@@ -1627,8 +1628,8 @@
       .item-name { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 8px; }
       .item-foot { flex-wrap: wrap; gap: 4px; }
       .item-price { font-size: 13.5px; }
-      .stats, .stats.stats-6, .stats.stats-5, .stats.stats-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-      .stats.stats-5 .stat-span-mob { grid-column: 1 / -1; }
+      .stats, .stats.stats-6, .stats.stats-5, .stats.stats-4, .stats.stats-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .stats .stat-span-mob { grid-column: 1 / -1; }
       .stat { padding: 11px 12px; }
       .stat b { font-size: 15.5px; }
       .stat span.hint { font-size: 10.5px; }
@@ -5428,10 +5429,16 @@ function calc(i, ym) {
 
 function audit(ym) {
   const tortIdx = STOK.findIndex(s => /tortilla/i.test(s[0]));
-  const c = calc(tortIdx >= 0 ? tortIdx : 0, ym), k = Array(dm(ym)).fill(0);
+  const tIdx = tortIdx >= 0 ? tortIdx : 0;
+  const c = calc(tIdx, ym), k = Array(dm(ym)).fill(0);
   TX.forEach(x => {
     const q = dk(x.ts);
-    if (q.startsWith(ym)) x.items.forEach(t => { if (t.n.startsWith("Kebab ")) k[+q.slice(8) - 1] += t.q; });
+    if (q.startsWith(ym)) {
+      x.items.forEach(t => {
+        const usesTort = (RS[t.n] || []).some(r => r[0] === tIdx);
+        if (usesTort || /kebab/i.test(t.n)) k[+q.slice(8) - 1] += t.q;
+      });
+    }
   });
   return c.d.map((v, i) => [i + 1, +v.toFixed(3), k[i], +(v - k[i]).toFixed(3)]);
 }
@@ -5547,6 +5554,8 @@ function stokRowsHtml(ym) {
 function sRing(ym) {
   const on = CFG.mode !== "manual";
   const isOwner = userRole === "owner";
+  const tortIdx = STOK.findIndex(s => /tortilla/i.test(s[0]));
+  const tortCalc = calc(tortIdx >= 0 ? tortIdx : 0, ym);
   const a = audit(ym), T1 = SM(a.map(r => r[1])), T2 = SM(a.map(r => r[2])), bd = a.filter(r => Math.abs(r[3]) > 0.01);
 
   return `
@@ -5584,14 +5593,29 @@ function sRing(ym) {
       <div class="card-hd" style="margin-bottom:6px">
         <div>
           <h2>Audit Anti-Bocor: Kulit Tortilla vs Kebab Terjual</h2>
-          <p class="card-sub">Bandingkan pemakaian kulit tortilla dengan jumlah kebab terjual di kasir (normal = selisih 0).</p>
+          <p class="card-sub">Bandingkan pemakaian kulit tortilla (otomatis + manual/opname fisik) dengan jumlah kebab terjual di kasir.</p>
         </div>
-        <span class="badge ${bd.length ? "bad" : "ok"}">${bd.length ? "ADA SELISIH" : "COCOK 100%"}</span>
+        <div class="flex-row" style="gap:8px">
+          ${isOwner ? `<button class="btn sm" type="button" onclick="openStockOpname('${ym}')">${ICO.clip} Cek Fisik</button>` : ""}
+          <span class="badge ${bd.length ? "bad" : "ok"}">${bd.length ? "ADA SELISIH" : "COCOK 100%"}</span>
+        </div>
       </div>
-      <div class="stats">
-        <div class="stat"><small>Tortilla Terpakai</small><b class="num">${f2(T1)} lembar</b></div>
-        <div class="stat"><small>Kebab Terjual</small><b class="num">${f2(T2)} porsi</b></div>
-        <div class="stat ${bd.length ? "bad" : "ok"}"><small>Selisih Bulan Ini</small><b class="num">${f2(T1 - T2)} lembar</b></div>
+      <div class="stats stats-3">
+        <div class="stat">
+          <small>Tortilla Terpakai</small>
+          <b class="num">${f2(T1)} lembar</b>
+          <span class="hint">Resep: ${f2(tortCalc.sa)} &middot; Manual/Opname: ${f2(tortCalc.sp)}</span>
+        </div>
+        <div class="stat">
+          <small>Kebab Terjual</small>
+          <b class="num">${f2(T2)} porsi</b>
+          <span class="hint">Total menu berbahan tortilla bulan ini</span>
+        </div>
+        <div class="stat ${bd.length ? "bad" : "ok"} stat-span-mob">
+          <small>Selisih Bulan Ini</small>
+          <b class="num">${f2(T1 - T2)} lembar</b>
+          <span class="hint">${bd.length ? "Cek catatan manual / hasil opname fisik" : "Normal (0 = tidak ada selisih)"}</span>
+        </div>
       </div>
       ${bd.length ? `<div class="alert-banner bad">Ditemukan selisih pada tanggal: ${bd.map(r => `Tgl ${r[0]} (${f2(r[3])})`).join(", ")}. Periksa catatan manual atau stok fisik.</div>` : ""}
     </div>
