@@ -6085,7 +6085,7 @@ function openIngredientManager(editIdx = null, keepTab = false) {
             ).join("")}
           </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end">
             <div>
               <label class="fld">Stok Awal</label>
               <input id="ing-awal" class="num" type="number" step="any" min="0" value="${isEdit ? A(editIdx) : 0}">
@@ -6096,13 +6096,13 @@ function openIngredientManager(editIdx = null, keepTab = false) {
             </div>
           </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end">
             <div>
               <label class="fld">Batas Minimal</label>
               <input id="ing-min" class="num" type="number" step="any" min="0" value="${isEdit ? Mn(editIdx) : 5}">
             </div>
             <div>
-              <label class="fld">Harga Beli / Satuan (Rp)</label>
+              <label class="fld">Harga Beli (Rp)</label>
               <input id="ing-cost" class="num" type="number" min="0" step="100" placeholder="0" value="${isEdit ? getUnitCost(editIdx) : 0}">
             </div>
           </div>
