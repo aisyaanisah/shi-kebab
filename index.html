@@ -756,11 +756,16 @@
     .empty p { margin: 0; font-size: 12.5px; }
 
     /* Modal & Toast */
+    @keyframes dlgPop {
+      from { opacity: 0; transform: translateY(8px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
     #dlg {
       position: fixed;
       inset: 0;
-      background: rgba(15, 12, 9, 0.58);
-      backdrop-filter: blur(3px);
+      background: rgba(15, 12, 9, 0.52);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -771,12 +776,13 @@
       background: var(--sf);
       border: 1px solid var(--bd);
       border-radius: 20px;
-      padding: 22px;
+      padding: 22px 24px;
       max-height: 90vh;
       overflow-y: auto;
       width: 100%;
-      max-width: 440px;
-      box-shadow: var(--shadow-lg);
+      max-width: 460px;
+      box-shadow: 0 20px 50px rgba(15, 12, 9, 0.22);
+      animation: dlgPop .16s cubic-bezier(0.22, 1, 0.36, 1);
       transition: max-width .18s ease;
     }
     #dlg .card-hd {
@@ -792,18 +798,20 @@
       min-width: 0;
     }
     #dlg .card-hd h2 {
-      font-size: 16.5px;
+      font-size: 17px;
       line-height: 1.25;
+      letter-spacing: -0.015em;
     }
     #dlg .card-hd .card-sub {
       margin-top: 3px;
       line-height: 1.4;
+      font-size: 12.5px;
     }
     #dlg .card-hd > button.ghost,
     #dlg .card-hd .btn.ghost[aria-label="Tutup"] {
-      width: 32px;
-      height: 32px;
-      min-width: 32px;
+      width: 34px;
+      height: 34px;
+      min-width: 34px;
       padding: 0 !important;
       border-radius: 10px;
       font-size: 20px !important;
@@ -817,6 +825,36 @@
     #dlg .card-hd .btn.ghost[aria-label="Tutup"]:hover {
       background: var(--bg2);
       color: var(--tx);
+    }
+    #dlg input:not([type="checkbox"]):not([type="file"]):not(.tbl-inp),
+    #dlg select {
+      height: 42px;
+    }
+    #dlg table input:not([type="checkbox"]) {
+      height: 34px;
+    }
+    #dlg .flex-row > input ~ .btn {
+      height: 42px;
+      padding: 0 13px;
+      flex-shrink: 0;
+    }
+    #dlg .stats .stat {
+      padding: 11px 13px;
+    }
+    #dlg .stats .stat b {
+      font-size: 17px;
+    }
+    #dlg form > .flex-row:last-child,
+    #dlg > div > .flex-row:last-child {
+      margin-top: 18px !important;
+      padding-top: 14px;
+      border-top: 1px solid var(--bd);
+      gap: 10px;
+    }
+    #dlg form > .flex-row:last-child .btn,
+    #dlg > div > .flex-row:last-child .btn {
+      height: 42px;
+      font-size: 13.5px;
     }
     #dlg > div.dlg-wide {
       max-width: 880px;
@@ -6602,15 +6640,15 @@ function openWhActionModal(idx, actionType) {
     </div>
 
     <form onsubmit="submitWhAction(event, ${idx}, '${actionType}')">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px;align-items:end">
         <div>
           <label class="fld" style="margin-top:0">Tanggal</label>
           <input id="wa-dt" type="date" value="${day}" required>
         </div>
         <div>
           <label class="fld" style="margin-top:0">Jumlah (${esc(s[1])})</label>
-          <div class="flex-row" style="gap:6px">
-            <input id="wa-qty" class="num" type="number" step="any" min="0.001" ${maxVal !== null ? `max="${maxVal}"` : ""} required placeholder="0" autofocus style="flex:1">
+          <div class="flex-row" style="gap:6px;flex-wrap:nowrap">
+            <input id="wa-qty" class="num" type="number" step="any" min="0.001" ${maxVal !== null ? `max="${maxVal}"` : ""} required placeholder="0" autofocus style="flex:1;min-width:0">
             ${maxVal > 0 ? `<button type="button" class="btn sm" onclick="$('wa-qty').value=${maxVal}">Semua</button>` : ""}
           </div>
         </div>
