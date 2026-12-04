@@ -5524,31 +5524,44 @@ function stok() {
   `;
 }
 
+let stokStatusFilter = "all"; // 'all' | 'AMAN' | 'RESTOCK' | 'HABIS'
 function stokRowsHtml(ym) {
   const isOwner = userRole === "owner";
   const cellVal = (i, k, v) => isOwner
-    ? `<input type="number" step="any" min="0" enterkeyhint="done" class="num" value="${v}" onchange="setS(${i},'${k}',this.value)" style="width:72px;padding:5px 7px;font-size:13px">`
+    ? `<input type="number" step="any" min="0" enterkeyhint="done" class="num" value="${v}" onchange="setS(${i},'${k}',this.value)" style="width:74px;padding:5px 7px;font-size:13px">`
     : `<span class="num">${f2(v)}</span>`;
   const sq = stokQ.trim().toLowerCase();
+  const colSpan = isOwner ? 7 : 6;
   const html = STOK.map((s, i) => {
     const c = calc(i, ym), [label, cls] = stt(i, c.s);
     if (onlyRestock && label === "AMAN") return "";
+    if (stokStatusFilter !== "all" && label !== stokStatusFilter) return "";
     if (sq && !s[0].toLowerCase().includes(sq) && !s[1].toLowerCase().includes(sq)) return "";
+    const totalMasuk = Mx(i) + c.b;
+    const totalTersedia = A(i) + totalMasuk;
+    const sisaCls = c.s <= 0 ? "bad" : c.s <= Mn(i) ? "warn" : "ok";
+    const pakaiSub = c.sp > 0 ? `<div class="mu" style="font-size:10.5px;font-weight:500">Resep ${f2(c.sa)} &middot; Man ${f2(c.sp)}</div>` : "";
+    if (isOwner) {
+      return `<tr>
+        <td><b>${i + 1}. ${esc(s[0])}</b><div class="mu" style="font-size:11px;font-weight:500">${esc(s[1])}</div></td>
+        <td>${cellVal(i, "a", A(i))}</td>
+        <td class="num ok">${totalMasuk > 0 ? "+" + f2(totalMasuk) : "0"}</td>
+        <td class="num">${c.t > 0 ? `<b class="bad">-${f2(c.t)}</b>${pakaiSub}` : `<span class="mu">0</span>`}</td>
+        <td class="num"><b class="${sisaCls}" style="font-size:14px">${f2(c.s)}</b></td>
+        <td>${cellVal(i, "n", Mn(i))}</td>
+        <td><span class="badge ${cls}">${label}</span></td>
+      </tr>`;
+    }
     return `<tr>
-      <td><b>${i + 1}. ${esc(s[0])}</b></td>
-      <td class="mu">${esc(s[1])}</td>
-      <td>${cellVal(i, "a", A(i))}</td>
-      <td>${cellVal(i, "m", Mx(i))}</td>
-      <td class="num">${f2(c.b)}</td>
-      <td class="num">${f2(c.sa)}</td>
-      <td class="num">${f2(c.sp)}</td>
-      <td class="num"><b>${f2(c.t)}</b></td>
-      <td class="num"><b>${f2(c.s)}</b></td>
-      <td>${cellVal(i, "n", Mn(i))}</td>
+      <td><b>${i + 1}. ${esc(s[0])}</b><div class="mu" style="font-size:11px;font-weight:500">${esc(s[1])}</div></td>
+      <td class="num">${totalTersedia > 0 ? `<span class="ok">${f2(totalTersedia)}</span>` : `<span class="mu">0</span>`}</td>
+      <td class="num">${c.t > 0 ? `<b>${f2(c.t)}</b>${pakaiSub}` : `<span class="mu">0</span>`}</td>
+      <td class="num"><b class="${sisaCls}" style="font-size:14px">${f2(c.s)}</b></td>
+      <td class="num mu">${f2(Mn(i))}</td>
       <td><span class="badge ${cls}">${label}</span></td>
     </tr>`;
   }).join("");
-  return html || `<tr><td colspan="11"><div class="empty"><b>Bahan tidak ditemukan</b><p>Coba kata kunci lain atau nonaktifkan filter restock.</p></div></td></tr>`;
+  return html || `<tr><td colspan="${colSpan}"><div class="empty"><b>Bahan tidak ditemukan</b><p>Coba kata kunci lain atau ubah filter status di atas.</p></div></td></tr>`;
 }
 
 function sRing(ym) {
@@ -5557,14 +5570,29 @@ function sRing(ym) {
   const tortIdx = STOK.findIndex(s => /tortilla/i.test(s[0]));
   const tortCalc = calc(tortIdx >= 0 ? tortIdx : 0, ym);
   const a = audit(ym), T1 = SM(a.map(r => r[1])), T2 = SM(a.map(r => r[2])), bd = a.filter(r => Math.abs(r[3]) > 0.01);
+  const blnLabel = new Date(ym + "-15T12:00:00").toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+  const dayNum = +day.slice(8);
+  const todayKebab = (a[dayNum - 1] && a[dayNum - 1][2]) || 0;
+
+  let cntAman = 0, cntRestock = 0, cntHabis = 0;
+  STOK.forEach((_, i) => {
+    const st = stt(i, calc(i, ym).s)[0];
+    if (st === "AMAN") cntAman++;
+    else if (st === "RESTOCK") cntRestock++;
+    else cntHabis++;
+  });
 
   return `
+    <div class="cats" style="margin:2px 0 10px">
+      <button type="button" class="chip sm ${stokStatusFilter === "all" && !onlyRestock ? "on" : ""}" onclick="stokStatusFilter='all';onlyRestock=false;render()">Semua <span class="cnt">${STOK.length}</span></button>
+      <button type="button" class="chip sm ${stokStatusFilter === "AMAN" ? "on" : ""}" onclick="stokStatusFilter='AMAN';onlyRestock=false;render()">Aman <span class="cnt">${cntAman}</span></button>
+      <button type="button" class="chip sm ${stokStatusFilter === "RESTOCK" ? "on" : ""}" onclick="stokStatusFilter='RESTOCK';onlyRestock=false;render()">Restock <span class="cnt">${cntRestock}</span></button>
+      <button type="button" class="chip sm ${stokStatusFilter === "HABIS" ? "on" : ""}" onclick="stokStatusFilter='HABIS';onlyRestock=false;render()">Habis <span class="cnt">${cntHabis}</span></button>
+    </div>
+
     <div class="toolbar-row">
       <div class="flex-row">
         <input class="toolbar-search" placeholder="Cari bahan baku..." value="${esc(stokQ)}" oninput="stokQ=this.value;$('stok-tbody').innerHTML=stokRowsHtml('${ym}')">
-        <button class="chip sm btn-ico-mob ${onlyRestock ? "on" : ""}" title="Filter Perlu Restock" aria-label="Filter Perlu Restock" onclick="onlyRestock=!onlyRestock;render()">
-          ${onlyRestock ? ICO.check : ICO.filter}<span class="ico-lbl"> Perlu Restock</span>
-        </button>
       </div>
       <div class="flex-row">
         ${isOwner
@@ -5578,12 +5606,13 @@ function sRing(ym) {
       </div>
     </div>
 
-    ${isOwner ? `<div class="mu" style="font-size:11.5px;margin:-4px 0 8px">Tips: Ubah angka <b>Awal</b> / <b>Masuk</b> / <b>Batas Min</b> lalu tekan <b>Enter</b> atau ketuk di luar kolom untuk konfirmasi simpan.</div>` : ""}
-    <div class="mu mob-scroll-hint" style="display:none;font-size:11.5px;margin:-4px 0 8px">Geser tabel ke kanan &rarr; untuk melihat <b>Sisa</b> &amp; <b>Status</b>.</div>
+    ${isOwner ? `<div class="mu" style="font-size:11.5px;margin:-4px 0 8px">Tips: Ubah angka <b>Awal</b> / <b>Batas Min</b> lalu tekan <b>Enter</b> atau ketuk di luar kolom untuk konfirmasi simpan.</div>` : ""}
     <div class="tbl-wrap">
       <table>
         <thead>
-          <tr><th>Bahan Baku</th><th>Satuan</th><th>Awal</th><th>Masuk</th><th>Belanja</th><th>Otomatis</th><th>Manual</th><th>Terpakai</th><th>Sisa</th><th>Batas Min</th><th>Status</th></tr>
+          ${isOwner
+            ? `<tr><th>Bahan Baku</th><th>Awal</th><th>Masuk / Kirim</th><th>Terpakai</th><th>Sisa Stok</th><th>Batas Min</th><th>Status</th></tr>`
+            : `<tr><th>Bahan Baku</th><th>Stok Masuk</th><th>Terpakai</th><th>Sisa Stok</th><th>Min</th><th>Status</th></tr>`}
         </thead>
         <tbody id="stok-tbody">${stokRowsHtml(ym)}</tbody>
       </table>
@@ -5593,7 +5622,7 @@ function sRing(ym) {
       <div class="card-hd" style="margin-bottom:6px">
         <div>
           <h2>Audit Anti-Bocor: Kulit Tortilla vs Kebab Terjual</h2>
-          <p class="card-sub">Bandingkan pemakaian kulit tortilla (otomatis + manual/opname fisik) dengan jumlah kebab terjual di kasir.</p>
+          <p class="card-sub">Akumulasi bulan <b>${esc(blnLabel)}</b> &middot; Bandingkan pemakaian kulit tortilla dengan total kebab terjual di kasir.</p>
         </div>
         <div class="flex-row" style="gap:8px">
           ${isOwner ? `<button class="btn sm" type="button" onclick="openStockOpname('${ym}')">${ICO.clip} Cek Fisik</button>` : ""}
@@ -5602,22 +5631,24 @@ function sRing(ym) {
       </div>
       <div class="stats stats-3">
         <div class="stat">
-          <small>Tortilla Terpakai</small>
+          <small>Tortilla Terpakai (${esc(blnLabel)})</small>
           <b class="num">${f2(T1)} lembar</b>
-          <span class="hint">Resep: ${f2(tortCalc.sa)} &middot; Manual/Opname: ${f2(tortCalc.sp)}</span>
+          <span class="hint">Resep: ${f2(tortCalc.sa)} lbr &middot; Manual/Opname: ${f2(tortCalc.sp)} lbr</span>
         </div>
         <div class="stat">
-          <small>Kebab Terjual</small>
+          <small>Kebab Terjual (${esc(blnLabel)})</small>
           <b class="num">${f2(T2)} porsi</b>
-          <span class="hint">Total menu berbahan tortilla bulan ini</span>
+          <span class="hint">Tanggal ${dayNum}: ${f2(todayKebab)} porsi &middot; Total akumulasi 1 bulan</span>
         </div>
         <div class="stat ${bd.length ? "bad" : "ok"} stat-span-mob">
           <small>Selisih Bulan Ini</small>
           <b class="num">${f2(T1 - T2)} lembar</b>
-          <span class="hint">${bd.length ? "Cek catatan manual / hasil opname fisik" : "Normal (0 = tidak ada selisih)"}</span>
+          <span class="hint">${bd.length ? "Cek catatan manual / hasil opname fisik" : "Normal (0 = belum ada selisih tercatat)"}</span>
         </div>
       </div>
-      ${bd.length ? `<div class="alert-banner bad">Ditemukan selisih pada tanggal: ${bd.map(r => `Tgl ${r[0]} (${f2(r[3])})`).join(", ")}. Periksa catatan manual atau stok fisik.</div>` : ""}
+      ${bd.length
+        ? `<div class="alert-banner bad">Ditemukan selisih pada tanggal: ${bd.map(r => `Tgl ${r[0]} (${f2(r[3])})`).join(", ")}. Periksa catatan manual atau stok fisik.</div>`
+        : `<p class="mu" style="font-size:12px;margin:4px 0 0;line-height:1.45"><b>Keterangan:</b> Angka di atas adalah akumulasi seluruh transaksi lunas sepanjang <b>${esc(blnLabel)}</b> (1 kebab = 1 lembar tortilla). Selisih akan terdeteksi jika ada kulit tortilla rusak/terbuang di <b>Catat Manual</b> atau saat <b>Cek Fisik (Stock Opname)</b> menemukan sisa fisik lebih sedikit dari hitungan kasir.</p>`}
     </div>
   `;
 }
