@@ -5676,8 +5676,9 @@ function getFilteredStok(ym) {
 function goStokPage(p) {
   stokPage = p;
   const ym = day.slice(0, 7);
+  const perPage = stokCat === "Semua" ? STOK_PER_PAGE : 999;
   if ($("stok-tbody")) $("stok-tbody").innerHTML = stokRowsHtml(ym);
-  if ($("stok-pager")) $("stok-pager").innerHTML = pagerHtml(getFilteredStok(ym).length, stokPage, STOK_PER_PAGE, "goStokPage");
+  if ($("stok-pager")) $("stok-pager").innerHTML = pagerHtml(getFilteredStok(ym).length, stokPage, perPage, "goStokPage");
 }
 
 function stokRowsHtml(ym) {
@@ -5687,10 +5688,11 @@ function stokRowsHtml(ym) {
     : `<span class="num">${f2(v)}</span>`;
   const colSpan = isOwner ? 8 : 6;
   const list = getFilteredStok(ym);
-  const pages = Math.max(1, Math.ceil(list.length / STOK_PER_PAGE));
+  const perPage = stokCat === "Semua" ? STOK_PER_PAGE : 999;
+  const pages = Math.max(1, Math.ceil(list.length / perPage));
   if (stokPage > pages) stokPage = pages;
-  const start = (stokPage - 1) * STOK_PER_PAGE;
-  const slice = list.slice(start, start + STOK_PER_PAGE);
+  const start = (stokPage - 1) * perPage;
+  const slice = list.slice(start, start + perPage);
   const html = slice.map(({ s, i, c }) => {
     const [label, cls] = stt(i, c.s);
     const totalMasuk = Mx(i) + c.b;
@@ -5818,7 +5820,7 @@ function sRing(ym) {
         <tbody id="stok-tbody">${stokRowsHtml(ym)}</tbody>
       </table>
     </div>
-    <div id="stok-pager">${pagerHtml(getFilteredStok(ym).length, stokPage, STOK_PER_PAGE, "goStokPage")}</div>
+    <div id="stok-pager">${pagerHtml(getFilteredStok(ym).length, stokPage, stokCat === "Semua" ? STOK_PER_PAGE : 999, "goStokPage")}</div>
   `;
 }
 
@@ -6594,17 +6596,19 @@ function getFilteredWh() {
 
 function goWhPage(p) {
   whPage = p;
+  const perPage = whCat === "Semua" ? STOK_PER_PAGE : 999;
   if ($("wh-tbody")) $("wh-tbody").innerHTML = whRowsHtml();
-  if ($("wh-pager")) $("wh-pager").innerHTML = pagerHtml(getFilteredWh().length, whPage, STOK_PER_PAGE, "goWhPage");
+  if ($("wh-pager")) $("wh-pager").innerHTML = pagerHtml(getFilteredWh().length, whPage, perPage, "goWhPage");
 }
 
 function whRowsHtml() {
   const inp = (i, k, v) => `<input type="number" step="any" min="0" enterkeyhint="done" class="num" value="${v}" onchange="setWS(${i},'${k}',this.value)" style="width:76px;padding:5px 7px;font-size:13px">`;
   const list = getFilteredWh();
-  const pages = Math.max(1, Math.ceil(list.length / STOK_PER_PAGE));
+  const perPage = whCat === "Semua" ? STOK_PER_PAGE : 999;
+  const pages = Math.max(1, Math.ceil(list.length / perPage));
   if (whPage > pages) whPage = pages;
-  const start = (whPage - 1) * STOK_PER_PAGE;
-  const html = list.slice(start, start + STOK_PER_PAGE).map(({ s, i, c }) => {
+  const start = (whPage - 1) * perPage;
+  const html = list.slice(start, start + perPage).map(({ s, i, c }) => {
     const [label, cls] = wstt(i, c.sisa);
     const sisaCls = c.sisa <= 0 ? "bad" : c.sisa <= WMn(i) ? "warn" : "ok";
     return `<tr>
@@ -6661,7 +6665,7 @@ function wRing() {
         <tbody id="wh-tbody">${whRowsHtml()}</tbody>
       </table>
     </div>
-    <div id="wh-pager">${pagerHtml(getFilteredWh().length, whPage, STOK_PER_PAGE, "goWhPage")}</div>
+    <div id="wh-pager">${pagerHtml(getFilteredWh().length, whPage, whCat === "Semua" ? STOK_PER_PAGE : 999, "goWhPage")}</div>
   `;
 }
 
@@ -6829,15 +6833,113 @@ function openWhHistoryModal() {
                   </div>
                   <div class="mu" style="font-size:12px;margin-top:3px">${esc(w.note || "Dicatat oleh Owner")}</div>
                 </div>
-                <div class="flex-row" style="flex-shrink:0;gap:8px">
-                  <b class="num ${isSend ? "bad" : "ok"}" style="font-size:13.5px">${isSend ? "-" : "+"}${f2(w.q)} ${esc(STOK[w.i] ? STOK[w.i][1] : "")}</b>
-                  <button class="btn sm danger" type="button" onclick="confirmDelWh(${w.ts}, ${w.sbId || "null"})">${ICO.trash}</button>
+                <div class="flex-row" style="flex-shrink:0;gap:6px">
+                  <b class="num ${isSend ? "bad" : "ok"}" style="font-size:13.5px;margin-right:2px">${isSend ? "-" : "+"}${f2(w.q)} ${esc(STOK[w.i] ? STOK[w.i][1] : "")}</b>
+                  <button class="btn sm" type="button" title="Edit jumlah / catatan" onclick="openEditWhModal(${w.ts})">${ICO.edit} Edit</button>
+                  <button class="btn sm danger" type="button" style="width:32px;padding:0" title="Hapus mutasi" onclick="confirmDelWh(${w.ts}, ${w.sbId || "null"})">${ICO.trash}</button>
                 </div>
               </div>`;
           }).join("")
         : `<div class="empty"><b>Belum ada riwayat gudang bulan ini</b><p>Gunakan tombol <b>+ Belanja</b>, <b>Kirim</b>, atau <b>Retur</b> di tabel stok.</p></div>`}
     </div>
   `, true);
+}
+
+function openEditWhModal(ts) {
+  const w = WH.find(x => x.ts === ts);
+  if (!w || !STOK[w.i]) return;
+  const s = STOK[w.i];
+  const isBuy = w.t === "purchase";
+  const isSend = w.t === "transfer_to_outlet";
+  const lbl = isBuy ? "Belanja Gudang" : isSend ? "Kirim ke Outlet" : "Retur dari Outlet";
+  const dtStr = dk(w.ts);
+
+  openDlg(`
+    <div class="card-hd">
+      <div>
+        <h2>Edit ${lbl}</h2>
+        <p class="card-sub"><b>${esc(s[0])}</b> (${esc(s[1])}) &middot; Perubahan otomatis menyesuaikan saldo Gudang${!isBuy ? " &amp; Outlet" : ""}.</p>
+      </div>
+      <button class="btn ghost sm" onclick="openWhHistoryModal()" aria-label="Tutup">&times;</button>
+    </div>
+    <form onsubmit="saveEditWh(event, ${ts})">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end">
+        <div>
+          <label class="fld" style="margin-top:0">Tanggal</label>
+          <input id="ew-dt" type="date" value="${dtStr}" required>
+        </div>
+        <div>
+          <label class="fld" style="margin-top:0">Jumlah (${esc(s[1])})</label>
+          <input id="ew-qty" class="num" type="number" step="any" min="0.001" required value="${w.q}">
+        </div>
+      </div>
+      <label class="fld">Catatan</label>
+      <input id="ew-note" value="${esc(w.note || "")}" placeholder="Catatan mutasi">
+      <div class="flex-row">
+        <button class="btn" type="button" style="flex:1" onclick="openWhHistoryModal()">Batal</button>
+        <button class="btn pri" type="submit" style="flex:1">${ICO.check} Simpan Perubahan</button>
+      </div>
+    </form>
+  `);
+}
+
+async function saveEditWh(e, ts) {
+  e.preventDefault();
+  if (isBusy) return;
+  const w = WH.find(x => x.ts === ts);
+  if (!w || !STOK[w.i]) return;
+  const newQ = +$("ew-qty").value;
+  if (!newQ || newQ <= 0) return toast("Jumlah harus lebih dari 0.", "bad");
+  const newDt = $("ew-dt").value || dk(w.ts);
+  const newNote = ($("ew-note")?.value || "").trim();
+  const isSend = w.t === "transfer_to_outlet";
+  const isRet = w.t === "adjustment";
+
+  // Validasi kecukupan stok jika jumlah kirim/retur diperbesar
+  const delta = newQ - w.q;
+  if (isSend && delta > 0) {
+    const sisaWh = calcWh(w.i).sisa;
+    if (delta > sisaWh + 0.0001) return toast(`Sisa gudang tidak cukup untuk menambah kiriman (sisa: ${f2(sisaWh)}).`, "bad");
+  }
+  if (isRet && delta > 0) {
+    const sisaOut = calc(w.i, newDt.slice(0, 7)).s;
+    if (delta > sisaOut + 0.0001) return toast(`Sisa outlet tidak cukup untuk menambah retur (sisa: ${f2(sisaOut)}).`, "bad");
+  }
+
+  isBusy = true;
+  try {
+    if (sb && sbConnected && w.sbId) {
+      const { error } = await sb.from("warehouse_movements").update({
+        business_date: newDt,
+        qty: isSend ? -newQ : newQ,
+        note: newNote
+      }).eq("id", w.sbId);
+      if (error) return toast("Gagal update di cloud: " + error.message, "bad");
+      if (isSend || isRet) {
+        await sb.from("stock_movements").update({
+          business_date: newDt,
+          qty: isSend ? newQ : -newQ,
+          note: newNote
+        }).eq("warehouse_movement_id", w.sbId);
+      }
+      await pullFromSupabase();
+    } else {
+      const oldTs = w.ts;
+      w.q = newQ;
+      w.note = newNote;
+      w.ts = new Date(newDt + "T12:00:00").getTime() + (oldTs % 1000);
+      sv("wh", WH);
+      if (isSend || isRet) {
+        const linked = SL.find(l => l.ts === oldTs + 1);
+        if (linked) { linked.q = newQ; linked.note = newNote; linked.ts = w.ts + 1; sv("sl", SL); }
+      }
+    }
+    toast("Riwayat gudang berhasil diperbarui!", "ok");
+    openWhHistoryModal();
+    gudang();
+  } finally {
+    isBusy = false;
+  }
 }
 
 function quickFillWh(idx, type) {
