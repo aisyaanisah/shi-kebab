@@ -2151,7 +2151,8 @@ const ICO = {
   qr: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M17 17h4v4h-4z"/><path d="M14 20h1"/><path d="M20 14h1"/></svg>`,
   chevL: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`,
   chevR: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`,
-  arrowR: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`
+  arrowR: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`,
+  undo: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>`
 };
 const rp = n => "Rp " + Math.round(Number(n) || 0).toLocaleString("id-ID");
 const rpShort = n => {
@@ -3295,6 +3296,50 @@ async function submitPublicOrder() {
   }
 }
 
+const AUTO_TBL_PAGES = {};
+const AUTO_TBL_PER_PAGE = 10;
+
+function applyAutoTablePage(key, page) {
+  AUTO_TBL_PAGES[key] = page;
+  const wrap = document.querySelector(`.tbl-wrap[data-apg="${key}"]`);
+  if (!wrap) return;
+  const tbody = wrap.querySelector("tbody");
+  if (!tbody) return;
+  const allRows = Array.from(tbody.children).filter(tr => tr.tagName === "TR");
+  const dataRows = allRows.filter(tr => !tr.querySelector(".empty") && !/^Total\b/i.test((tr.cells[0]?.textContent || "").trim()));
+  const total = dataRows.length;
+  const pages = Math.max(1, Math.ceil(total / AUTO_TBL_PER_PAGE));
+  const cur = Math.min(Math.max(1, page || 1), pages);
+  AUTO_TBL_PAGES[key] = cur;
+  const start = (cur - 1) * AUTO_TBL_PER_PAGE;
+  const end = start + AUTO_TBL_PER_PAGE;
+  dataRows.forEach((tr, idx) => {
+    tr.style.display = (idx >= start && idx < end) ? "" : "none";
+  });
+  let pEl = wrap.nextElementSibling;
+  if (!pEl || !pEl.classList.contains("auto-pager")) {
+    pEl = document.createElement("div");
+    pEl.className = "auto-pager";
+    wrap.insertAdjacentElement("afterend", pEl);
+  }
+  pEl.innerHTML = total > AUTO_TBL_PER_PAGE
+    ? pagerHtml(total, cur, AUTO_TBL_PER_PAGE, `p=>applyAutoTablePage('${key}',p)`).replace(/onclick="p=>applyAutoTablePage\('([^']+)',p\)\((\d+)\)"/g, `onclick="applyAutoTablePage('$1',$2)"`)
+    : "";
+}
+
+function autoPaginateTables() {
+  const root = $("v");
+  if (!root) return;
+  const wraps = root.querySelectorAll(".tbl-wrap");
+  wraps.forEach((wrap, idx) => {
+    const tbody = wrap.querySelector("tbody");
+    if (!tbody || tbody.id === "stok-tbody" || tbody.id === "wh-tbody") return;
+    const key = `${tab}_${sub}_${wsub}_${msub}_${idx}`;
+    wrap.setAttribute("data-apg", key);
+    applyAutoTablePage(key, AUTO_TBL_PAGES[key] || 1);
+  });
+}
+
 // ==================== RENDER ROUTER ====================
 function render() {
   if (!allowedTabIds().includes(tab)) tab = defaultTabForRole();
@@ -3308,6 +3353,7 @@ function render() {
   else if (tab === "w") gudang();
   else if (tab === "m") menuPromoOwner();
   else setting();
+  autoPaginateTables();
 }
 
 // ==================== TAB 1: KASIR ====================
@@ -3318,7 +3364,11 @@ function openCartDrawer(open) {
   if (b) b.classList.toggle("open", open);
 }
 
-let histQ = "", histMeth = "all";
+let histQ = "", histMeth = "all", histPage = 1;
+function goHistPage(p) {
+  histPage = p;
+  renderKasirHistoryList();
+}
 function riwayatKasir() {
   const today = dk(Date.now());
   const T = TX.filter(x => dk(x.ts) === today);
@@ -3346,16 +3396,17 @@ function riwayatKasir() {
 
         <div class="search-wrap" style="margin:12px 0 8px">
           <svg class="srch-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="hist-q" placeholder="Cari no struk atau nama menu..." value="${esc(histQ)}" oninput="histQ=this.value;renderKasirHistoryList()">
-          ${histQ ? `<button class="search-clear" type="button" onclick="histQ='';riwayatKasir()">&times;</button>` : ""}
+          <input id="hist-q" placeholder="Cari no struk atau nama menu..." value="${esc(histQ)}" oninput="histQ=this.value;histPage=1;renderKasirHistoryList()">
+          ${histQ ? `<button class="search-clear" type="button" onclick="histQ='';histPage=1;riwayatKasir()">&times;</button>` : ""}
         </div>
 
         <div class="cats" style="margin-bottom:12px">
-          <button type="button" class="chip sm ${histMeth === "all" ? "on" : ""}" onclick="histMeth='all';riwayatKasir()">Semua</button>
-          ${METHODS.map(m => `<button type="button" class="chip sm ${histMeth === m.code ? "on" : ""}" onclick="histMeth='${m.code}';riwayatKasir()">${m.label}</button>`).join("")}
+          <button type="button" class="chip sm ${histMeth === "all" ? "on" : ""}" onclick="histMeth='all';histPage=1;riwayatKasir()">Semua</button>
+          ${METHODS.map(m => `<button type="button" class="chip sm ${histMeth === m.code ? "on" : ""}" onclick="histMeth='${m.code}';histPage=1;riwayatKasir()">${m.label}</button>`).join("")}
         </div>
 
         <div id="hist-list" style="display:flex;flex-direction:column;gap:8px"></div>
+        <div id="hist-pager"></div>
       </section>
     </main>
   `;
@@ -3384,10 +3435,16 @@ function renderKasirHistoryList() {
 
   if (!rows.length) {
     box.innerHTML = `<div class="empty"><b>Belum ada transaksi yang cocok</b><p>${histQ || histMeth !== "all" ? "Coba ubah kata kunci atau pilih metode Semua." : "Transaksi yang selesai dibayar hari ini akan muncul di sini."}</p></div>`;
+    if ($("hist-pager")) $("hist-pager").innerHTML = "";
     return;
   }
 
-  box.innerHTML = rows.map(x => {
+  const pages = Math.max(1, Math.ceil(rows.length / AUTO_TBL_PER_PAGE));
+  if (histPage > pages) histPage = pages;
+  const start = (histPage - 1) * AUTO_TBL_PER_PAGE;
+  const slice = rows.slice(start, start + AUTO_TBL_PER_PAGE);
+
+  box.innerHTML = slice.map(x => {
     const itemsSummary = (x.items || []).map(i => `${i.q}x ${esc(i.n)}`).join(", ");
     const waktu = new Date(x.ts).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
     return `
@@ -3409,6 +3466,7 @@ function renderKasirHistoryList() {
       </div>
     `;
   }).join("");
+  if ($("hist-pager")) $("hist-pager").innerHTML = pagerHtml(rows.length, histPage, AUTO_TBL_PER_PAGE, "goHistPage");
 }
 
 let editPayChoice = "cash";
@@ -5207,6 +5265,7 @@ function rekap() {
       </div>
     </main>
   `;
+  autoPaginateTables();
 }
 
 async function addEx(targetDate = null) {
@@ -5522,21 +5581,67 @@ function stok() {
       </section>
     </main>
   `;
+  autoPaginateTables();
 }
 
 let stokStatusFilter = "all"; // 'all' | 'AMAN' | 'RESTOCK' | 'HABIS'
+let stokPage = 1, whPage = 1;
+const STOK_PER_PAGE = 10;
+
+function pagerHtml(total, page, perPage, fnName) {
+  const pages = Math.max(1, Math.ceil(total / perPage));
+  const cur = Math.min(Math.max(1, page), pages);
+  if (total <= perPage) {
+    return total ? `<div class="mu" style="font-size:12px;margin-top:8px">Menampilkan ${total} bahan</div>` : "";
+  }
+  const from = (cur - 1) * perPage + 1;
+  const to = Math.min(total, cur * perPage);
+  const nums = [];
+  for (let p = 1; p <= pages; p++) {
+    nums.push(`<button type="button" class="btn sm ${p === cur ? "pri" : ""}" style="min-width:34px;padding:0 8px" onclick="${fnName}(${p})">${p}</button>`);
+  }
+  return `
+    <div class="flex-row" style="justify-content:space-between;margin-top:10px;gap:8px;flex-wrap:wrap">
+      <span class="mu" style="font-size:12px">Menampilkan <b>${from}&ndash;${to}</b> dari <b>${total}</b> bahan</span>
+      <div class="flex-row" style="gap:4px">
+        <button type="button" class="btn sm" style="width:34px;padding:0" ${cur <= 1 ? "disabled" : ""} onclick="${fnName}(${cur - 1})" aria-label="Halaman sebelumnya">${ICO.chevL}</button>
+        ${nums.join("")}
+        <button type="button" class="btn sm" style="width:34px;padding:0" ${cur >= pages ? "disabled" : ""} onclick="${fnName}(${cur + 1})" aria-label="Halaman berikutnya">${ICO.chevR}</button>
+      </div>
+    </div>`;
+}
+
+function getFilteredStok(ym) {
+  const sq = stokQ.trim().toLowerCase();
+  return STOK.map((s, i) => ({ s, i, c: calc(i, ym) })).filter(({ s, i, c }) => {
+    const [label] = stt(i, c.s);
+    if (onlyRestock && label === "AMAN") return false;
+    if (stokStatusFilter !== "all" && label !== stokStatusFilter) return false;
+    if (sq && !s[0].toLowerCase().includes(sq) && !s[1].toLowerCase().includes(sq)) return false;
+    return true;
+  });
+}
+
+function goStokPage(p) {
+  stokPage = p;
+  const ym = day.slice(0, 7);
+  if ($("stok-tbody")) $("stok-tbody").innerHTML = stokRowsHtml(ym);
+  if ($("stok-pager")) $("stok-pager").innerHTML = pagerHtml(getFilteredStok(ym).length, stokPage, STOK_PER_PAGE, "goStokPage");
+}
+
 function stokRowsHtml(ym) {
   const isOwner = userRole === "owner";
   const cellVal = (i, k, v) => isOwner
     ? `<input type="number" step="any" min="0" enterkeyhint="done" class="num" value="${v}" onchange="setS(${i},'${k}',this.value)" style="width:74px;padding:5px 7px;font-size:13px">`
     : `<span class="num">${f2(v)}</span>`;
-  const sq = stokQ.trim().toLowerCase();
-  const colSpan = isOwner ? 7 : 6;
-  const html = STOK.map((s, i) => {
-    const c = calc(i, ym), [label, cls] = stt(i, c.s);
-    if (onlyRestock && label === "AMAN") return "";
-    if (stokStatusFilter !== "all" && label !== stokStatusFilter) return "";
-    if (sq && !s[0].toLowerCase().includes(sq) && !s[1].toLowerCase().includes(sq)) return "";
+  const colSpan = isOwner ? 8 : 6;
+  const list = getFilteredStok(ym);
+  const pages = Math.max(1, Math.ceil(list.length / STOK_PER_PAGE));
+  if (stokPage > pages) stokPage = pages;
+  const start = (stokPage - 1) * STOK_PER_PAGE;
+  const slice = list.slice(start, start + STOK_PER_PAGE);
+  const html = slice.map(({ s, i, c }) => {
+    const [label, cls] = stt(i, c.s);
     const totalMasuk = Mx(i) + c.b;
     const totalTersedia = A(i) + totalMasuk;
     const sisaCls = c.s <= 0 ? "bad" : c.s <= Mn(i) ? "warn" : "ok";
@@ -5550,6 +5655,11 @@ function stokRowsHtml(ym) {
         <td class="num"><b class="${sisaCls}" style="font-size:14px">${f2(c.s)}</b></td>
         <td>${cellVal(i, "n", Mn(i))}</td>
         <td><span class="badge ${cls}">${label}</span></td>
+        <td>
+          <div class="flex-row" style="justify-content:flex-end">
+            <button class="btn sm" type="button" ${c.s <= 0 ? "disabled" : ""} title="Kembalikan stok outlet ke gudang" onclick="openWhActionModal(${i},'return_from_outlet')">${ICO.undo} Retur</button>
+          </div>
+        </td>
       </tr>`;
     }
     return `<tr>
@@ -5617,15 +5727,15 @@ function sRing(ym) {
     </div>
 
     <div class="cats" style="margin:2px 0 10px">
-      <button type="button" class="chip sm ${stokStatusFilter === "all" && !onlyRestock ? "on" : ""}" onclick="stokStatusFilter='all';onlyRestock=false;render()">Semua <span class="cnt">${STOK.length}</span></button>
-      <button type="button" class="chip sm ${stokStatusFilter === "AMAN" ? "on" : ""}" onclick="stokStatusFilter='AMAN';onlyRestock=false;render()">Aman <span class="cnt">${cntAman}</span></button>
-      <button type="button" class="chip sm ${stokStatusFilter === "RESTOCK" ? "on" : ""}" onclick="stokStatusFilter='RESTOCK';onlyRestock=false;render()">Restock <span class="cnt">${cntRestock}</span></button>
-      <button type="button" class="chip sm ${stokStatusFilter === "HABIS" ? "on" : ""}" onclick="stokStatusFilter='HABIS';onlyRestock=false;render()">Habis <span class="cnt">${cntHabis}</span></button>
+      <button type="button" class="chip sm ${stokStatusFilter === "all" && !onlyRestock ? "on" : ""}" onclick="stokStatusFilter='all';onlyRestock=false;stokPage=1;render()">Semua <span class="cnt">${STOK.length}</span></button>
+      <button type="button" class="chip sm ${stokStatusFilter === "AMAN" ? "on" : ""}" onclick="stokStatusFilter='AMAN';onlyRestock=false;stokPage=1;render()">Aman <span class="cnt">${cntAman}</span></button>
+      <button type="button" class="chip sm ${stokStatusFilter === "RESTOCK" ? "on" : ""}" onclick="stokStatusFilter='RESTOCK';onlyRestock=false;stokPage=1;render()">Restock <span class="cnt">${cntRestock}</span></button>
+      <button type="button" class="chip sm ${stokStatusFilter === "HABIS" ? "on" : ""}" onclick="stokStatusFilter='HABIS';onlyRestock=false;stokPage=1;render()">Habis <span class="cnt">${cntHabis}</span></button>
     </div>
 
     <div class="toolbar-row">
       <div class="flex-row">
-        <input class="toolbar-search" placeholder="Cari bahan baku..." value="${esc(stokQ)}" oninput="stokQ=this.value;$('stok-tbody').innerHTML=stokRowsHtml('${ym}')">
+        <input class="toolbar-search" placeholder="Cari bahan baku..." value="${esc(stokQ)}" oninput="stokQ=this.value;goStokPage(1)">
       </div>
       <div class="flex-row">
         ${isOwner
@@ -5644,12 +5754,13 @@ function sRing(ym) {
       <table>
         <thead>
           ${isOwner
-            ? `<tr><th>Bahan Baku</th><th>Awal</th><th>Masuk / Kirim</th><th>Terpakai</th><th>Sisa Stok</th><th>Batas Min</th><th>Status</th></tr>`
+            ? `<tr><th>Bahan Baku</th><th>Awal</th><th>Masuk / Kirim</th><th>Terpakai</th><th>Sisa Stok</th><th>Batas Min</th><th>Status</th><th>Aksi</th></tr>`
             : `<tr><th>Bahan Baku</th><th>Stok Masuk</th><th>Terpakai</th><th>Sisa Stok</th><th>Min</th><th>Status</th></tr>`}
         </thead>
         <tbody id="stok-tbody">${stokRowsHtml(ym)}</tbody>
       </table>
     </div>
+    <div id="stok-pager">${pagerHtml(getFilteredStok(ym).length, stokPage, STOK_PER_PAGE, "goStokPage")}</div>
   `;
 }
 
@@ -6348,6 +6459,7 @@ async function confirmSetWS(i, k, val) {
 }
 
 function gudang() {
+  if (wsub === "c") wsub = "r";
   const ym = day.slice(0, 7);
   const lowWh = STOK.map((s, i) => ({ name: s[0], st: wstt(i, calcWh(i).sisa)[0] })).filter(x => x.st !== "AMAN");
 
@@ -6357,15 +6469,15 @@ function gudang() {
         <div class="card-hd">
           <div>
             <h2>Stok Gudang &amp; Distribusi</h2>
-            <p class="card-sub">Kelola stok pusat, kirim bahan ke outlet (otomatis masuk Stok Outlet), dan atur resep.</p>
+            <p class="card-sub">Kelola stok pusat, belanja/kirim ke outlet langsung dari baris bahan, retur dari outlet, dan atur resep.</p>
           </div>
           <div class="stok-tools">
             <div class="date-grp">
               <input type="date" value="${day}" style="flex:1;width:auto" onchange="day=this.value;gudang()">
               <button class="btn sm" onclick="day=dk(Date.now());gudang()">Hari Ini</button>
             </div>
-            <div class="stok-subtabs" style="grid-template-columns:repeat(4,1fr)">
-              ${[["r","Gudang"],["c","Mutasi"],["o","Outlet"],["e","Resep"]].map(s =>
+            <div class="stok-subtabs" style="grid-template-columns:repeat(3,1fr)">
+              ${[["r","Gudang"],["o","Outlet"],["e","Resep"]].map(s =>
                 `<button class="chip sm ${wsub === s[0] ? "on" : ""}" onclick="wsub='${s[0]}';gudang()">${s[1]}</button>`
               ).join("")}
             </div>
@@ -6376,59 +6488,261 @@ function gudang() {
           ? `<div class="alert-banner warn">Stok Gudang perlu restock: <b>${lowWh.length} bahan</b> (${lowWh.slice(0, 3).map(x => esc(x.name)).join(", ")}${lowWh.length > 3 ? ", dll" : ""}).</div>`
           : `<div class="alert-banner ok">Semua ${STOK.length} bahan baku di <b>Gudang Pusat</b> dalam kondisi AMAN.</div>`}
 
-        ${wsub === "r" ? wRing() : wsub === "c" ? wCat(ym) : wsub === "o" ? sRing(ym) : sRes()}
+        ${wsub === "r" ? wRing() : wsub === "o" ? sRing(ym) : sRes()}
       </section>
     </main>
   `;
+  autoPaginateTables();
+}
+
+function getFilteredWh() {
+  const wq = whQ.trim().toLowerCase();
+  return STOK.map((s, i) => ({ s, i, c: calcWh(i) })).filter(({ s, i, c }) => {
+    const [label] = wstt(i, c.sisa);
+    if (onlyWhRestock && label === "AMAN") return false;
+    if (wq && !s[0].toLowerCase().includes(wq) && !s[1].toLowerCase().includes(wq)) return false;
+    return true;
+  });
+}
+
+function goWhPage(p) {
+  whPage = p;
+  if ($("wh-tbody")) $("wh-tbody").innerHTML = whRowsHtml();
+  if ($("wh-pager")) $("wh-pager").innerHTML = pagerHtml(getFilteredWh().length, whPage, STOK_PER_PAGE, "goWhPage");
 }
 
 function whRowsHtml() {
   const inp = (i, k, v) => `<input type="number" step="any" min="0" enterkeyhint="done" class="num" value="${v}" onchange="setWS(${i},'${k}',this.value)" style="width:76px;padding:5px 7px;font-size:13px">`;
-  const wq = whQ.trim().toLowerCase();
-  const html = STOK.map((s, i) => {
-    const c = calcWh(i), [label, cls] = wstt(i, c.sisa);
-    if (onlyWhRestock && label === "AMAN") return "";
-    if (wq && !s[0].toLowerCase().includes(wq) && !s[1].toLowerCase().includes(wq)) return "";
+  const list = getFilteredWh();
+  const pages = Math.max(1, Math.ceil(list.length / STOK_PER_PAGE));
+  if (whPage > pages) whPage = pages;
+  const start = (whPage - 1) * STOK_PER_PAGE;
+  const html = list.slice(start, start + STOK_PER_PAGE).map(({ s, i, c }) => {
+    const [label, cls] = wstt(i, c.sisa);
+    const sisaCls = c.sisa <= 0 ? "bad" : c.sisa <= WMn(i) ? "warn" : "ok";
     return `<tr>
-      <td><b>${i + 1}. ${esc(s[0])}</b></td>
-      <td class="mu">${esc(s[1])}</td>
+      <td><b>${i + 1}. ${esc(s[0])}</b><div class="mu" style="font-size:11px;font-weight:500">${esc(s[1])}</div></td>
       <td>${inp(i, "a", WA(i))}</td>
       <td class="num ok">+${f2(c.masuk)}</td>
       <td class="num bad">-${f2(c.keluar)}</td>
-      <td class="num"><b>${f2(c.sisa)}</b></td>
+      <td class="num"><b class="${sisaCls}" style="font-size:14px">${f2(c.sisa)}</b></td>
       <td>${inp(i, "n", WMn(i))}</td>
       <td><span class="badge ${cls}">${label}</span></td>
+      <td>
+        <div class="flex-row" style="justify-content:flex-end;gap:5px">
+          <button class="btn sm" type="button" title="Catat belanja masuk gudang" onclick="openWhActionModal(${i},'purchase')">${ICO.plus} Belanja</button>
+          <button class="btn sm pri" type="button" ${c.sisa <= 0 ? "disabled" : ""} title="Kirim dari gudang ke outlet" onclick="openWhActionModal(${i},'transfer_to_outlet')">${ICO.send} Kirim</button>
+        </div>
+      </td>
     </tr>`;
   }).join("");
   return html || `<tr><td colspan="8"><div class="empty"><b>Bahan tidak ditemukan</b><p>Coba kata kunci lain atau nonaktifkan filter restock.</p></div></td></tr>`;
 }
 
 function wRing() {
+  const ym = day.slice(0, 7);
+  const whMonthCnt = WH.filter(w => dk(w.ts).startsWith(ym)).length;
   return `
     <div class="toolbar-row">
       <div class="flex-row">
-        <input class="toolbar-search" placeholder="Cari bahan gudang..." value="${esc(whQ)}" oninput="whQ=this.value;$('wh-tbody').innerHTML=whRowsHtml()">
-        <button class="chip sm btn-ico-mob ${onlyWhRestock ? "on" : ""}" title="Filter Perlu Restock" aria-label="Filter Perlu Restock" onclick="onlyWhRestock=!onlyWhRestock;gudang()">
+        <input class="toolbar-search" placeholder="Cari bahan gudang..." value="${esc(whQ)}" oninput="whQ=this.value;goWhPage(1)">
+        <button class="chip sm btn-ico-mob ${onlyWhRestock ? "on" : ""}" title="Filter Perlu Restock" aria-label="Filter Perlu Restock" onclick="onlyWhRestock=!onlyWhRestock;whPage=1;gudang()">
           ${onlyWhRestock ? ICO.check : ICO.filter}<span class="ico-lbl"> Perlu Restock</span>
         </button>
       </div>
       <div class="flex-row">
+        <button class="btn sm btn-ico-mob" title="Riwayat Belanja, Kirim & Retur" aria-label="Riwayat Mutasi" onclick="openWhHistoryModal()">${ICO.clock}<span class="ico-lbl"> Riwayat${whMonthCnt ? ` (${whMonthCnt})` : ""}</span></button>
         <button class="btn sm btn-ico-mob" title="Tambah Bahan Baku" aria-label="Tambah Bahan Baku" onclick="openIngredientManager()">${ICO.plus}<span class="ico-lbl"> Bahan Baku</span></button>
         <button class="btn sm btn-ico-mob" title="Unduh CSV Gudang" aria-label="Unduh CSV Gudang" onclick="csvGudang()">${ICO.dl}<span class="ico-lbl"> Unduh CSV</span></button>
       </div>
     </div>
 
-    <div class="mu" style="font-size:11.5px;margin:-4px 0 8px">Tips: Ubah angka <b>Awal Gudang</b> / <b>Batas Min</b> lalu tekan <b>Enter</b> atau ketuk di luar kolom untuk konfirmasi simpan.</div>
-    <div class="mu mob-scroll-hint" style="display:none;font-size:11.5px;margin:-4px 0 8px">Geser tabel ke kanan &rarr; untuk melihat <b>Sisa Gudang</b> &amp; <b>Status</b>.</div>
+    <div class="mu" style="font-size:11.5px;margin:-4px 0 8px">Tips: Klik <b>+ Belanja</b> untuk isi stok gudang, <b>Kirim</b> untuk distribusi ke outlet, atau ubah angka <b>Awal / Min</b> lalu tekan <b>Enter</b>.</div>
     <div class="tbl-wrap">
       <table>
         <thead>
-          <tr><th>Bahan Baku</th><th>Satuan</th><th>Awal Gudang</th><th>Belanja Masuk</th><th>Kirim ke Outlet</th><th>Sisa Gudang</th><th>Batas Min</th><th>Status</th></tr>
+          <tr><th>Bahan Baku</th><th>Awal</th><th>Masuk / Retur</th><th>Kirim Outlet</th><th>Sisa Gudang</th><th>Batas Min</th><th>Status</th><th>Aksi</th></tr>
         </thead>
         <tbody id="wh-tbody">${whRowsHtml()}</tbody>
       </table>
     </div>
+    <div id="wh-pager">${pagerHtml(getFilteredWh().length, whPage, STOK_PER_PAGE, "goWhPage")}</div>
   `;
+}
+
+function openWhActionModal(idx, actionType) {
+  if (userRole !== "owner" || !STOK[idx]) return;
+  const s = STOK[idx];
+  const ym = day.slice(0, 7);
+  const sisaWh = +calcWh(idx).sisa.toFixed(3);
+  const sisaOut = +calc(idx, ym).s.toFixed(3);
+  const isBuy = actionType === "purchase";
+  const isSend = actionType === "transfer_to_outlet";
+  const isRet = actionType === "return_from_outlet";
+  const title = isBuy ? "Belanja Masuk Gudang (+)" : isSend ? "Kirim Stok ke Outlet" : "Retur Stok Outlet ke Gudang";
+  const sub = isBuy
+    ? "Menambah stok di Gudang Pusat dari pembelian supplier."
+    : isSend
+      ? "Otomatis mengurangi Sisa Gudang dan menambah Stok Outlet."
+      : "Otomatis mengurangi Sisa Outlet dan mengembalikannya ke Stok Gudang Pusat.";
+  const maxVal = isSend ? Math.max(0, sisaWh) : isRet ? Math.max(0, sisaOut) : null;
+
+  openDlg(`
+    <div class="card-hd">
+      <div>
+        <h2>${title}</h2>
+        <p class="card-sub"><b>${esc(s[0])}</b> (${esc(s[1])}) &middot; ${sub}</p>
+      </div>
+      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup">&times;</button>
+    </div>
+
+    <div class="stats" style="grid-template-columns:1fr 1fr;margin:0 0 12px">
+      <div class="stat"><small>Sisa Gudang Saat Ini</small><b class="num">${f2(sisaWh)} ${esc(s[1])}</b></div>
+      <div class="stat"><small>Sisa Outlet Saat Ini</small><b class="num">${f2(sisaOut)} ${esc(s[1])}</b></div>
+    </div>
+
+    <form onsubmit="submitWhAction(event, ${idx}, '${actionType}')">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div>
+          <label class="fld" style="margin-top:0">Tanggal</label>
+          <input id="wa-dt" type="date" value="${day}" required>
+        </div>
+        <div>
+          <label class="fld" style="margin-top:0">Jumlah (${esc(s[1])})</label>
+          <div class="flex-row" style="gap:6px">
+            <input id="wa-qty" class="num" type="number" step="any" min="0.001" ${maxVal !== null ? `max="${maxVal}"` : ""} required placeholder="0" autofocus style="flex:1">
+            ${maxVal > 0 ? `<button type="button" class="btn sm" onclick="$('wa-qty').value=${maxVal}">Semua</button>` : ""}
+          </div>
+        </div>
+      </div>
+
+      <label class="fld">Catatan (Opsional)</label>
+      <input id="wa-note" placeholder="${isBuy ? "Mis. Belanja supplier pasar" : isSend ? "Mis. Kirim stok shift pagi" : "Mis. Kelebihan stok / tutup shift"}">
+
+      <div class="flex-row" style="margin-top:14px">
+        <button class="btn" type="button" style="flex:1" onclick="closeDlg()">Batal</button>
+        <button class="btn pri" type="submit" style="flex:1">${isBuy ? ICO.plus + " Simpan Belanja" : isSend ? ICO.send + " Kirim ke Outlet" : ICO.undo + " Retur ke Gudang"}</button>
+      </div>
+    </form>
+  `);
+}
+
+async function submitWhAction(e, idx, actionType) {
+  e.preventDefault();
+  if (isBusy || !STOK[idx]) return;
+  const q = +$("wa-qty").value;
+  if (!q || q <= 0) return toast("Masukkan jumlah stok yang valid.", "bad");
+  const dt = $("wa-dt").value || day;
+  const rawNote = ($("wa-note")?.value || "").trim();
+  const ym = dt.slice(0, 7);
+  const sisaWh = calcWh(idx).sisa;
+  const sisaOut = calc(idx, ym).s;
+
+  if (actionType === "transfer_to_outlet" && q > sisaWh + 0.0001) {
+    return toast(`Stok gudang tidak cukup (sisa: ${f2(sisaWh)} ${STOK[idx][1]}).`, "bad");
+  }
+  if (actionType === "return_from_outlet" && q > sisaOut + 0.0001) {
+    return toast(`Stok outlet tidak cukup untuk diretur (sisa: ${f2(sisaOut)} ${STOK[idx][1]}).`, "bad");
+  }
+
+  isBusy = true;
+  try {
+    const sender = actorLabel();
+    const ingName = STOK[idx][0];
+    const ingId = sbIngMap[ingName];
+    const oid = SB_CFG.outletId || 1;
+
+    if (actionType === "return_from_outlet") {
+      const note = `Retur dari Outlet oleh ${sender}${rawNote ? " · " + rawNote : ""}`;
+      const obj = { ts: new Date(dt + "T12:00:00").getTime() + WH.length, i: idx, q, t: "adjustment", note };
+      if (sb && sbConnected && ingId) {
+        const { data: whRow, error: whErr } = await sb.from("warehouse_movements").insert({
+          ingredient_id: ingId, outlet_id: oid, business_date: dt, type: "adjustment", qty: q, note
+        }).select("id").single();
+        if (whErr) return toast("Gagal simpan retur ke cloud: " + whErr.message, "bad");
+        obj.sbId = whRow.id;
+        const { error: smErr } = await sb.from("stock_movements").insert({
+          outlet_id: oid, ingredient_id: ingId, business_date: dt,
+          type: "usage_manual", qty: -q, note: `Retur ke Gudang oleh ${sender}${rawNote ? " · " + rawNote : ""}`,
+          warehouse_movement_id: whRow.id
+        });
+        if (smErr) toast("Retur gudang tercatat, tapi gagal potong outlet di cloud: " + smErr.message, "bad");
+      }
+      WH.push(obj);
+      sv("wh", WH);
+      SL.push({ ts: obj.ts + 1, i: idx, q, t: "p", note: `Retur ke Gudang oleh ${sender}${rawNote ? " · " + rawNote : ""}` });
+      sv("sl", SL);
+      closeDlg();
+      toast(`Berhasil retur ${f2(q)} ${STOK[idx][1]} ${ingName} dari Outlet ke Gudang!`, "ok");
+      gudang();
+    } else {
+      const note = actionType === "purchase"
+        ? `Belanja masuk oleh ${sender}${rawNote ? " · " + rawNote : ""}`
+        : `Dikirim ke Outlet oleh ${sender}${rawNote ? " · " + rawNote : ""}`;
+      const obj = { ts: new Date(dt + "T12:00:00").getTime() + WH.length, i: idx, q, t: actionType, note };
+      if (sb && sbConnected && ingId) {
+        const { data, error } = await sb.from("warehouse_movements").insert({
+          ingredient_id: ingId, outlet_id: oid, business_date: dt,
+          type: actionType, qty: actionType === "purchase" ? q : -q, note
+        }).select("id").single();
+        if (error) return toast("Gagal simpan ke Supabase: " + error.message, "bad");
+        if (data) obj.sbId = data.id;
+      }
+      WH.push(obj);
+      sv("wh", WH);
+      if (actionType === "transfer_to_outlet") {
+        SL.push({ ts: obj.ts + 1, i: idx, q, t: "m", note });
+        sv("sl", SL);
+        toast(`Berhasil kirim ${f2(q)} ${STOK[idx][1]} ${ingName} ke Outlet!`, "ok");
+      } else {
+        toast(`Belanja ${f2(q)} ${STOK[idx][1]} ${ingName} masuk Gudang!`, "ok");
+      }
+      closeDlg();
+      gudang();
+    }
+  } finally {
+    isBusy = false;
+  }
+}
+
+function openWhHistoryModal() {
+  const ym = day.slice(0, 7);
+  const L = WH.filter(w => dk(w.ts).startsWith(ym)).sort((a, b) => b.ts - a.ts);
+  openDlg(`
+    <div class="card-hd">
+      <div>
+        <h2>Riwayat Distribusi &amp; Belanja Gudang</h2>
+        <p class="card-sub">Menghapus kiriman atau retur otomatis ikut menyesuaikan Stok Gudang &amp; Stok Outlet.</p>
+      </div>
+      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="mgr-scroll" style="max-height:60vh">
+      ${L.length
+        ? L.map(w => {
+            const tgl = new Date(w.ts).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+            const isBuy = w.t === "purchase";
+            const isSend = w.t === "transfer_to_outlet";
+            const badgeCls = isBuy ? "ok" : isSend ? "info" : "warn";
+            const badgeLbl = isBuy ? "Belanja Gudang" : isSend ? "Kirim ke Outlet" : "Retur dari Outlet";
+            return `
+              <div class="mgr-item">
+                <div style="min-width:0;flex:1">
+                  <div class="flex-row" style="gap:6px;flex-wrap:wrap">
+                    <b style="font-size:13.5px">${esc(STOK[w.i] ? STOK[w.i][0] : "-")}</b>
+                    <span class="badge ${badgeCls}">${badgeLbl}</span>
+                    <span class="badge mu">${tgl}</span>
+                  </div>
+                  <div class="mu" style="font-size:12px;margin-top:3px">${esc(w.note || "Dicatat oleh Owner")}</div>
+                </div>
+                <div class="flex-row" style="flex-shrink:0;gap:8px">
+                  <b class="num ${isSend ? "bad" : "ok"}" style="font-size:13.5px">${isSend ? "-" : "+"}${f2(w.q)} ${esc(STOK[w.i] ? STOK[w.i][1] : "")}</b>
+                  <button class="btn sm danger" type="button" onclick="confirmDelWh(${w.ts}, ${w.sbId || "null"})">${ICO.trash}</button>
+                </div>
+              </div>`;
+          }).join("")
+        : `<div class="empty"><b>Belum ada riwayat gudang bulan ini</b><p>Gunakan tombol <b>+ Belanja</b>, <b>Kirim</b>, atau <b>Retur</b> di tabel stok.</p></div>`}
+    </div>
+  `, true);
 }
 
 function quickFillWh(idx, type) {
@@ -6595,7 +6909,7 @@ async function delWh(ts, sbId) {
     const removed = WH.find(w => w.ts === ts);
     WH = WH.filter(w => w.ts !== ts);
     sv("wh", WH);
-    if (removed && removed.t === "transfer_to_outlet") {
+    if (removed && (removed.t === "transfer_to_outlet" || removed.t === "adjustment")) {
       SL = SL.filter(l => l.ts !== ts + 1);
       sv("sl", SL);
     }
@@ -6761,6 +7075,7 @@ function menuPromoOwner() {
     renderMenuMgrList(isEdit ? ownEditMenuIdx : null);
     if (!isEdit) onNewCatChange(false);
   }
+  autoPaginateTables();
 }
 
 async function savePromo(e) {
