@@ -5583,6 +5583,39 @@ function sRing(ym) {
   });
 
   return `
+    <div class="form-panel" style="margin-bottom:14px">
+      <div class="card-hd" style="margin-bottom:8px">
+        <div>
+          <h2 style="font-size:15px">Audit Anti-Bocor: Kulit Tortilla vs Kebab Terjual</h2>
+          <p class="card-sub">Akumulasi bulan <b>${esc(blnLabel)}</b> &middot; Bandingkan pemakaian kulit tortilla dengan total kebab terjual di kasir.</p>
+        </div>
+        <div class="flex-row" style="gap:8px">
+          ${isOwner ? `<button class="btn sm" type="button" onclick="openStockOpname('${ym}')">${ICO.clip} Cek Fisik</button>` : ""}
+          <span class="badge ${bd.length ? "bad" : "ok"}">${bd.length ? "ADA SELISIH" : "COCOK 100%"}</span>
+        </div>
+      </div>
+      <div class="stats stats-3" style="margin:6px 0">
+        <div class="stat" style="background:var(--sf)">
+          <small>Tortilla Terpakai (${esc(blnLabel)})</small>
+          <b class="num">${f2(T1)} lembar</b>
+          <span class="hint">Resep: ${f2(tortCalc.sa)} lbr &middot; Manual/Opname: ${f2(tortCalc.sp)} lbr</span>
+        </div>
+        <div class="stat" style="background:var(--sf)">
+          <small>Kebab Terjual (${esc(blnLabel)})</small>
+          <b class="num">${f2(T2)} porsi</b>
+          <span class="hint">Tanggal ${dayNum}: ${f2(todayKebab)} porsi &middot; Total 1 bulan</span>
+        </div>
+        <div class="stat ${bd.length ? "bad" : "ok"} stat-span-mob">
+          <small>Selisih Bulan Ini</small>
+          <b class="num">${f2(T1 - T2)} lembar</b>
+          <span class="hint">${bd.length ? "Cek catatan manual / hasil opname fisik" : "Normal (0 = belum ada selisih tercatat)"}</span>
+        </div>
+      </div>
+      ${bd.length
+        ? `<div class="alert-banner bad" style="margin:6px 0 0">Ditemukan selisih pada tanggal: ${bd.map(r => `Tgl ${r[0]} (${f2(r[3])})`).join(", ")}. Periksa catatan manual atau stok fisik.</div>`
+        : `<p class="mu" style="font-size:11.5px;margin:4px 0 0;line-height:1.4"><b>Keterangan:</b> Akumulasi seluruh transaksi lunas <b>${esc(blnLabel)}</b> (1 kebab = 1 lembar tortilla). Selisih muncul jika ada tortilla rusak/terbuang di <b>Catat Manual</b> atau dari hasil <b>Cek Fisik (Stock Opname)</b>.</p>`}
+    </div>
+
     <div class="cats" style="margin:2px 0 10px">
       <button type="button" class="chip sm ${stokStatusFilter === "all" && !onlyRestock ? "on" : ""}" onclick="stokStatusFilter='all';onlyRestock=false;render()">Semua <span class="cnt">${STOK.length}</span></button>
       <button type="button" class="chip sm ${stokStatusFilter === "AMAN" ? "on" : ""}" onclick="stokStatusFilter='AMAN';onlyRestock=false;render()">Aman <span class="cnt">${cntAman}</span></button>
@@ -5616,39 +5649,6 @@ function sRing(ym) {
         </thead>
         <tbody id="stok-tbody">${stokRowsHtml(ym)}</tbody>
       </table>
-    </div>
-
-    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--bd)">
-      <div class="card-hd" style="margin-bottom:6px">
-        <div>
-          <h2>Audit Anti-Bocor: Kulit Tortilla vs Kebab Terjual</h2>
-          <p class="card-sub">Akumulasi bulan <b>${esc(blnLabel)}</b> &middot; Bandingkan pemakaian kulit tortilla dengan total kebab terjual di kasir.</p>
-        </div>
-        <div class="flex-row" style="gap:8px">
-          ${isOwner ? `<button class="btn sm" type="button" onclick="openStockOpname('${ym}')">${ICO.clip} Cek Fisik</button>` : ""}
-          <span class="badge ${bd.length ? "bad" : "ok"}">${bd.length ? "ADA SELISIH" : "COCOK 100%"}</span>
-        </div>
-      </div>
-      <div class="stats stats-3">
-        <div class="stat">
-          <small>Tortilla Terpakai (${esc(blnLabel)})</small>
-          <b class="num">${f2(T1)} lembar</b>
-          <span class="hint">Resep: ${f2(tortCalc.sa)} lbr &middot; Manual/Opname: ${f2(tortCalc.sp)} lbr</span>
-        </div>
-        <div class="stat">
-          <small>Kebab Terjual (${esc(blnLabel)})</small>
-          <b class="num">${f2(T2)} porsi</b>
-          <span class="hint">Tanggal ${dayNum}: ${f2(todayKebab)} porsi &middot; Total akumulasi 1 bulan</span>
-        </div>
-        <div class="stat ${bd.length ? "bad" : "ok"} stat-span-mob">
-          <small>Selisih Bulan Ini</small>
-          <b class="num">${f2(T1 - T2)} lembar</b>
-          <span class="hint">${bd.length ? "Cek catatan manual / hasil opname fisik" : "Normal (0 = belum ada selisih tercatat)"}</span>
-        </div>
-      </div>
-      ${bd.length
-        ? `<div class="alert-banner bad">Ditemukan selisih pada tanggal: ${bd.map(r => `Tgl ${r[0]} (${f2(r[3])})`).join(", ")}. Periksa catatan manual atau stok fisik.</div>`
-        : `<p class="mu" style="font-size:12px;margin:4px 0 0;line-height:1.45"><b>Keterangan:</b> Angka di atas adalah akumulasi seluruh transaksi lunas sepanjang <b>${esc(blnLabel)}</b> (1 kebab = 1 lembar tortilla). Selisih akan terdeteksi jika ada kulit tortilla rusak/terbuang di <b>Catat Manual</b> atau saat <b>Cek Fisik (Stock Opname)</b> menemukan sisa fisik lebih sedikit dari hitungan kasir.</p>`}
     </div>
   `;
 }
