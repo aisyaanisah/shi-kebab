@@ -5463,7 +5463,7 @@ function rekapKasir() {
   `;
 }
 
-function renderSalesChart(targetDay) {
+function renderSalesChart(targetDay, isTopCard = false) {
   const buckets = [];
   let titleSub = "";
   let compact = false;
@@ -5749,6 +5749,7 @@ function hppOwner() {
       </section>
     </main>
   `;
+  autoPaginateTables();
 }
 
 function renderHppTableOnly() {
@@ -5973,6 +5974,7 @@ function pengeluaranOwner() {
       </section>
     </main>
   `;
+  autoPaginateTables();
 }
 
 function csvEx() {
