@@ -1655,6 +1655,7 @@
     .chart-bar-wrap {
       width: 100%;
       flex: 1;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
@@ -1667,12 +1668,18 @@
       color: var(--mu);
       margin-bottom: 3px;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .chart-col.peak .chart-val { color: var(--ac); }
+    .chart-col.clickable { cursor: pointer; border-radius: 8px; padding: 2px; transition: background .14s; }
+    .chart-col.clickable:hover { background: var(--sf); }
+    .chart-col.selected { background: var(--ac-soft); }
+    .chart-col.selected .chart-lbl { color: var(--ac); font-weight: 800; }
     .chart-bar {
       width: 100%;
       max-width: 38px;
       min-height: 3px;
+      flex-shrink: 0;
       border-radius: 7px 7px 3px 3px;
       background: linear-gradient(180deg, #F59E0B, #EA580C);
       opacity: .72;
@@ -2271,6 +2278,27 @@
     .pub-cat-chip.on, .pub-cart-btn, .pub-card.in-cart { box-shadow: none; }
     .brand-logo { box-shadow: none; }
     .chart-col.peak .chart-bar { box-shadow: none; }
+    .pay-split {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--bd);
+    }
+    .pay-split-item {
+      background: var(--sf);
+      border: 1px solid var(--bd);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .pay-split-item span { color: var(--mu); font-weight: 600; }
+    .pay-split-item b { color: var(--tx); font-weight: 800; }
   </style>
 </head>
 <body>
@@ -2629,6 +2657,7 @@ let whQ = "";
 let prQ = "";
 let hppTab = "menu", hppPeriod = "daily", hppMarginFilter = "all", hppQ = "", hppDraft = {};
 let exPeriod = "daily", exQ = "";
+let rekapTxQ = "", rekapTxMeth = "all";
 let pickedToppings = new Set();
 
 const ROLE_TABS = {
@@ -5439,6 +5468,7 @@ function renderSalesChart(targetDay) {
   let titleSub = "";
   let compact = false;
 
+  if (!targetDay || !/^\d{4}-\d{2}-\d{2}$/.test(targetDay)) targetDay = dk(Date.now());
   if (chartMode === "daily") {
     const dayTx = TX.filter(x => dk(x.ts) === targetDay);
     const hrs = dayTx.map(x => new Date(x.ts).getHours());
@@ -5462,13 +5492,14 @@ function renderSalesChart(targetDay) {
       const list = TX.filter(x => dk(x.ts) === k);
       const hari = d.toLocaleDateString("id-ID", { weekday: "short" });
       buckets.push({
+        dayKey: k,
         lbl: `${hari}<br>${d.getDate()}/${d.getMonth() + 1}`,
         full: d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short" }),
         val: list.reduce((s, x) => s + x.total, 0),
         cnt: list.length
       });
     }
-    titleSub = "Omzet 7 hari terakhir (berakhir pada tanggal terpilih)";
+    titleSub = "Omzet 7 hari terakhir (klik batang tanggal untuk lihat detail)";
   } else {
     compact = true;
     const ym = targetDay.slice(0, 7);
@@ -5478,13 +5509,14 @@ function renderSalesChart(targetDay) {
       const k = ym + "-" + String(d).padStart(2, "0");
       const list = TX.filter(x => dk(x.ts) === k);
       buckets.push({
+        dayKey: k,
         lbl: String(d),
         full: `${d} ${blnName}`,
         val: list.reduce((s, x) => s + x.total, 0),
         cnt: list.length
       });
     }
-    titleSub = `Omzet harian sepanjang bulan ${blnName}`;
+    titleSub = `Omzet harian sepanjang bulan ${blnName} (klik tanggal untuk detail)`;
   }
 
   const totalVal = buckets.reduce((s, b) => s + b.val, 0);
@@ -5505,7 +5537,7 @@ function renderSalesChart(targetDay) {
           ${isTopCard ? `
             <div class="date-grp">
               <button class="btn sm" style="width:36px;padding:0" onclick="shiftDay(-1)" aria-label="Hari sebelumnya">${ICO.chevL}</button>
-              <input type="date" id="dy" value="${day}" style="width:auto" aria-label="Pilih tanggal rekap" onchange="day=this.value;rekap()">
+              <input type="date" id="dy" value="${day}" style="flex:1;min-width:0" aria-label="Pilih tanggal rekap" onchange="if(this.value){day=this.value;rekap()}">
               <button class="btn sm" style="width:36px;padding:0" onclick="shiftDay(1)" aria-label="Hari berikutnya">${ICO.chevR}</button>
               <button class="btn sm" onclick="day=dk(Date.now());rekap()">Hari Ini</button>
             </div>` : ""}
@@ -5529,13 +5561,15 @@ function renderSalesChart(targetDay) {
           <div class="chart-scroll">
             <div class="chart-bars">
               ${buckets.map(b => {
-                const pct = maxVal > 0 ? Math.round((b.val / maxVal) * 100) : 0;
+                const barPx = b.val > 0 ? Math.max(8, Math.round((b.val / maxVal) * 108)) : 3;
                 const isPeak = b.val === maxVal && maxVal > 0;
+                const isSel = Boolean(b.dayKey && b.dayKey === targetDay);
+                const clickAttr = b.dayKey ? `onclick="day='${b.dayKey}';rekap()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();day='${b.dayKey}';rekap()}"` : "";
                 return `
-                  <div class="chart-col ${compact ? "compact" : ""} ${isPeak ? "peak" : ""}" title="${esc(b.full)}: ${rp(b.val)} (${b.cnt} struk)">
+                  <div class="chart-col ${compact ? "compact" : ""} ${isPeak ? "peak" : ""} ${b.dayKey ? "clickable" : ""} ${isSel ? "selected" : ""}" ${clickAttr} title="${esc(b.full)}: ${rp(b.val)} (${b.cnt} struk)">
                     <div class="chart-bar-wrap">
                       <span class="chart-val num">${b.val > 0 ? rpShort(b.val) : ""}</span>
-                      <div class="chart-bar ${b.val <= 0 ? "zero" : ""}" style="height:${b.val > 0 ? Math.max(8, pct) : 2}%"></div>
+                      <div class="chart-bar ${b.val <= 0 ? "zero" : ""}" style="height:${barPx}px"></div>
                     </div>
                     <span class="chart-lbl num">${b.lbl}</span>
                   </div>`;
@@ -5638,7 +5672,7 @@ function hppOwner() {
           <div class="rekap-tools">
             <div class="date-grp">
               <button class="btn sm" style="width:36px;padding:0" onclick="shiftDay(-1)" aria-label="Hari sebelumnya">${ICO.chevL}</button>
-              <input type="date" value="${day}" style="width:auto" aria-label="Pilih tanggal laporan" onchange="day=this.value;hppOwner()">
+              <input type="date" value="${day}" style="width:auto" aria-label="Pilih tanggal laporan" onchange="if(this.value){day=this.value;hppOwner()}">
               <button class="btn sm" style="width:36px;padding:0" onclick="shiftDay(1)" aria-label="Hari berikutnya">${ICO.chevR}</button>
               <button class="btn sm" onclick="day=dk(Date.now());hppOwner()">Hari Ini</button>
             </div>
@@ -5842,7 +5876,7 @@ function pengeluaranOwner() {
           <div class="rekap-tools">
             <div class="date-grp">
               <button class="btn sm" style="width:36px;padding:0" onclick="shiftDay(-1)" aria-label="Hari sebelumnya">${ICO.chevL}</button>
-              <input type="date" value="${day}" style="width:auto" aria-label="Pilih tanggal pengeluaran" onchange="day=this.value;pengeluaranOwner()">
+              <input type="date" value="${day}" style="width:auto" aria-label="Pilih tanggal pengeluaran" onchange="if(this.value){day=this.value;pengeluaranOwner()}">
               <button class="btn sm" style="width:36px;padding:0" onclick="shiftDay(1)" aria-label="Hari berikutnya">${ICO.chevR}</button>
               <button class="btn sm" onclick="day=dk(Date.now());pengeluaranOwner()">Hari Ini</button>
             </div>
@@ -5953,9 +5987,11 @@ function csvEx() {
 
 // ==================== TAB 2: REKAP (OWNER LENGKAP) ====================
 function rekap() {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) day = dk(Date.now());
   const T = TX.filter(x => dk(x.ts) === day);
   const E = EX.filter(x => dk(x.ts) === day);
   const om = T.reduce((s, x) => s + x.total, 0);
+  const discTotal = T.reduce((s, x) => s + Number(x.discount || 0), 0);
   const cash = T.filter(x => isCashMethod(x.method)).reduce((s, x) => s + x.total, 0);
   const nc = om - cash;
   const ex = E.reduce((s, x) => s + x.amt, 0);
@@ -5967,8 +6003,14 @@ function rekap() {
     by[i.n].q += i.q;
     by[i.n].o += i.q * i.p;
   }));
-  const sortedMenu = Object.entries(by).sort((a, b) => b[1].o - a[1].o);
-  const maxOmzet = sortedMenu.length ? sortedMenu[0][1].o : 1;
+  const sortedMenu = Object.entries(by).sort((a, b) => b[1].o - a[1].o || b[1].q - a[1].q);
+  const maxOmzet = sortedMenu.length ? Math.max(1, sortedMenu[0][1].o) : 1;
+
+  const byMethod = METHODS.map(m => ({
+    code: m.code,
+    label: m.label,
+    amt: T.filter(x => x.method === m.code || methodLabel(x.method) === m.label).reduce((s, x) => s + x.total, 0)
+  }));
 
   const byPic = {};
   T.forEach(x => {
@@ -5981,6 +6023,14 @@ function rekap() {
   });
   const picRows = Object.entries(byPic).sort((a, b) => b[1].om - a[1].om);
 
+  const txQ = rekapTxQ.trim().toLowerCase();
+  const filteredTx = T.slice().reverse().filter(x => {
+    const okMeth = rekapTxMeth === "all" || x.method === rekapTxMeth || methodLabel(x.method) === methodLabel(rekapTxMeth);
+    const itemsStr = (x.items || []).map(i => i.n).join(" ").toLowerCase();
+    const okQ = !txQ || String(x.id).toLowerCase().includes(txQ) || itemsStr.includes(txQ) || String(x.pic || "").toLowerCase().includes(txQ);
+    return okMeth && okQ;
+  });
+
   $("v").innerHTML = `
     <main class="full">
       ${renderSalesChart(day, true)}
@@ -5989,7 +6039,7 @@ function rekap() {
         <div class="card-hd">
           <div>
             <h2>Ringkasan Kas &amp; Setoran Harian</h2>
-            <p class="card-sub">Omzet, modal kembalian, uang fisik di laci, pengeluaran, dan setoran bersih harian.</p>
+            <p class="card-sub">Omzet, rincian metode bayar, modal kembalian, uang fisik di laci, dan setoran bersih harian.</p>
           </div>
           <div class="csv-grp">
             <button class="btn sm" onclick="csvDay()">${ICO.dl} CSV Harian</button>
@@ -6003,7 +6053,7 @@ function rekap() {
           <div class="stat">
             <small>Total Transaksi</small>
             <b class="num">${T.length} struk</b>
-            <span class="hint">Omzet kotor: ${rp(om)}</span>
+            <span class="hint">Omzet bersih struk: ${rp(om)}</span>
           </div>
           <button type="button" class="stat clickable" onclick="openModalCash('${day}')" title="Atur modal awal kembalian" aria-label="Modal awal kembalian ${rp(openCash)}, klik untuk mengubah">
             <span class="stat-hd">
@@ -6037,6 +6087,19 @@ function rekap() {
             <span class="hint">Omzet dikurangi pengeluaran</span>
           </div>
         </div>
+
+        <div class="pay-split">
+          ${byMethod.map(m => `
+            <div class="pay-split-item">
+              <span>${esc(m.label)}</span>
+              <b class="num" style="${m.amt > 0 ? "" : "color:var(--mu);font-weight:600"}">${rp(m.amt)}</b>
+            </div>`).join("")}
+          ${discTotal > 0 ? `
+            <div class="pay-split-item" style="background:var(--warn-soft);border-color:transparent">
+              <span style="color:var(--warn)">Total Diskon</span>
+              <b class="num" style="color:var(--warn)">-${rp(discTotal)}</b>
+            </div>` : ""}
+        </div>
       </section>
 
       <div class="two-col-cards" style="margin-top:16px">
@@ -6058,7 +6121,7 @@ function rekap() {
                       return `<tr>
                         <td><b>#${idx + 1} ${esc(n)}</b><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></td>
                         <td class="num">${v.q}</td>
-                        <td class="num"><b>${rp(v.o)}</b></td>
+                        <td class="num">${v.o > 0 ? `<b>${rp(v.o)}</b>` : `<span class="badge mu">Gratis</span>`}</td>
                       </tr>`;
                     }).join("")
                   : `<tr><td colspan="3"><div class="empty"><b>Belum ada penjualan di tanggal ini</b><p>Transaksi yang selesai di tab Kasir akan otomatis tercatat di sini.</p></div></td></tr>`}
@@ -6101,17 +6164,30 @@ function rekap() {
             <h2>Riwayat Transaksi</h2>
             <p class="card-sub">Cetak ulang struk pelanggan, ubah metode pembayaran, atau batalkan (void) jika salah input.</p>
           </div>
-          <span class="badge mu" style="flex-shrink:0">${T.length} struk</span>
+          <span class="badge mu" style="flex-shrink:0">${filteredTx.length} / ${T.length} struk</span>
+        </div>
+
+        <div class="toolbar-row">
+          <div class="flex-row" style="flex:1;min-width:200px">
+            <input id="rekap-tx-q" class="toolbar-search" placeholder="Cari no. struk, menu, atau kasir..." value="${esc(rekapTxQ)}" oninput="rekapTxQ=this.value;clearTimeout(window._rtxT);window._rtxT=setTimeout(()=>{rekap();const el=$('rekap-tx-q');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},250)">
+          </div>
+          <div class="flex-row" style="gap:6px">
+            <button type="button" class="chip sm ${rekapTxMeth === "all" ? "on" : ""}" onclick="rekapTxMeth='all';rekap()">Semua</button>
+            ${METHODS.map(m => `<button type="button" class="chip sm ${rekapTxMeth === m.code ? "on" : ""}" onclick="rekapTxMeth='${m.code}';rekap()">${m.label}</button>`).join("")}
+          </div>
         </div>
 
         <div class="tbl-wrap">
           <table>
-            <thead><tr><th>No Struk</th><th>Waktu</th><th>Metode</th><th>Total</th><th>Aksi</th></tr></thead>
+            <thead><tr><th>No Struk &amp; Kasir</th><th>Waktu</th><th>Metode</th><th>Total</th><th>Aksi</th></tr></thead>
             <tbody>
-              ${T.length
-                ? T.slice().reverse().map(x => `
+              ${filteredTx.length
+                ? filteredTx.map(x => `
                     <tr>
-                      <td><b class="num">${esc(x.id)}</b></td>
+                      <td>
+                        <b class="num">${esc(x.id)}</b>
+                        <div class="mu" style="font-size:11px">${x.pic ? esc(x.pic) : "Kasir"}${Number(x.discount || 0) > 0 ? ` &middot; Diskon -${rp(x.discount)}` : ""}${x.note ? ` &middot; ${esc(x.note)}` : ""}</div>
+                      </td>
                       <td class="mu num">${new Date(x.ts).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" })}</td>
                       <td><span class="badge info">${esc(methodLabel(x.method))}</span></td>
                       <td class="num"><b>${rp(x.total)}</b></td>
@@ -6123,7 +6199,7 @@ function rekap() {
                         </div>
                       </td>
                     </tr>`).join("")
-                : `<tr><td colspan="5"><div class="empty"><b>Belum ada transaksi</b><p>Daftar struk transaksi harian akan muncul di sini.</p></div></td></tr>`}
+                : `<tr><td colspan="5"><div class="empty"><b>Belum ada transaksi yang cocok</b><p>${rekapTxQ || rekapTxMeth !== "all" ? "Coba ubah kata kunci atau pilih metode Semua." : "Daftar struk transaksi harian akan muncul di sini."}</p></div></td></tr>`}
             </tbody>
           </table>
         </div>
@@ -6280,9 +6356,20 @@ function dl(name, rows) {
 }
 
 function csvDay() {
-  const r = [["No Transaksi","Waktu","Item","Qty","Harga","Subtotal","Metode"]];
+  const r = [["No Transaksi","Waktu","Kasir","Item","Qty","Harga","Subtotal Item","Diskon Struk","Total Struk","Metode"]];
   TX.filter(x => dk(x.ts) === day).forEach(x =>
-    x.items.forEach(i => r.push([x.id, new Date(x.ts).toLocaleTimeString("id-ID"), i.n, i.q, i.p, i.q * i.p, methodLabel(x.method)]))
+    (x.items || []).forEach((i, idx) => r.push([
+      x.id,
+      new Date(x.ts).toLocaleTimeString("id-ID"),
+      x.pic || "Kasir",
+      i.n,
+      i.q,
+      i.p,
+      i.q * i.p,
+      idx === 0 ? Number(x.discount || 0) : 0,
+      idx === 0 ? x.total : 0,
+      methodLabel(x.method)
+    ]))
   );
   dl("penjualan-" + day + ".csv", r);
 }
@@ -6293,15 +6380,21 @@ function csvMonth() {
   const days = [...Array(dMax).keys()].map(i => i + 1);
   const r = [["NO","MENU","HARGA",...days,"TOTAL TERJUAL","TOTAL OMZET"]];
   MENU.forEach((m, i) => {
-    const q = days.map(d => T.filter(x => +dk(x.ts).slice(8) === d).reduce((s, x) => s + x.items.filter(k => k.n === m[1]).reduce((a, k) => a + k.q, 0), 0));
+    let rev = 0;
+    const q = days.map(d => T.filter(x => +dk(x.ts).slice(8) === d).reduce((s, x) => s + x.items.filter(k => k.n === m[1]).reduce((a, k) => {
+      rev += k.q * k.p;
+      return a + k.q;
+    }, 0), 0));
     const t = SM(q);
-    r.push([i + 1, m[1], m[2], ...q, t, t * m[2]]);
+    r.push([i + 1, m[1], m[2], ...q, t, rev]);
   });
   const f = fn => days.map(d => fn(T.filter(x => +dk(x.ts).slice(8) === d), d));
   const om = f(t => SM(t.map(x => x.total)));
+  const disc = f(t => SM(t.map(x => Number(x.discount || 0))));
   const cash = f(t => SM(t.filter(x => isCashMethod(x.method)).map(x => x.total)));
   const ex = days.map(d => SM(EX.filter(x => dk(x.ts) === ym + "-" + String(d).padStart(2, "0")).map(x => x.amt)));
-  r.push(["","TOTAL OMZET HARIAN KOTOR","",...om,"",SM(om)]);
+  r.push(["","Total Diskon / Promo","",...disc,"",SM(disc)]);
+  r.push(["","TOTAL OMZET HARIAN (SETELAH DISKON)","",...om,"",SM(om)]);
   r.push(["","Penerimaan Tunai","",...cash,"",SM(cash)]);
   r.push(["","Penerimaan Non-Tunai","",...om.map((v, i) => v - cash[i]),"",SM(om) - SM(cash)]);
   r.push(["","Pengeluaran Operasional","",...ex,"",SM(ex)]);
