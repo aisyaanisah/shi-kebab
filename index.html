@@ -896,7 +896,7 @@
     }
     .pr-item-row {
       display: grid;
-      grid-template-columns: minmax(0, 1.55fr) 74px 86px 120px 42px;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) 68px 82px 116px 42px;
       gap: 8px;
       align-items: center;
       background: var(--sf);
@@ -906,7 +906,7 @@
     }
     .pr-cols-hd {
       display: grid;
-      grid-template-columns: minmax(0, 1.55fr) 74px 86px 120px 42px;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) 68px 82px 116px 42px;
       gap: 8px;
       padding: 0 9px;
       margin-bottom: 5px;
@@ -942,6 +942,9 @@
         grid-template-columns: 1fr 1fr 44px;
       }
       .pr-item-row > .pr-col-name {
+        grid-column: 1 / -1;
+      }
+      .pr-item-row > .pr-col-brand {
         grid-column: 1 / -1;
       }
       .pr-item-row > .pr-col-unit {
@@ -8075,7 +8078,7 @@ function wBelanja(ym) {
   const q = prQ.trim().toLowerCase();
   const list = monthList.filter(r => {
     if (!q) return true;
-    const itemStr = (r.items || []).map(it => it.name || "").join(" ").toLowerCase();
+    const itemStr = (r.items || []).map(it => `${it.name || ""} ${it.brand || ""}`).join(" ").toLowerCase();
     return String(r.id || "").toLowerCase().includes(q)
       || String(r.supplier || "").toLowerCase().includes(q)
       || String(r.note || "").toLowerCase().includes(q)
@@ -8103,7 +8106,7 @@ function wBelanja(ym) {
 
     <div class="toolbar-row">
       <div class="flex-row">
-        <input class="toolbar-search" placeholder="Cari no. nota, toko/supplier, atau nama item..." value="${esc(prQ)}" oninput="prQ=this.value;clearTimeout(window._prQT);window._prQT=setTimeout(()=>{notaBelanjaOwner();const el=document.querySelector('.toolbar-search');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},250)">
+        <input class="toolbar-search" placeholder="Cari no. nota, toko/supplier, merk, atau nama item..." value="${esc(prQ)}" oninput="prQ=this.value;clearTimeout(window._prQT);window._prQT=setTimeout(()=>{notaBelanjaOwner();const el=document.querySelector('.toolbar-search');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},250)">
       </div>
       <div class="flex-row">
         <button class="btn sm pri" type="button" onclick="openPurchaseReceiptModal()">${ICO.plus} Tambah Nota</button>
@@ -8128,7 +8131,7 @@ function wBelanja(ym) {
                 const tgl = new Date((r.dt || dk(r.ts)) + "T12:00:00").toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
                 const items = Array.isArray(r.items) ? r.items : [];
                 const preview = items.slice(0, 4).map(it =>
-                  `<div style="font-size:12px;line-height:1.45">&bull; <b>${esc(it.name)}</b> <span class="mu">(${f2(it.qty)}${it.unit ? " " + esc(it.unit) : ""}${Number(it.subtotal || 0) > 0 ? " &middot; " + rp(it.subtotal) : ""})</span></div>`
+                  `<div style="font-size:12px;line-height:1.45">&bull; <b>${esc(it.name)}</b>${it.brand ? ` <span class="mu">[${esc(it.brand)}]</span>` : ""} <span class="mu">(${f2(it.qty)}${it.unit ? " " + esc(it.unit) : ""}${Number(it.subtotal || 0) > 0 ? " &middot; " + rp(it.subtotal) : ""})</span></div>`
                 ).join("") + (items.length > 4 ? `<div class="mu" style="font-size:11.5px;margin-top:2px">+${items.length - 4} item lainnya...</div>` : "");
                 return `<tr>
                   <td>
@@ -8158,7 +8161,8 @@ function wBelanja(ym) {
 
 function openPurchaseReceiptModal() {
   if (userRole !== "owner") return;
-  prDraftRows = [{ name: "", q: "1", unit: "", sub: "" }];
+  prDraftRows = [{ name: "", brand: "", q: "1", unit: "", sub: "" }];
+  const savedBrands = [...new Set(PR.flatMap(r => (Array.isArray(r.items) ? r.items : []).map(it => String(it.brand || "").trim()).filter(Boolean)))].sort((a, b) => a.localeCompare(b));
   openDlg(`
     <div class="card-hd">
       <div>
@@ -8211,11 +8215,13 @@ function openPurchaseReceiptModal() {
         </div>
         <div class="pr-cols-hd">
           <span>Nama Item / Barang</span>
+          <span>Merk / Brand</span>
           <span>Qty</span>
           <span>Satuan</span>
           <span>Subtotal (Rp)</span>
           <span></span>
         </div>
+        <datalist id="pr-brand-list">${savedBrands.map(b => `<option value="${esc(b)}"></option>`).join("")}</datalist>
         <div id="pr-rows" style="display:flex;flex-direction:column;gap:8px"></div>
 
         <div class="tot-box" style="margin:12px 0;background:var(--ac-soft);border:1px solid rgba(194,65,12,.22)">
@@ -8431,6 +8437,7 @@ async function scanPurchaseReceiptImg(input) {
     if (parsed.items.length) {
       prDraftRows = parsed.items.map(it => ({
         name: it.name,
+        brand: it.brand || "",
         q: String(it.q),
         unit: it.unit || "",
         sub: String(it.sub)
@@ -8464,6 +8471,9 @@ function renderPrRows() {
         <div class="pr-col-name">
           <input type="text" aria-label="Nama item belanja" placeholder="Nama item (mis. Tepung, Minyak 2L)" value="${esc(row.name || "")}" oninput="onPrRowChange(${idx},'name',this.value)">
         </div>
+        <div class="pr-col-brand">
+          <input type="text" list="pr-brand-list" aria-label="Merk atau brand item" placeholder="Merk / Brand (opsional)" value="${esc(row.brand || "")}" oninput="onPrRowChange(${idx},'brand',this.value)">
+        </div>
         <div>
           <input class="num" type="number" step="any" min="0.001" aria-label="Jumlah item" placeholder="Qty" value="${esc(row.q || "")}" oninput="onPrRowChange(${idx},'q',this.value)">
         </div>
@@ -8481,7 +8491,7 @@ function renderPrRows() {
 }
 
 function addPrRow() {
-  prDraftRows.push({ name: "", q: "1", unit: "", sub: "" });
+  prDraftRows.push({ name: "", brand: "", q: "1", unit: "", sub: "" });
   renderPrRows();
   const inputs = document.querySelectorAll("#pr-rows .pr-col-name input");
   if (inputs.length) inputs[inputs.length - 1].focus();
@@ -8537,6 +8547,7 @@ async function savePurchaseReceipt(e) {
   const validItems = [];
   prDraftRows.forEach(r => {
     const name = String(r.name || "").trim();
+    const brand = String(r.brand || "").trim();
     const rawQ = Number(r.q) || 0;
     const sub = Math.max(0, Math.round(Number(r.sub) || 0));
     const q = rawQ > 0 ? rawQ : (sub > 0 ? 1 : 0);
@@ -8544,6 +8555,7 @@ async function savePurchaseReceipt(e) {
     if (name && q > 0) {
       validItems.push({
         name,
+        brand,
         unit,
         qty: q,
         subtotal: sub,
@@ -8636,7 +8648,7 @@ function purchaseRcHtml(r) {
     ${r.note ? `<div>Catatan: ${esc(r.note)}</div>` : ""}
     <hr>
     ${items.map(it => `
-      <div>${esc(it.name)}</div>
+      <div>${esc(it.name)}${it.brand ? ` <span style="opacity:.78">[${esc(it.brand)}]</span>` : ""}</div>
       <div class="r"><span>${f2(it.qty)}${it.unit ? " " + esc(it.unit) : ""}${Number(it.unit_price || 0) > 0 ? " x " + Number(it.unit_price).toLocaleString("id-ID") : ""}</span><span>${Number(it.subtotal || 0) > 0 ? Number(it.subtotal).toLocaleString("id-ID") : "-"}</span></div>
     `).join("")}
     <hr>
@@ -8657,7 +8669,7 @@ function purchaseRcPlainText(r) {
     `Supplier: ${r.supplier || "Supplier Umum"}`,
     ...(r.note ? [`Catatan: ${r.note}`] : []),
     "--------------------------------",
-    ...items.map((it, idx) => `${idx + 1}. ${it.name} (${f2(it.qty)}${it.unit ? " " + it.unit : ""})${Number(it.subtotal || 0) > 0 ? " = " + rp(it.subtotal) : ""}`),
+    ...items.map((it, idx) => `${idx + 1}. ${it.name}${it.brand ? ` [${it.brand}]` : ""} (${f2(it.qty)}${it.unit ? " " + it.unit : ""})${Number(it.subtotal || 0) > 0 ? " = " + rp(it.subtotal) : ""}`),
     "--------------------------------",
     `*TOTAL BELANJA: ${rp(r.total || 0)}*`,
     `Total Item: ${items.length} item`
@@ -8728,7 +8740,7 @@ function csvBelanja() {
   const ym = day.slice(0, 7);
   const L = PR.filter(r => String(r.dt || dk(r.ts)).startsWith(ym))
     .sort((a, b) => (a.dt || "").localeCompare(b.dt || ""));
-  const rows = [["TANGGAL","NO NOTA","TOKO / SUPPLIER","NAMA ITEM","JUMLAH","SATUAN","HARGA SATUAN","SUBTOTAL (RP)","CATATAN"]];
+  const rows = [["TANGGAL","NO NOTA","TOKO / SUPPLIER","NAMA ITEM","MERK / BRAND","JUMLAH","SATUAN","HARGA SATUAN","SUBTOTAL (RP)","CATATAN"]];
   L.forEach(r => {
     const items = Array.isArray(r.items) ? r.items : [];
     items.forEach(it => {
@@ -8737,6 +8749,7 @@ function csvBelanja() {
         r.id,
         r.supplier || "Supplier Umum",
         it.name || "",
+        it.brand || "",
         it.qty || 0,
         it.unit || "",
         it.unit_price || 0,
