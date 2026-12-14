@@ -2627,6 +2627,8 @@ let onlyWhRestock = false;
 let stokQ = "";
 let whQ = "";
 let prQ = "";
+let hppTab = "menu", hppPeriod = "daily", hppMarginFilter = "all", hppQ = "", hppDraft = {};
+let exPeriod = "daily", exQ = "";
 let pickedToppings = new Set();
 
 const ROLE_TABS = {
@@ -2638,6 +2640,8 @@ const ROLE_TABS = {
   ],
   owner: [
     { id: "r", label: "Rekap Penjualan", mob: "Rekap", group: "Operasional", ico: `<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>` },
+    { id: "hpp", label: "HPP & Laba Bersih", mob: "Laba", group: "Operasional", ico: `<path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>` },
+    { id: "ex", label: "Pengeluaran Operasional", mob: "Kas Keluar", group: "Operasional", ico: `<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><path d="M16 14h2"/>` },
     { id: "b", label: "Rekap Nota Belanja", mob: "Belanja", group: "Operasional", ico: `<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/>` },
     { id: "w", label: "Stok Gudang", mob: "Gudang", group: "Inventori & Katalog", ico: `<path d="M3 9 12 4l9 5v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21V12h6v9"/>` },
     { id: "m", label: "Menu & Promo", mob: "Menu", group: "Inventori & Katalog", ico: `<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/><circle cx="19" cy="18" r="2"/>` },
@@ -2742,7 +2746,7 @@ function shiftDay(offset) {
   const d = new Date(day + "T12:00:00");
   d.setDate(d.getDate() + offset);
   day = dk(d.getTime());
-  rekap();
+  render();
 }
 
 function smartCashOptions(t) {
@@ -2863,23 +2867,44 @@ function renderNav() {
     if (dn) {
       dn.innerHTML = items.map(it => `
         <button class="tab ${tab === it.id ? "on" : ""}" data-t="${it.id}" onclick="goTab('${it.id}')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">${it.ico}</svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">${it.ico}</svg>
           ${it.label}
         </button>
       `).join("");
     }
     if (mn) {
-      mn.style.gridTemplateColumns = `repeat(${items.length}, 1fr)`;
-      mn.innerHTML = items.map(it => `
-        <button class="${tab === it.id ? "on" : ""}" data-t="${it.id}" onclick="goTab('${it.id}')">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">${it.ico}</svg>
-          <span>${it.mob}</span>
-        </button>
-      `).join("");
+      if (isOwner) {
+        const mobItems = [
+          items.find(x => x.id === "r"),
+          items.find(x => x.id === "hpp"),
+          items.find(x => x.id === "ex"),
+          items.find(x => x.id === "w")
+        ].filter(Boolean);
+        mn.style.gridTemplateColumns = `repeat(5, 1fr)`;
+        mn.innerHTML = mobItems.map(it => `
+          <button class="${tab === it.id ? "on" : ""}" data-t="${it.id}" onclick="goTab('${it.id}')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">${it.ico}</svg>
+            <span>${it.mob}</span>
+          </button>
+        `).join("") + `
+          <button class="${["b","m","s"].includes(tab) ? "on" : ""}" data-t="_more" onclick="toggleOwnerDrawer(true)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <span>Lainnya</span>
+          </button>`;
+      } else {
+        mn.style.gridTemplateColumns = `repeat(${items.length}, 1fr)`;
+        mn.innerHTML = items.map(it => `
+          <button class="${tab === it.id ? "on" : ""}" data-t="${it.id}" onclick="goTab('${it.id}')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">${it.ico}</svg>
+            <span>${it.mob}</span>
+          </button>
+        `).join("");
+      }
     }
   } else {
     document.querySelectorAll("#desk-nav .tab, #mob-nav button").forEach(b => {
-      b.classList.toggle("on", b.dataset.t === tab);
+      if (b.dataset.t === "_more") b.classList.toggle("on", ["b","m","s"].includes(tab));
+      else b.classList.toggle("on", b.dataset.t === tab);
     });
   }
 }
@@ -3987,6 +4012,8 @@ function render() {
   else if (tab === "h") riwayatKasir();
   else if (tab === "rk") rekapKasir();
   else if (tab === "r") rekap();
+  else if (tab === "hpp") hppOwner();
+  else if (tab === "ex") pengeluaranOwner();
   else if (tab === "b") notaBelanjaOwner();
   else if (tab === "t") stok();
   else if (tab === "w") gudang();
@@ -5468,16 +5495,25 @@ function renderSalesChart(targetDay) {
   const peak = buckets.find(b => b.val === maxVal && maxVal > 0);
 
   return `
-    <section class="card" style="margin-top:16px">
+    <section class="card" style="margin-top:${isTopCard ? "0" : "16px"}">
       <div class="card-hd">
         <div>
           <h2>Grafik Penjualan</h2>
           <p class="card-sub">${esc(titleSub)}</p>
         </div>
-        <div class="flex-row" style="gap:6px">
-          ${[["daily","Harian"],["weekly","Mingguan"],["monthly","Bulanan"]].map(([m, lbl]) =>
-            `<button type="button" class="chip sm ${chartMode === m ? "on" : ""}" onclick="chartMode='${m}';rekap()">${lbl}</button>`
-          ).join("")}
+        <div class="rekap-tools">
+          ${isTopCard ? `
+            <div class="date-grp">
+              <button class="btn sm" style="width:36px;padding:0" onclick="shiftDay(-1)" aria-label="Hari sebelumnya">${ICO.chevL}</button>
+              <input type="date" id="dy" value="${day}" style="width:auto" aria-label="Pilih tanggal rekap" onchange="day=this.value;rekap()">
+              <button class="btn sm" style="width:36px;padding:0" onclick="shiftDay(1)" aria-label="Hari berikutnya">${ICO.chevR}</button>
+              <button class="btn sm" onclick="day=dk(Date.now());rekap()">Hari Ini</button>
+            </div>` : ""}
+          <div class="flex-row" style="gap:6px">
+            ${[["daily","Harian"],["weekly","Mingguan"],["monthly","Bulanan"]].map(([m, lbl]) =>
+              `<button type="button" class="chip sm ${chartMode === m ? "on" : ""}" onclick="chartMode='${m}';rekap()">${lbl}</button>`
+            ).join("")}
+          </div>
         </div>
       </div>
 
@@ -5512,106 +5548,25 @@ function renderSalesChart(targetDay) {
   `;
 }
 
-let hppTab = "cost", hppQ = "";
 function openHppModal() {
   if (userRole !== "owner") return;
-  const filledCnt = STOK.filter((_, i) => getUnitCost(i) > 0).length;
-  openDlg(`
-    <div class="card-hd">
-      <div>
-        <h2>Atur Harga Bahan &amp; Rincian HPP</h2>
-        <p class="card-sub">${filledCnt} dari ${STOK.length} bahan sudah terisi harga belinya. Ubah lalu klik <b>Simpan Semua Harga</b>.</p>
-      </div>
-      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup">&times;</button>
-    </div>
-
-    <div class="stok-subtabs" style="grid-template-columns:1fr 1fr;margin-bottom:10px;flex-shrink:0">
-      <button type="button" class="chip sm ${hppTab === "cost" ? "on" : ""}" onclick="hppTab='cost';openHppModal()">Harga Beli Bahan (${filledCnt}/${STOK.length})</button>
-      <button type="button" class="chip sm ${hppTab === "menu" ? "on" : ""}" onclick="hppTab='menu';openHppModal()">Rincian HPP Menu (${MENU.length})</button>
-    </div>
-
-    <div class="search-wrap" style="margin-bottom:10px;flex-shrink:0">
-      <svg class="srch-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      <input id="hpp-q" placeholder="${hppTab === "cost" ? "Cari nama bahan baku..." : "Cari nama menu..."}" value="${esc(hppQ)}" oninput="hppQ=this.value;renderHppList()">
-      ${hppQ ? `<button class="search-clear" type="button" onclick="hppQ='';openHppModal()">&times;</button>` : ""}
-    </div>
-
-    <div id="hpp-body" class="mgr-scroll" style="max-height:54vh"></div>
-
-    ${hppTab === "cost" ? `
-      <div class="flex-row" style="margin-top:12px;flex-shrink:0">
-        <button class="btn" type="button" style="flex:1" onclick="closeDlg()">Tutup</button>
-        <button class="btn pri" type="button" style="flex:1" onclick="saveAllHppCosts()">${ICO.check} Simpan Semua Harga</button>
-      </div>` : `
-      <div class="flex-row" style="margin-top:12px;flex-shrink:0">
-        <button class="btn pri" type="button" style="flex:1" onclick="closeDlg()">Selesai</button>
-      </div>`}
-  `, true);
-  renderHppList();
+  goTab("hpp");
 }
 
-let hppDraft = {};
-function renderHppList() {
-  const box = $("hpp-body");
-  if (!box) return;
-  const q = hppQ.trim().toLowerCase();
-  if (hppTab === "cost") {
-    const rows = STOK.map((s, i) => ({ s, i })).filter(({ s }) => !q || s[0].toLowerCase().includes(q) || s[1].toLowerCase().includes(q));
-    if (!rows.length) {
-      box.innerHTML = `<div class="empty"><b>Bahan baku tidak ditemukan</b></div>`;
-      return;
-    }
-    box.innerHTML = `
-      <div class="tbl-wrap">
-        <table>
-          <thead><tr><th>Bahan Baku</th><th>Satuan</th><th>Harga Beli / Satuan (Rp)</th></tr></thead>
-          <tbody>
-            ${rows.map(({ s, i }) => {
-              const val = i in hppDraft ? hppDraft[i] : getUnitCost(i);
-              return `
-                <tr>
-                  <td><b>${esc(s[0])}</b></td>
-                  <td class="mu">${esc(s[1])}</td>
-                  <td>
-                    <input type="number" min="0" step="100" inputmode="numeric" class="num" placeholder="0"
-                      value="${val || ""}"
-                      oninput="hppDraft[${i}]=Math.max(0,Math.round(+this.value||0))"
-                      style="width:128px;padding:6px 8px;font-size:13px">
-                  </td>
-                </tr>`;
-            }).join("")}
-          </tbody>
-        </table>
-      </div>`;
-  } else {
-    const rows = MENU.filter(m => !q || m[1].toLowerCase().includes(q) || m[0].toLowerCase().includes(q));
-    if (!rows.length) {
-      box.innerHTML = `<div class="empty"><b>Menu tidak ditemukan</b></div>`;
-      return;
-    }
-    box.innerHTML = `
-      <div class="tbl-wrap">
-        <table>
-          <thead><tr><th>Nama Menu</th><th>Harga Jual</th><th>HPP Resep</th><th>Laba / Porsi</th><th>Margin</th></tr></thead>
-          <tbody>
-            ${rows.map(m => {
-              const hpp = Math.round(menuHpp(m[1]));
-              const jual = Number(m[2]) || 0;
-              const laba = jual - hpp;
-              const pct = jual > 0 ? Math.round((laba / jual) * 100) : 0;
-              const cls = hpp === 0 ? "mu" : pct >= 50 ? "ok" : pct >= 30 ? "warn" : "bad";
-              return `
-                <tr>
-                  <td><b>${esc(m[1])}</b><div class="mu" style="font-size:11px">${esc(m[0])}</div></td>
-                  <td class="num">${rp(jual)}</td>
-                  <td class="num">${hpp > 0 ? rp(hpp) : `<span class="mu">Belum diisi</span>`}</td>
-                  <td class="num"><b class="${laba >= 0 ? "ok" : "bad"}">${rp(laba)}</b></td>
-                  <td><span class="badge ${cls}">${hpp > 0 ? pct + "%" : "-"}</span></td>
-                </tr>`;
-            }).join("")}
-          </tbody>
-        </table>
-      </div>`;
+function countHppDirty() {
+  return Object.entries(hppDraft).filter(([k, v]) => {
+    const i = +k;
+    const cost = Math.max(0, Math.round(Number(v) || 0));
+    return STOK[i] && cost !== getUnitCost(i);
+  }).length;
+}
+
+function onHppCostInput(i, val) {
+  hppDraft[i] = Math.max(0, Math.round(+val || 0));
+  const btn = $("hpp-save-btn");
+  if (btn) {
+    const dirty = countHppDirty();
+    btn.innerHTML = `${ICO.check} Simpan Semua Harga${dirty ? ` (${dirty})` : ""}`;
   }
 }
 
@@ -5620,8 +5575,7 @@ async function saveAllHppCosts() {
   const changed = Object.entries(hppDraft).map(([k, v]) => ({ i: +k, cost: Math.max(0, Math.round(Number(v) || 0)) }))
     .filter(({ i, cost }) => STOK[i] && cost !== getUnitCost(i));
   if (!changed.length) {
-    closeDlg();
-    return toast("Tidak ada perubahan harga bahan.", "info");
+    return toast("Belum ada perubahan harga bahan baku.", "info");
   }
   isBusy = true;
   try {
@@ -5638,7 +5592,6 @@ async function saveAllHppCosts() {
       }
     }
     hppDraft = {};
-    closeDlg();
     if (cloudErr) toast("Tersimpan lokal (gagal sinkron cloud: " + cloudErr + ")", "bad");
     else toast(`${changed.length} harga bahan berhasil disimpan! HPP otomatis diperbarui.`, "ok");
     render();
@@ -5647,73 +5600,355 @@ async function saveAllHppCosts() {
   }
 }
 
-function renderProfitAndCashierCard(T, om, ex) {
+// ==================== TAB OWNER: HPP & ESTIMASI LABA BERSIH ====================
+function hppOwner() {
+  const ym = day.slice(0, 7);
+  const isMonth = hppPeriod === "monthly";
+  const T = isMonth ? TX.filter(x => dk(x.ts).startsWith(ym)) : TX.filter(x => dk(x.ts) === day);
+  const E = isMonth ? EX.filter(x => dk(x.ts).startsWith(ym)) : EX.filter(x => dk(x.ts) === day);
+  const om = T.reduce((s, x) => s + x.total, 0);
+  const exTotal = E.reduce((s, x) => s + x.amt, 0);
+
   let totalHpp = 0;
-  T.forEach(x => (x.items || []).forEach(it => { totalHpp += menuHpp(it.n) * it.q; }));
+  const soldQty = {};
+  T.forEach(x => (x.items || []).forEach(it => {
+    totalHpp += menuHpp(it.n) * it.q;
+    soldQty[it.n] = (soldQty[it.n] || 0) + it.q;
+  }));
+
   const hasCostData = Object.values(UC).some(v => Number(v) > 0);
   const grossProfit = om - totalHpp;
-  const netProfit = grossProfit - ex;
+  const netProfit = grossProfit - exTotal;
+  const hppPct = om > 0 ? Math.round((totalHpp / om) * 100) : 0;
   const marginPct = om > 0 ? Math.round((grossProfit / om) * 100) : 0;
+  const filledCnt = STOK.filter((_, i) => getUnitCost(i) > 0).length;
+  const periodLabel = isMonth
+    ? new Date(ym + "-15T12:00:00").toLocaleDateString("id-ID", { month: "long", year: "numeric" })
+    : new Date(day + "T12:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+  const dirtyCnt = countHppDirty();
 
-  const byPic = {};
-  T.forEach(x => {
-    const nm = (x.pic || "Kasir").trim() || "Kasir";
-    if (!byPic[nm]) byPic[nm] = { cnt: 0, cash: 0, nc: 0, om: 0 };
-    byPic[nm].cnt += 1;
-    byPic[nm].om += x.total;
-    if (isCashMethod(x.method)) byPic[nm].cash += x.total;
-    else byPic[nm].nc += x.total;
-  });
-  const picRows = Object.entries(byPic).sort((a, b) => b[1].om - a[1].om);
-
-  return `
-    <div class="two-col-cards" style="margin-top:16px">
-      <section class="card" style="margin-top:0">
-        <div class="card-hd card-hd-inline">
-          <div style="min-width:0">
+  $("v").innerHTML = `
+    <main class="full">
+      <section class="card">
+        <div class="card-hd">
+          <div>
             <h2>HPP &amp; Estimasi Laba Bersih</h2>
-            <p class="card-sub">Dihitung otomatis dari takaran resep &times; harga beli bahan baku.</p>
+            <p class="card-sub">Modal bahan terjual (takaran resep &times; harga beli), margin keuntungan per menu, dan laba bersih ${esc(periodLabel)}.</p>
           </div>
-          <button class="btn sm" style="flex-shrink:0" onclick="hppDraft={};hppTab='cost';openHppModal()">${ICO.edit} Atur HPP</button>
+          <div class="rekap-tools">
+            <div class="date-grp">
+              <button class="btn sm" style="width:36px;padding:0" onclick="shiftDay(-1)" aria-label="Hari sebelumnya">${ICO.chevL}</button>
+              <input type="date" value="${day}" style="width:auto" aria-label="Pilih tanggal laporan" onchange="day=this.value;hppOwner()">
+              <button class="btn sm" style="width:36px;padding:0" onclick="shiftDay(1)" aria-label="Hari berikutnya">${ICO.chevR}</button>
+              <button class="btn sm" onclick="day=dk(Date.now());hppOwner()">Hari Ini</button>
+            </div>
+            <div class="flex-row" style="gap:6px">
+              <button type="button" class="chip sm ${!isMonth ? "on" : ""}" onclick="hppPeriod='daily';hppOwner()">Harian</button>
+              <button type="button" class="chip sm ${isMonth ? "on" : ""}" onclick="hppPeriod='monthly';hppOwner()">Bulanan</button>
+              <button class="btn sm" type="button" onclick="csvHpp()">${ICO.dl} CSV HPP</button>
+            </div>
+          </div>
         </div>
-        ${hasCostData ? `
-          <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:4px 0 0">
-            <div class="stat"><small>Total HPP Bahan</small><b class="num">${rp(totalHpp)}</b><span class="hint">Modal bahan terjual</span></div>
-            <div class="stat"><small>Laba Kotor</small><b class="num">${rp(grossProfit)}</b><span class="hint">Margin ${marginPct}% dari omzet</span></div>
-            <div class="stat bad"><small>Pengeluaran Kas</small><b class="num">${rp(ex)}</b><span class="hint">Biaya operasional hari ini</span></div>
-            <div class="stat ${netProfit >= 0 ? "ok" : "bad"}"><small>Estimasi Laba Bersih</small><b class="num">${rp(netProfit)}</b><span class="hint">Laba kotor &minus; pengeluaran</span></div>
-          </div>`
-          : `<div class="alert-banner info" style="margin:4px 0 0">Belum ada harga beli bahan baku yang diisi. Klik <b>Atur HPP</b> di atas untuk mengisi harga beli bahan sekaligus melihat rincian margin tiap menu.</div>`}
+
+        <div class="stats stats-5">
+          <div class="stat">
+            <small>Omzet Penjualan</small>
+            <b class="num">${rp(om)}</b>
+            <span class="hint">${T.length} transaksi (${esc(periodLabel)})</span>
+          </div>
+          <div class="stat">
+            <small>Total HPP Bahan</small>
+            <b class="num">${rp(totalHpp)}</b>
+            <span class="hint">${hppPct}% dari total omzet</span>
+          </div>
+          <div class="stat">
+            <small>Laba Kotor</small>
+            <b class="num">${rp(grossProfit)}</b>
+            <span class="hint">Margin kotor ${marginPct}%</span>
+          </div>
+          <button type="button" class="stat bad clickable" onclick="goTab('ex')" title="Lihat rincian pengeluaran operasional">
+            <span class="stat-hd">
+              <small>Pengeluaran Kas</small>
+              <span class="badge bad" style="font-size:10px;padding:1px 7px">Detail</span>
+            </span>
+            <b class="num">${rp(exTotal)}</b>
+            <span class="hint">${E.length} catatan biaya operasional</span>
+          </button>
+          <div class="stat ${netProfit >= 0 ? "ok" : "bad"} stat-span-mob">
+            <small>Estimasi Laba Bersih</small>
+            <b class="num">${rp(netProfit)}</b>
+            <span class="hint">Laba kotor &minus; pengeluaran</span>
+          </div>
+        </div>
+
+        ${!hasCostData ? `<div class="alert-banner info" style="margin:6px 0 0">Belum ada harga beli bahan baku yang diisi. Buka tab <b>Harga Beli Bahan Baku</b> di bawah untuk mengisi harga modal agar estimasi laba otomatis terhitung.</div>` : ""}
       </section>
 
-      <section class="card" style="margin-top:0">
-        <div class="card-hd card-hd-inline">
-          <div style="min-width:0">
-            <h2>Laporan per Kasir</h2>
-            <p class="card-sub">Performa penjualan &amp; setoran berdasarkan kasir yang bertugas.</p>
+      <section class="card">
+        <div class="card-hd">
+          <div>
+            <h2>${hppTab === "menu" ? "Rincian HPP &amp; Margin per Menu" : "Atur Harga Beli Bahan Baku"}</h2>
+            <p class="card-sub">${hppTab === "menu" ? "Cek harga pokok produksi per porsi, margin keuntungan, dan kontribusi laba per menu." : `${filledCnt} dari ${STOK.length} bahan baku sudah memiliki harga beli. Ubah lalu klik Simpan.`}</p>
           </div>
-          <span class="badge mu" style="flex-shrink:0">${picRows.length} kasir</span>
+          <div class="stok-subtabs" style="grid-template-columns:1fr 1fr;min-width:280px">
+            <button type="button" class="chip sm ${hppTab === "menu" ? "on" : ""}" onclick="hppTab='menu';hppOwner()">Rincian HPP Menu (${MENU.length})</button>
+            <button type="button" class="chip sm ${hppTab === "cost" ? "on" : ""}" onclick="hppTab='cost';hppOwner()">Harga Beli (${filledCnt}/${STOK.length})</button>
+          </div>
         </div>
+
+        <div class="toolbar-row">
+          <div class="flex-row">
+            <input id="hpp-q" class="toolbar-search" placeholder="${hppTab === "menu" ? "Cari nama menu..." : "Cari bahan baku atau satuan..."}" value="${esc(hppQ)}" oninput="hppQ=this.value;renderHppTableOnly()">
+            ${hppTab === "menu" ? `
+              <button type="button" class="chip sm ${hppMarginFilter === "all" ? "on" : ""}" onclick="hppMarginFilter='all';hppOwner()">Semua</button>
+              <button type="button" class="chip sm ${hppMarginFilter === "low" ? "on" : ""}" onclick="hppMarginFilter='low';hppOwner()">Margin &lt; 30%</button>
+              <button type="button" class="chip sm ${hppMarginFilter === "empty" ? "on" : ""}" onclick="hppMarginFilter='empty';hppOwner()">Belum Ada HPP</button>
+            ` : ""}
+          </div>
+          ${hppTab === "cost" ? `
+            <div class="flex-row">
+              <button id="hpp-save-btn" class="btn sm pri" type="button" onclick="saveAllHppCosts()">${ICO.check} Simpan Semua Harga${dirtyCnt ? ` (${dirtyCnt})` : ""}</button>
+            </div>` : ""}
+        </div>
+
+        <div id="hpp-table-wrap">${buildHppTableHtml(soldQty)}</div>
+      </section>
+    </main>
+  `;
+}
+
+function renderHppTableOnly() {
+  const ym = day.slice(0, 7);
+  const T = hppPeriod === "monthly" ? TX.filter(x => dk(x.ts).startsWith(ym)) : TX.filter(x => dk(x.ts) === day);
+  const soldQty = {};
+  T.forEach(x => (x.items || []).forEach(it => { soldQty[it.n] = (soldQty[it.n] || 0) + it.q; }));
+  if ($("hpp-table-wrap")) $("hpp-table-wrap").innerHTML = buildHppTableHtml(soldQty);
+  autoPaginateTables();
+}
+
+function buildHppTableHtml(soldQty = {}) {
+  const q = hppQ.trim().toLowerCase();
+  if (hppTab === "cost") {
+    const rows = STOK.map((s, i) => ({ s, i })).filter(({ s }) =>
+      !q || s[0].toLowerCase().includes(q) || s[1].toLowerCase().includes(q) || ingGroup(s).toLowerCase().includes(q)
+    );
+    if (!rows.length) {
+      return `<div class="empty"><b>Bahan baku tidak ditemukan</b><p>Coba kata kunci pencarian lain.</p></div>`;
+    }
+    return `
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Bahan Baku</th><th>Satuan</th><th>Harga Beli / Satuan (Rp)</th></tr></thead>
+          <tbody>
+            ${rows.map(({ s, i }) => {
+              const val = i in hppDraft ? hppDraft[i] : getUnitCost(i);
+              return `
+                <tr>
+                  <td><b>${esc(s[0])}</b><div class="mu" style="font-size:11px">${esc(ingGroup(s))}</div></td>
+                  <td class="mu">${esc(s[1])}</td>
+                  <td>
+                    <input type="number" min="0" step="100" inputmode="numeric" class="num tbl-inp" aria-label="Harga beli ${esc(s[0])}" placeholder="0"
+                      value="${val || ""}"
+                      oninput="onHppCostInput(${i}, this.value)"
+                      style="width:140px;padding:6px 9px;font-size:13px">
+                  </td>
+                </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  const rows = MENU.map(m => {
+    const hpp = Math.round(menuHpp(m[1]));
+    const jual = Number(m[2]) || 0;
+    const laba = jual - hpp;
+    const pct = jual > 0 ? Math.round((laba / jual) * 100) : 0;
+    const qty = soldQty[m[1]] || 0;
+    return { m, hpp, jual, laba, pct, qty };
+  }).filter(({ m, hpp, pct }) => {
+    if (q && !m[1].toLowerCase().includes(q) && !m[0].toLowerCase().includes(q)) return false;
+    if (hppMarginFilter === "low") return hpp > 0 && pct < 30;
+    if (hppMarginFilter === "empty") return hpp === 0;
+    return true;
+  });
+
+  if (!rows.length) {
+    return `<div class="empty"><b>Menu tidak ditemukan</b><p>Coba ubah filter atau kata kunci pencarian.</p></div>`;
+  }
+
+  return `
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Nama Menu</th><th>Harga Jual</th><th>HPP Resep</th><th>Laba / Porsi</th><th>Margin</th><th>Terjual</th><th>Total Laba</th></tr></thead>
+        <tbody>
+          ${rows.map(({ m, hpp, jual, laba, pct, qty }) => {
+            const cls = hpp === 0 ? "mu" : pct >= 50 ? "ok" : pct >= 30 ? "warn" : "bad";
+            return `
+              <tr>
+                <td><b>${esc(m[1])}</b><div class="mu" style="font-size:11px">${esc(m[0])}</div></td>
+                <td class="num">${rp(jual)}</td>
+                <td class="num">${hpp > 0 ? rp(hpp) : `<span class="mu">Belum diisi</span>`}</td>
+                <td class="num"><b class="${laba >= 0 ? "ok" : "bad"}">${rp(laba)}</b></td>
+                <td><span class="badge ${cls}">${hpp > 0 ? pct + "%" : "-"}</span></td>
+                <td class="num">${qty}</td>
+                <td class="num"><b class="${laba * qty >= 0 ? "ok" : "bad"}">${qty > 0 ? rp(laba * qty) : "-"}</b></td>
+              </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function csvHpp() {
+  const rows = [["NO","KATEGORI","NAMA MENU","HARGA JUAL (RP)","HPP RESEP (RP)","LABA PER PORSI (RP)","MARGIN (%)"]];
+  MENU.forEach((m, idx) => {
+    const hpp = Math.round(menuHpp(m[1]));
+    const jual = Number(m[2]) || 0;
+    const laba = jual - hpp;
+    const pct = jual > 0 ? Math.round((laba / jual) * 100) : 0;
+    rows.push([idx + 1, m[0], m[1], jual, hpp, laba, hpp > 0 ? pct : 0]);
+  });
+  dl("rincian-hpp-menu-" + day.slice(0, 7) + ".csv", rows);
+}
+
+// ==================== TAB OWNER: PENGELUARAN OPERASIONAL ====================
+function pengeluaranOwner() {
+  const ym = day.slice(0, 7);
+  const isMonth = exPeriod === "monthly";
+  const E_day = EX.filter(x => dk(x.ts) === day);
+  const E_month = EX.filter(x => dk(x.ts).startsWith(ym));
+  const T_day = TX.filter(x => dk(x.ts) === day);
+  const exDay = E_day.reduce((s, x) => s + x.amt, 0);
+  const exMonth = E_month.reduce((s, x) => s + x.amt, 0);
+  const omDay = T_day.reduce((s, x) => s + x.total, 0);
+  const netDay = omDay - exDay;
+  const blnName = new Date(ym + "-15T12:00:00").toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+  const tglLabel = new Date(day + "T12:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+
+  const q = exQ.trim().toLowerCase();
+  const rawList = (isMonth ? E_month : E_day).slice().sort((a, b) => b.ts - a.ts);
+  const list = rawList.filter(x => !q || String(x.note || "").toLowerCase().includes(q));
+  const totalList = list.reduce((s, x) => s + x.amt, 0);
+
+  $("v").innerHTML = `
+    <main class="full">
+      <section class="card">
+        <div class="card-hd">
+          <div>
+            <h2>Pengeluaran Operasional</h2>
+            <p class="card-sub">Catat biaya operasional kas keluar agar hitungan setoran bersih dan estimasi laba selalu cocok.</p>
+          </div>
+          <div class="rekap-tools">
+            <div class="date-grp">
+              <button class="btn sm" style="width:36px;padding:0" onclick="shiftDay(-1)" aria-label="Hari sebelumnya">${ICO.chevL}</button>
+              <input type="date" value="${day}" style="width:auto" aria-label="Pilih tanggal pengeluaran" onchange="day=this.value;pengeluaranOwner()">
+              <button class="btn sm" style="width:36px;padding:0" onclick="shiftDay(1)" aria-label="Hari berikutnya">${ICO.chevR}</button>
+              <button class="btn sm" onclick="day=dk(Date.now());pengeluaranOwner()">Hari Ini</button>
+            </div>
+            <div class="flex-row" style="gap:6px">
+              <button type="button" class="chip sm ${!isMonth ? "on" : ""}" onclick="exPeriod='daily';pengeluaranOwner()">Harian</button>
+              <button type="button" class="chip sm ${isMonth ? "on" : ""}" onclick="exPeriod='monthly';pengeluaranOwner()">Bulanan</button>
+              <button class="btn sm" type="button" onclick="csvEx()">${ICO.dl} Unduh CSV</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats stats-3">
+          <div class="stat bad">
+            <small>Pengeluaran (${esc(tglLabel)})</small>
+            <b class="num">${rp(exDay)}</b>
+            <span class="hint">${E_day.length} catatan kas keluar</span>
+          </div>
+          <div class="stat">
+            <small>Total Bulan ${esc(blnName)}</small>
+            <b class="num">${rp(exMonth)}</b>
+            <span class="hint">${E_month.length} catatan sepanjang bulan</span>
+          </div>
+          <div class="stat ${netDay >= 0 ? "ok" : "bad"} stat-span-mob">
+            <small>Setoran Bersih (${esc(tglLabel)})</small>
+            <b class="num">${rp(netDay)}</b>
+            <span class="hint">Omzet ${rpShort(omDay)} &minus; Keluar ${rpShort(exDay)}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-hd">
+          <div>
+            <h2>Catat Pengeluaran Baru</h2>
+            <p class="card-sub">Pilih tanggal pengeluaran atau klik tombol cepat di bawah ini.</p>
+          </div>
+        </div>
+
+        <div class="form-panel" style="margin-bottom:14px">
+          <div class="quick-cash" style="margin:0 0 10px">
+            ${["Es Batu", "Gas LPG 3 Kg", "Plastik Kresek", "Parkir & Kebersihan", "Listrik & Air", "Bensin / Transport"].map(p =>
+              `<button class="chip sm" type="button" onclick="$('en').value='${p}';$('ea').focus()">+ ${p}</button>`
+            ).join("")}
+          </div>
+          <div class="sf-grid ex" style="grid-template-columns:155px minmax(180px,1fr) 140px auto">
+            <div class="sf-field">
+              <label for="ex-dt">Tanggal</label>
+              <input id="ex-dt" type="date" value="${day}">
+            </div>
+            <div class="sf-field sf-mob-full">
+              <label for="en">Keterangan</label>
+              <input id="en" placeholder="Mis. Beli es batu / isi ulang galon">
+            </div>
+            <div class="sf-field">
+              <label for="ea">Nominal (Rp)</label>
+              <input id="ea" class="num" type="number" min="1" inputmode="numeric" placeholder="0">
+            </div>
+            <button class="btn pri sf-submit sf-span-2" type="button" onclick="addEx()">${ICO.plus} Catat</button>
+          </div>
+        </div>
+
+        <div class="toolbar-row">
+          <div class="flex-row">
+            <input class="toolbar-search" placeholder="Cari keterangan pengeluaran..." value="${esc(exQ)}" oninput="exQ=this.value;clearTimeout(window._exQT);window._exQT=setTimeout(()=>{pengeluaranOwner();const el=document.querySelector('.toolbar-search');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},250)">
+          </div>
+          <span class="badge mu">${list.length} catatan (${isMonth ? esc(blnName) : esc(tglLabel)})</span>
+        </div>
+
         <div class="tbl-wrap">
           <table>
-            <thead><tr><th>Nama Kasir</th><th>Struk</th><th>Tunai</th><th>Non-Tunai</th><th>Total</th></tr></thead>
+            <thead><tr><th>Tanggal</th><th>Keterangan</th><th>Nominal</th><th>Aksi</th></tr></thead>
             <tbody>
-              ${picRows.length
-                ? picRows.map(([nm, v]) => `
-                    <tr>
-                      <td><b>${esc(nm)}</b></td>
-                      <td class="num">${v.cnt}</td>
-                      <td class="num">${rp(v.cash)}</td>
-                      <td class="num">${rp(v.nc)}</td>
-                      <td class="num"><b>${rp(v.om)}</b></td>
-                    </tr>`).join("")
-                : `<tr><td colspan="5"><div class="empty"><b>Belum ada data kasir di tanggal ini</b></div></td></tr>`}
+              ${list.length
+                ? list.map(x => {
+                    const tgl = new Date(x.ts).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+                    return `
+                      <tr>
+                        <td class="mu num">${tgl}</td>
+                        <td style="text-align:left;white-space:normal"><b>${esc(x.note)}</b></td>
+                        <td class="num bad"><b>${rp(x.amt)}</b></td>
+                        <td>
+                          <div class="flex-row" style="justify-content:flex-end">
+                            <button class="btn sm" type="button" onclick="editEx(${x.ts})">${ICO.edit} Edit</button>
+                            <button class="btn sm danger" type="button" onclick="confirmDelEx(${x.ts}, ${x.sbId || "null"})">${ICO.trash} Hapus</button>
+                          </div>
+                        </td>
+                      </tr>`;
+                  }).join("")
+                  + `<tr><td><b>Total Pengeluaran</b></td><td></td><td class="num bad"><b>${rp(totalList)}</b></td><td></td></tr>`
+                : `<tr><td colspan="4"><div class="empty"><b>Belum ada pengeluaran ${isMonth ? "di bulan ini" : "di tanggal ini"}</b><p>Semua kas keluar yang dicatat otomatis mengurangi Setoran Bersih &amp; Estimasi Laba Bersih.</p></div></td></tr>`}
             </tbody>
           </table>
         </div>
       </section>
-    </div>
+    </main>
   `;
+}
+
+function csvEx() {
+  const ym = day.slice(0, 7);
+  const L = (exPeriod === "monthly" ? EX.filter(x => dk(x.ts).startsWith(ym)) : EX.filter(x => dk(x.ts) === day))
+    .slice()
+    .sort((a, b) => a.ts - b.ts);
+  const rows = [["TANGGAL","KETERANGAN","NOMINAL (RP)"]];
+  L.forEach(x => rows.push([dk(x.ts), x.note || "", x.amt || 0]));
+  dl("pengeluaran-" + (exPeriod === "monthly" ? ym : day) + ".csv", rows);
 }
 
 // ==================== TAB 2: REKAP (OWNER LENGKAP) ====================
@@ -5735,25 +5970,30 @@ function rekap() {
   const sortedMenu = Object.entries(by).sort((a, b) => b[1].o - a[1].o);
   const maxOmzet = sortedMenu.length ? sortedMenu[0][1].o : 1;
 
+  const byPic = {};
+  T.forEach(x => {
+    const nm = (x.pic || "Kasir").trim() || "Kasir";
+    if (!byPic[nm]) byPic[nm] = { cnt: 0, cash: 0, nc: 0, om: 0 };
+    byPic[nm].cnt += 1;
+    byPic[nm].om += x.total;
+    if (isCashMethod(x.method)) byPic[nm].cash += x.total;
+    else byPic[nm].nc += x.total;
+  });
+  const picRows = Object.entries(byPic).sort((a, b) => b[1].om - a[1].om);
+
   $("v").innerHTML = `
     <main class="full">
-      <section class="card">
+      ${renderSalesChart(day, true)}
+
+      <section class="card" style="margin-top:16px">
         <div class="card-hd">
           <div>
-            <h2>Rekap Penjualan &amp; Kas</h2>
-            <p class="card-sub">Ringkasan omzet, modal kembalian, uang fisik di laci, pengeluaran, dan setoran bersih harian.</p>
+            <h2>Ringkasan Kas &amp; Setoran Harian</h2>
+            <p class="card-sub">Omzet, modal kembalian, uang fisik di laci, pengeluaran, dan setoran bersih harian.</p>
           </div>
-          <div class="rekap-tools">
-            <div class="date-grp">
-              <button class="btn sm" style="width:36px;padding:0" onclick="shiftDay(-1)" aria-label="Hari sebelumnya">${ICO.chevL}</button>
-              <input type="date" id="dy" value="${day}" style="width:auto" onchange="day=this.value;rekap()">
-              <button class="btn sm" style="width:36px;padding:0" onclick="shiftDay(1)" aria-label="Hari berikutnya">${ICO.chevR}</button>
-              <button class="btn sm" onclick="day=dk(Date.now());rekap()">Hari Ini</button>
-            </div>
-            <div class="csv-grp">
-              <button class="btn sm" onclick="csvDay()">${ICO.dl} CSV Harian</button>
-              <button class="btn sm" onclick="csvMonth()">${ICO.dl} Rekap Bulanan</button>
-            </div>
+          <div class="csv-grp">
+            <button class="btn sm" onclick="csvDay()">${ICO.dl} CSV Harian</button>
+            <button class="btn sm" onclick="csvMonth()">${ICO.dl} Rekap Bulanan</button>
           </div>
         </div>
 
@@ -5783,87 +6023,45 @@ function rekap() {
             <b class="num">${rp(nc)}</b>
             <span class="hint">QRIS &amp; ojek online</span>
           </div>
-          <div class="stat bad">
-            <small>Pengeluaran Kas</small>
+          <button type="button" class="stat bad clickable" onclick="goTab('ex')" title="Lihat &amp; catat pengeluaran operasional">
+            <span class="stat-hd">
+              <small>Pengeluaran Kas</small>
+              <span class="badge bad" style="font-size:10px;padding:1px 7px">Kelola</span>
+            </span>
             <b class="num">${rp(ex)}</b>
-            <span class="hint">Belanja operasional harian</span>
-          </div>
+            <span class="hint">Klik untuk buka Pengeluaran Operasional</span>
+          </button>
           <div class="stat ok">
             <small>Setoran Bersih</small>
             <b class="num">${rp(om - ex)}</b>
             <span class="hint">Omzet dikurangi pengeluaran</span>
           </div>
         </div>
-
-        <h3 style="margin:16px 0 8px;font-size:14.5px">Menu Terlaris Hari Ini</h3>
-        <div class="tbl-wrap">
-          <table>
-            <thead><tr><th>Nama Menu</th><th>Terjual</th><th>Total Omzet</th></tr></thead>
-            <tbody>
-              ${sortedMenu.length
-                ? sortedMenu.map(([n, v], idx) => {
-                    const pct = Math.round((v.o / maxOmzet) * 100);
-                    return `<tr>
-                      <td><b>#${idx + 1} ${esc(n)}</b><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></td>
-                      <td class="num">${v.q}</td>
-                      <td class="num"><b>${rp(v.o)}</b></td>
-                    </tr>`;
-                  }).join("")
-                : `<tr><td colspan="3"><div class="empty"><b>Belum ada penjualan di tanggal ini</b><p>Transaksi yang selesai di tab Kasir akan otomatis tercatat di sini.</p></div></td></tr>`}
-            </tbody>
-          </table>
-        </div>
       </section>
 
-      ${renderSalesChart(day)}
-      ${renderProfitAndCashierCard(T, om, ex)}
-
-      <div class="two-col-cards">
+      <div class="two-col-cards" style="margin-top:16px">
         <section class="card" style="margin-top:0">
-          <div class="card-hd">
-            <div>
-              <h2>Pengeluaran Operasional</h2>
-              <p class="card-sub">Catat kas keluar harian agar hitungan setoran bersih selalu cocok.</p>
+          <div class="card-hd card-hd-inline">
+            <div style="min-width:0">
+              <h2>Menu Terlaris Hari Ini</h2>
+              <p class="card-sub">Urutan menu berdasarkan total omzet terjual.</p>
             </div>
+            <span class="badge mu" style="flex-shrink:0">${sortedMenu.length} menu</span>
           </div>
-
-          <div class="form-panel" style="margin-bottom:12px">
-            <div class="quick-cash" style="margin:0 0 10px">
-              ${["Es Batu", "Gas LPG 3 Kg", "Plastik Kresek", "Parkir & Kebersihan"].map(p =>
-                `<button class="chip sm" onclick="$('en').value='${p}';$('ea').focus()">+ ${p}</button>`
-              ).join("")}
-            </div>
-            <div class="sf-grid ex">
-              <div class="sf-field sf-mob-full">
-                <label for="en">Keterangan</label>
-                <input id="en" placeholder="Mis. Beli es batu">
-              </div>
-              <div class="sf-field">
-                <label for="ea">Nominal (Rp)</label>
-                <input id="ea" class="num" inputmode="numeric" placeholder="0">
-              </div>
-              <button class="btn pri sf-submit sf-span-2" onclick="addEx()">Catat</button>
-            </div>
-          </div>
-
           <div class="tbl-wrap">
             <table>
-              <thead><tr><th>Keterangan</th><th>Nominal</th><th>Aksi</th></tr></thead>
+              <thead><tr><th>Nama Menu</th><th>Terjual</th><th>Total Omzet</th></tr></thead>
               <tbody>
-                ${E.length
-                  ? E.map(x => `
-                      <tr>
-                        <td><b>${esc(x.note)}</b></td>
-                        <td class="num bad"><b>${rp(x.amt)}</b></td>
-                        <td>
-                          <div class="flex-row" style="justify-content:flex-end">
-                            <button class="btn sm" onclick="editEx(${x.ts})">${ICO.edit} Edit</button>
-                            <button class="btn sm danger" onclick="confirmDelEx(${x.ts}, ${x.sbId || "null"})">${ICO.trash} Hapus</button>
-                          </div>
-                        </td>
-                      </tr>`).join("")
-                    + `<tr><td><b>Total Pengeluaran</b></td><td class="num bad"><b>${rp(ex)}</b></td><td></td></tr>`
-                  : `<tr><td colspan="3"><div class="empty"><b>Belum ada pengeluaran</b><p>Semua kas keluar yang dicatat otomatis mengurangi Setoran Bersih.</p></div></td></tr>`}
+                ${sortedMenu.length
+                  ? sortedMenu.map(([n, v], idx) => {
+                      const pct = Math.round((v.o / maxOmzet) * 100);
+                      return `<tr>
+                        <td><b>#${idx + 1} ${esc(n)}</b><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></td>
+                        <td class="num">${v.q}</td>
+                        <td class="num"><b>${rp(v.o)}</b></td>
+                      </tr>`;
+                    }).join("")
+                  : `<tr><td colspan="3"><div class="empty"><b>Belum ada penjualan di tanggal ini</b><p>Transaksi yang selesai di tab Kasir akan otomatis tercatat di sini.</p></div></td></tr>`}
               </tbody>
             </table>
           </div>
@@ -5872,37 +6070,64 @@ function rekap() {
         <section class="card" style="margin-top:0">
           <div class="card-hd card-hd-inline">
             <div style="min-width:0">
-              <h2>Riwayat Transaksi</h2>
-              <p class="card-sub">Cetak ulang struk pelanggan atau batalkan (void) jika ada salah input.</p>
+              <h2>Laporan per Kasir</h2>
+              <p class="card-sub">Performa penjualan &amp; setoran berdasarkan kasir yang bertugas.</p>
             </div>
-            <span class="badge mu" style="flex-shrink:0">${T.length} struk</span>
+            <span class="badge mu" style="flex-shrink:0">${picRows.length} kasir</span>
           </div>
-
           <div class="tbl-wrap">
             <table>
-              <thead><tr><th>No Struk</th><th>Waktu</th><th>Metode</th><th>Total</th><th>Aksi</th></tr></thead>
+              <thead><tr><th>Nama Kasir</th><th>Struk</th><th>Tunai</th><th>Non-Tunai</th><th>Total</th></tr></thead>
               <tbody>
-                ${T.length
-                  ? T.slice().reverse().map(x => `
+                ${picRows.length
+                  ? picRows.map(([nm, v]) => `
                       <tr>
-                        <td><b class="num">${esc(x.id)}</b></td>
-                        <td class="mu num">${new Date(x.ts).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" })}</td>
-                        <td><span class="badge info">${esc(methodLabel(x.method))}</span></td>
-                        <td class="num"><b>${rp(x.total)}</b></td>
-                        <td>
-                          <div class="flex-row" style="justify-content:flex-end">
-                            <button class="btn sm" onclick="openEditPayMethod('${esc(x.id)}')">${ICO.edit} Metode</button>
-                            <button class="btn sm" onclick="rep('${esc(x.id)}')">${ICO.print} Struk</button>
-                            <button class="btn sm danger" onclick="confirmVoid('${esc(x.id)}')">${ICO.ban} Void</button>
-                          </div>
-                        </td>
+                        <td><b>${esc(nm)}</b></td>
+                        <td class="num">${v.cnt}</td>
+                        <td class="num">${rp(v.cash)}</td>
+                        <td class="num">${rp(v.nc)}</td>
+                        <td class="num"><b>${rp(v.om)}</b></td>
                       </tr>`).join("")
-                  : `<tr><td colspan="5"><div class="empty"><b>Belum ada transaksi</b><p>Daftar struk transaksi harian akan muncul di sini.</p></div></td></tr>`}
+                  : `<tr><td colspan="5"><div class="empty"><b>Belum ada data kasir di tanggal ini</b></div></td></tr>`}
               </tbody>
             </table>
           </div>
         </section>
       </div>
+
+      <section class="card" style="margin-top:16px">
+        <div class="card-hd card-hd-inline">
+          <div style="min-width:0">
+            <h2>Riwayat Transaksi</h2>
+            <p class="card-sub">Cetak ulang struk pelanggan, ubah metode pembayaran, atau batalkan (void) jika salah input.</p>
+          </div>
+          <span class="badge mu" style="flex-shrink:0">${T.length} struk</span>
+        </div>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>No Struk</th><th>Waktu</th><th>Metode</th><th>Total</th><th>Aksi</th></tr></thead>
+            <tbody>
+              ${T.length
+                ? T.slice().reverse().map(x => `
+                    <tr>
+                      <td><b class="num">${esc(x.id)}</b></td>
+                      <td class="mu num">${new Date(x.ts).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" })}</td>
+                      <td><span class="badge info">${esc(methodLabel(x.method))}</span></td>
+                      <td class="num"><b>${rp(x.total)}</b></td>
+                      <td>
+                        <div class="flex-row" style="justify-content:flex-end">
+                          <button class="btn sm" onclick="openEditPayMethod('${esc(x.id)}')">${ICO.edit} Metode</button>
+                          <button class="btn sm" onclick="rep('${esc(x.id)}')">${ICO.print} Struk</button>
+                          <button class="btn sm danger" onclick="confirmVoid('${esc(x.id)}')">${ICO.ban} Void</button>
+                        </div>
+                      </td>
+                    </tr>`).join("")
+                : `<tr><td colspan="5"><div class="empty"><b>Belum ada transaksi</b><p>Daftar struk transaksi harian akan muncul di sini.</p></div></td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </main>
   `;
   autoPaginateTables();
@@ -5910,7 +6135,7 @@ function rekap() {
 
 async function addEx(targetDate = null) {
   if (isBusy) return;
-  const dt = targetDate || day;
+  const dt = targetDate || ($("ex-dt") && $("ex-dt").value) || day;
   const amt = +$("ea").value;
   const note = ($("en").value || "").trim() || "Pengeluaran Operasional";
   if (!amt || amt <= 0) return toast("Masukkan nominal pengeluaran terlebih dahulu.", "bad");
@@ -5925,6 +6150,7 @@ async function addEx(targetDate = null) {
     }
     EX.push(obj);
     sv("ex", EX);
+    if (!targetDate && tab === "ex") day = dt;
     toast("Pengeluaran berhasil dicatat.", "ok");
     render();
   } finally {
