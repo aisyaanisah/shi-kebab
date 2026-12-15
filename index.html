@@ -3210,15 +3210,15 @@ async function pullFromSupabase() {
   }
 
   // Tarik nota / struk belanja gudang (jika tabel purchase_receipts sudah dibuat)
-  const { data: prRows } = await sb
+  const { data: prRows, error: prPullErr } = await sb
     .from("purchase_receipts")
     .select("*")
     .eq("outlet_id", oid)
-    .gte("business_date", dk(Date.now() - 90 * 86400000))
     .order("business_date", { ascending: false })
-    .order("created_at", { ascending: false });
-  if (prRows) {
-    PR = prRows.map(r => ({
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (!prPullErr && Array.isArray(prRows)) {
+    const cloudPr = prRows.map(r => ({
       sbId: r.id,
       id: r.receipt_no,
       dt: r.business_date,
@@ -3229,6 +3229,8 @@ async function pullFromSupabase() {
       total: Number(r.total_amount || 0),
       by: r.created_by_name || ""
     }));
+    const localOnlyPr = PR.filter(x => !x.sbId && !cloudPr.some(c => c.id === x.id));
+    PR = [...localOnlyPr, ...cloudPr];
     sv("pr", PR);
   }
 
@@ -8563,7 +8565,11 @@ async function savePurchaseReceipt(e) {
       });
     }
   });
-  if (!validItems.length) return toast("Isi minimal 1 item belanja beserta nama dan jumlah/harganya.", "bad");
+  if (!validItems.length) {
+    const firstEmpty = document.querySelector("#pr-rows .pr-col-name input");
+    if (firstEmpty) firstEmpty.focus();
+    return toast("Isi minimal 1 item belanja beserta nama dan jumlah/harganya.", "bad");
+  }
 
   const totalAmount = validItems.reduce((s, it) => s + it.subtotal, 0);
   const dtCompact = dt.replace(/-/g, "");
@@ -8599,21 +8605,24 @@ async function savePurchaseReceipt(e) {
       }).select("id").single();
 
       if (prErr) {
-        if (/purchase_receipts|42P01|does not exist/i.test(String(prErr.message || ""))) {
-          cloudWarn = "Tabel purchase_receipts belum dibuat di Supabase (jalankan SQL rekap nota). Data disimpan lokal.";
+        const errCode = String(prErr.code || "");
+        const errMsg = String(prErr.message || "");
+        if (errCode === "42P01" || errCode === "PGRST205" || /does not exist|schema cache/i.test(errMsg)) {
+          cloudWarn = "Tabel purchase_receipts belum dibuat di Supabase (jalankan supabase-struk-belanja.sql). Data disimpan lokal.";
         } else {
-          return toast("Gagal simpan nota belanja: " + prErr.message, "bad");
+          return toast("Gagal simpan nota belanja: " + errMsg, "bad");
         }
       } else if (prData) {
         recObj.sbId = prData.id;
       }
 
+      PR.unshift(recObj);
+      sv("pr", PR);
+
       if (cloudWarn) {
-        PR.unshift(recObj);
-        sv("pr", PR);
         toast(cloudWarn, "warn");
       } else {
-        await pullFromSupabase();
+        await pullFromSupabase().catch(() => {});
         toast(`Nota ${recNo} (${validItems.length} item) berhasil disimpan ke rekap!`, "ok");
       }
     } else {
@@ -8622,9 +8631,13 @@ async function savePurchaseReceipt(e) {
       toast(`Nota ${recNo} berhasil disimpan (lokal)!`, "ok");
     }
 
+    day = dt;
+    prQ = "";
     tab = "b";
     render();
     showPurchaseRc(recObj);
+  } catch (err) {
+    toast("Gagal simpan nota belanja: " + (err && err.message ? err.message : err), "bad");
   } finally {
     isBusy = false;
   }
