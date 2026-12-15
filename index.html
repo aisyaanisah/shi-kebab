@@ -3498,26 +3498,34 @@ async function acceptQrOrder(id) {
       discVal = 0;
     }
     if (sb && sbConnected) {
-      await sb.from("pending_orders").update({ status: "accepted" }).eq("id", id);
+      const { error } = await sb.from("pending_orders").update({ status: "accepted" }).eq("id", id);
+      if (error) return toast("Gagal menerima pesanan QR di cloud: " + error.message, "bad");
     }
     QR_ORDERS = QR_ORDERS.filter(x => x.id !== id);
     closeDlg();
     document.body.classList.toggle("has-cart-bar", tab === "k" && cartCount() > 0);
     kasir();
-    toast(`Pesanan ${o.queue_no} masuk ke keranjang kasir!`, "ok");
+    toast(`Pesanan ${o.queue_no} berhasil masuk ke keranjang kasir!`, "ok");
+  } catch (err) {
+    toast("Gagal menerima pesanan QR: " + (err && err.message ? err.message : err), "bad");
   } finally {
     isBusy = false;
   }
 }
 
 async function cancelQrOrder(id) {
-  if (sb && sbConnected) {
-    await sb.from("pending_orders").update({ status: "cancelled" }).eq("id", id);
+  try {
+    if (sb && sbConnected) {
+      const { error } = await sb.from("pending_orders").update({ status: "cancelled" }).eq("id", id);
+      if (error) return toast("Gagal menolak pesanan QR di cloud: " + error.message, "bad");
+    }
+    QR_ORDERS = QR_ORDERS.filter(x => x.id !== id);
+    toast("Pesanan QR berhasil ditolak.", "ok");
+    openQrOrdersModal();
+    kasir();
+  } catch (err) {
+    toast("Gagal menolak pesanan QR: " + (err && err.message ? err.message : err), "bad");
   }
-  QR_ORDERS = QR_ORDERS.filter(x => x.id !== id);
-  toast("Pesanan QR ditolak.");
-  openQrOrdersModal();
-  kasir();
 }
 
 // ==================== MODE ORDER MANDIRI PELANGGAN (SCAN QR) ====================
@@ -4960,14 +4968,21 @@ async function deleteMenu(idx) {
   const target = MENU[idx];
   if (!target) return;
   const name = target[1];
-  MENU.splice(idx, 1);
-  cart = {};
-  sv("menu", MENU);
-  if (sb && sbConnected) await sb.from("menu_items").update({ active: false }).eq("name", name);
-  toast(`Menu "${name}" dihapus dari daftar.`);
-  ownEditMenuIdx = null;
-  if (tab === "m") menuPromoOwner();
-  else { openMenuManager(); render(); }
+  try {
+    if (sb && sbConnected) {
+      const { error } = await sb.from("menu_items").update({ active: false }).eq("name", name);
+      if (error) return toast("Gagal menghapus menu di cloud: " + error.message, "bad");
+    }
+    MENU.splice(idx, 1);
+    cart = {};
+    sv("menu", MENU);
+    toast(`Menu "${name}" berhasil dihapus dari daftar.`, "ok");
+    ownEditMenuIdx = null;
+    if (tab === "m") menuPromoOwner();
+    else { openMenuManager(); render(); }
+  } catch (err) {
+    toast("Gagal menghapus menu: " + (err && err.message ? err.message : err), "bad");
+  }
 }
 
 function add(i, d) {
@@ -6272,13 +6287,16 @@ async function addEx(targetDate = null) {
       const { data, error } = await sb.from("expenses").insert({
         outlet_id: SB_CFG.outletId || 1, business_date: dt, description: note, amount: amt
       }).select("id").single();
-      if (!error && data) obj.sbId = data.id;
+      if (error) return toast("Gagal mencatat pengeluaran di cloud: " + error.message, "bad");
+      if (data) obj.sbId = data.id;
     }
     EX.push(obj);
     sv("ex", EX);
     if (!targetDate && tab === "ex") day = dt;
     toast("Pengeluaran berhasil dicatat.", "ok");
     render();
+  } catch (err) {
+    toast("Gagal mencatat pengeluaran: " + (err && err.message ? err.message : err), "bad");
   } finally {
     isBusy = false;
   }
@@ -6298,11 +6316,18 @@ function confirmDelEx(t, sbId) {
 }
 
 async function delEx(t, sbId) {
-  if (sb && sbConnected && sbId) await sb.from("expenses").delete().eq("id", sbId);
-  EX = EX.filter(x => x.ts !== t);
-  sv("ex", EX);
-  toast("Catatan pengeluaran dihapus.");
-  render();
+  try {
+    if (sb && sbConnected && sbId) {
+      const { error } = await sb.from("expenses").delete().eq("id", sbId);
+      if (error) return toast("Gagal menghapus pengeluaran di cloud: " + error.message, "bad");
+    }
+    EX = EX.filter(x => x.ts !== t);
+    sv("ex", EX);
+    toast("Catatan pengeluaran berhasil dihapus.", "ok");
+    render();
+  } catch (err) {
+    toast("Gagal menghapus pengeluaran: " + (err && err.message ? err.message : err), "bad");
+  }
 }
 
 function editEx(ts) {
@@ -6332,15 +6357,20 @@ async function saveEditEx(e, ts) {
   if (!item) return;
   const note = $("ee-note").value.trim() || "Pengeluaran Operasional";
   const amt = Math.max(1, Math.round(Number($("ee-amt").value) || 0));
-  item.note = note;
-  item.amt = amt;
-  sv("ex", EX);
-  if (sb && sbConnected && item.sbId) {
-    await sb.from("expenses").update({ description: note, amount: amt }).eq("id", item.sbId);
+  try {
+    if (sb && sbConnected && item.sbId) {
+      const { error } = await sb.from("expenses").update({ description: note, amount: amt }).eq("id", item.sbId);
+      if (error) return toast("Gagal memperbarui pengeluaran di cloud: " + error.message, "bad");
+    }
+    item.note = note;
+    item.amt = amt;
+    sv("ex", EX);
+    closeDlg();
+    toast("Pengeluaran berhasil diperbarui.", "ok");
+    render();
+  } catch (err) {
+    toast("Gagal memperbarui pengeluaran: " + (err && err.message ? err.message : err), "bad");
   }
-  closeDlg();
-  toast("Pengeluaran berhasil diperbarui.", "ok");
-  render();
 }
 
 function rep(id) {
@@ -6971,12 +7001,15 @@ async function addL() {
         qty: tVal === "m" ? q : -q,
         note: noteText
       }).select("id").single();
-      if (!error && data) obj.sbId = data.id;
+      if (error) return toast("Gagal mencatat pergerakan stok di cloud: " + error.message, "bad");
+      if (data) obj.sbId = data.id;
     }
     SL.push(obj);
     sv("sl", SL);
     toast("Pergerakan stok berhasil disimpan.", "ok");
     render();
+  } catch (err) {
+    toast("Gagal menyimpan pergerakan stok: " + (err && err.message ? err.message : err), "bad");
   } finally {
     isBusy = false;
   }
@@ -6997,11 +7030,18 @@ function confirmDelL(t, sbId) {
 }
 
 async function delL(t, sbId) {
-  if (sb && sbConnected && sbId) await sb.from("stock_movements").delete().eq("id", sbId);
-  SL = SL.filter(l => l.ts !== t);
-  sv("sl", SL);
-  toast("Catatan stok dihapus.");
-  render();
+  try {
+    if (sb && sbConnected && sbId) {
+      const { error } = await sb.from("stock_movements").delete().eq("id", sbId);
+      if (error) return toast("Gagal menghapus catatan stok di cloud: " + error.message, "bad");
+    }
+    SL = SL.filter(l => l.ts !== t);
+    sv("sl", SL);
+    toast("Catatan stok berhasil dihapus.", "ok");
+    render();
+  } catch (err) {
+    toast("Gagal menghapus catatan stok: " + (err && err.message ? err.message : err), "bad");
+  }
 }
 
 function editL(ts) {
@@ -7042,23 +7082,27 @@ async function saveEditL(e, ts) {
   const q = +$("el-q").value;
   if (!q || q <= 0) return toast("Masukkan jumlah yang valid.", "bad");
 
-  l.ts = new Date(dt + "T12:00:00").getTime() + (l.ts % 1000);
-  l.i = idx;
-  l.t = tVal;
-  l.q = q;
-  sv("sl", SL);
-
-  if (sb && sbConnected && l.sbId && sbIngMap[STOK[idx][0]]) {
-    await sb.from("stock_movements").update({
-      ingredient_id: sbIngMap[STOK[idx][0]],
-      business_date: dt,
-      type: tVal === "m" ? "purchase" : "usage_manual",
-      qty: tVal === "m" ? q : -q
-    }).eq("id", l.sbId);
+  try {
+    if (sb && sbConnected && l.sbId && sbIngMap[STOK[idx][0]]) {
+      const { error } = await sb.from("stock_movements").update({
+        ingredient_id: sbIngMap[STOK[idx][0]],
+        business_date: dt,
+        type: tVal === "m" ? "purchase" : "usage_manual",
+        qty: tVal === "m" ? q : -q
+      }).eq("id", l.sbId);
+      if (error) return toast("Gagal memperbarui catatan stok di cloud: " + error.message, "bad");
+    }
+    l.ts = new Date(dt + "T12:00:00").getTime() + (l.ts % 1000);
+    l.i = idx;
+    l.t = tVal;
+    l.q = q;
+    sv("sl", SL);
+    closeDlg();
+    toast("Catatan stok berhasil diperbarui.", "ok");
+    stok();
+  } catch (err) {
+    toast("Gagal memperbarui catatan stok: " + (err && err.message ? err.message : err), "bad");
   }
-  closeDlg();
-  toast("Catatan stok berhasil diperbarui.", "ok");
-  stok();
 }
 
 // ==================== CRUD MASTER BAHAN BAKU (UI/UX PREMIUM) ====================
@@ -7255,13 +7299,18 @@ async function saveIngredient(e, editIdx = null) {
 }
 
 async function setStockMode(val) {
-  CFG.mode = val;
-  sv("cfg", CFG);
-  if (sb && sbConnected) {
-    await sb.from("outlets").update({ stock_mode: val }).eq("id", SB_CFG.outletId || 1);
+  try {
+    if (sb && sbConnected) {
+      const { error } = await sb.from("outlets").update({ stock_mode: val }).eq("id", SB_CFG.outletId || 1);
+      if (error) return toast("Gagal mengubah mode stok di cloud: " + error.message, "bad");
+    }
+    CFG.mode = val;
+    sv("cfg", CFG);
+    toast("Mode pemotongan stok berhasil diperbarui.", "ok");
+    render();
+  } catch (err) {
+    toast("Gagal mengubah mode stok: " + (err && err.message ? err.message : err), "bad");
   }
-  toast("Mode pemotongan stok diperbarui.", "ok");
-  render();
 }
 
 function confirmDeleteIngredient(idx) {
@@ -7287,48 +7336,53 @@ async function deleteIngredient(idx, reopenMgr = true) {
   const target = STOK[idx];
   if (!target) return;
   const name = target[0];
-  STOK.splice(idx, 1);
+  try {
+    if (sb && sbConnected && sbIngMap[name]) {
+      const { error } = await sb.from("ingredients").update({ active: false }).eq("id", sbIngMap[name]);
+      if (error) return toast("Gagal menghapus bahan baku di cloud: " + error.message, "bad");
+    }
+    STOK.splice(idx, 1);
 
-  // Re-index SS, WS, UC, SL, PKG, WH, dan RS agar tidak ada indeks yang bergeser salah
-  const nextSS = {}, nextWS = {}, nextUC = {};
-  Object.keys(SS).forEach(k => {
-    const n = +k;
-    if (n < idx) nextSS[n] = SS[k];
-    else if (n > idx) nextSS[n - 1] = SS[k];
-  });
-  Object.keys(WS).forEach(k => {
-    const n = +k;
-    if (n < idx) nextWS[n] = WS[k];
-    else if (n > idx) nextWS[n - 1] = WS[k];
-  });
-  Object.keys(UC).forEach(k => {
-    const n = +k;
-    if (n < idx) nextUC[n] = UC[k];
-    else if (n > idx) nextUC[n - 1] = UC[k];
-  });
-  SS = nextSS;
-  WS = nextWS;
-  UC = nextUC;
-  sv("uc", UC);
-  SL = SL.filter(l => l.i !== idx).map(l => (l.i > idx ? Object.assign({}, l, { i: l.i - 1 }) : l));
-  PKG = PKG.filter(g => g.i !== idx).map(g => (g.i > idx ? Object.assign({}, g, { i: g.i - 1 }) : g));
-  WH = WH.filter(w => w.i !== idx).map(w => (w.i > idx ? Object.assign({}, w, { i: w.i - 1 }) : w));
-  sv("pkg", PKG);
-  Object.keys(RS).forEach(mName => {
-    RS[mName] = (RS[mName] || []).filter(r => r[0] !== idx).map(r => [r[0] > idx ? r[0] - 1 : r[0], r[1]]);
-  });
-  sv("stok_list", STOK);
-  sv("sk", SS);
-  sv("ws", WS);
-  sv("sl", SL);
-  sv("wh", WH);
-  sv("rs", RS);
-  if (sb && sbConnected && sbIngMap[name]) {
-    await sb.from("ingredients").update({ active: false }).eq("id", sbIngMap[name]);
+    // Re-index SS, WS, UC, SL, PKG, WH, dan RS agar tidak ada indeks yang bergeser salah
+    const nextSS = {}, nextWS = {}, nextUC = {};
+    Object.keys(SS).forEach(k => {
+      const n = +k;
+      if (n < idx) nextSS[n] = SS[k];
+      else if (n > idx) nextSS[n - 1] = SS[k];
+    });
+    Object.keys(WS).forEach(k => {
+      const n = +k;
+      if (n < idx) nextWS[n] = WS[k];
+      else if (n > idx) nextWS[n - 1] = WS[k];
+    });
+    Object.keys(UC).forEach(k => {
+      const n = +k;
+      if (n < idx) nextUC[n] = UC[k];
+      else if (n > idx) nextUC[n - 1] = UC[k];
+    });
+    SS = nextSS;
+    WS = nextWS;
+    UC = nextUC;
+    sv("uc", UC);
+    SL = SL.filter(l => l.i !== idx).map(l => (l.i > idx ? Object.assign({}, l, { i: l.i - 1 }) : l));
+    PKG = PKG.filter(g => g.i !== idx).map(g => (g.i > idx ? Object.assign({}, g, { i: g.i - 1 }) : g));
+    WH = WH.filter(w => w.i !== idx).map(w => (w.i > idx ? Object.assign({}, w, { i: w.i - 1 }) : w));
+    sv("pkg", PKG);
+    Object.keys(RS).forEach(mName => {
+      RS[mName] = (RS[mName] || []).filter(r => r[0] !== idx).map(r => [r[0] > idx ? r[0] - 1 : r[0], r[1]]);
+    });
+    sv("stok_list", STOK);
+    sv("sk", SS);
+    sv("ws", WS);
+    sv("sl", SL);
+    sv("wh", WH);
+    sv("rs", RS);
+    toast(`Bahan "${name}" berhasil dihapus dari Gudang & Outlet.`, "ok");
+    if (reopenMgr) openIngredientManager();
+    render();
+  } catch (err) {
+    toast("Gagal menghapus bahan baku: " + (err && err.message ? err.message : err), "bad");
   }
-  toast(`Bahan "${name}" dihapus dari Gudang & Outlet.`);
-  if (reopenMgr) openIngredientManager();
-  render();
 }
 
 function sRes() {
@@ -7398,33 +7452,43 @@ async function setR(k, v) {
 
 async function delR(k) {
   const item = RS[rm][k];
-  RS[rm].splice(k, 1);
-  sv("rs", RS);
-  if (sb && sbConnected && item && sbMenuMap[rm] && STOK[item[0]] && sbIngMap[STOK[item[0]][0]]) {
-    await sb.from("recipes").delete().eq("menu_item_id", sbMenuMap[rm]).eq("ingredient_id", sbIngMap[STOK[item[0]][0]]);
+  try {
+    if (sb && sbConnected && item && sbMenuMap[rm] && STOK[item[0]] && sbIngMap[STOK[item[0]][0]]) {
+      const { error } = await sb.from("recipes").delete().eq("menu_item_id", sbMenuMap[rm]).eq("ingredient_id", sbIngMap[STOK[item[0]][0]]);
+      if (error) return toast("Gagal menghapus bahan dari resep di cloud: " + error.message, "bad");
+    }
+    RS[rm].splice(k, 1);
+    sv("rs", RS);
+    toast("Bahan berhasil dihapus dari resep.", "ok");
+    render();
+  } catch (err) {
+    toast("Gagal menghapus bahan dari resep: " + (err && err.message ? err.message : err), "bad");
   }
-  toast("Bahan dihapus dari resep.");
-  render();
 }
 
 async function addR() {
   const q = +$("rq").value;
   if (!q || q <= 0) return toast("Isi takaran bahan per porsi.", "bad");
   const ingIdx = +$("rb").value;
-  RS[rm] = RS[rm] || [];
-  const existing = RS[rm].findIndex(r => r[0] === ingIdx);
-  if (existing >= 0) RS[rm][existing][1] = q;
-  else RS[rm].push([ingIdx, q]);
-  sv("rs", RS);
-  if (sb && sbConnected && sbMenuMap[rm] && STOK[ingIdx] && sbIngMap[STOK[ingIdx][0]]) {
-    await sb.from("recipes").upsert({
-      menu_item_id: sbMenuMap[rm],
-      ingredient_id: sbIngMap[STOK[ingIdx][0]],
-      qty_per_unit: q
-    }, { onConflict: "menu_item_id,ingredient_id" });
+  try {
+    if (sb && sbConnected && sbMenuMap[rm] && STOK[ingIdx] && sbIngMap[STOK[ingIdx][0]]) {
+      const { error } = await sb.from("recipes").upsert({
+        menu_item_id: sbMenuMap[rm],
+        ingredient_id: sbIngMap[STOK[ingIdx][0]],
+        qty_per_unit: q
+      }, { onConflict: "menu_item_id,ingredient_id" });
+      if (error) return toast("Gagal menambahkan bahan ke resep di cloud: " + error.message, "bad");
+    }
+    RS[rm] = RS[rm] || [];
+    const existing = RS[rm].findIndex(r => r[0] === ingIdx);
+    if (existing >= 0) RS[rm][existing][1] = q;
+    else RS[rm].push([ingIdx, q]);
+    sv("rs", RS);
+    toast("Bahan berhasil ditambahkan ke resep.", "ok");
+    render();
+  } catch (err) {
+    toast("Gagal menambahkan bahan ke resep: " + (err && err.message ? err.message : err), "bad");
   }
-  toast("Bahan ditambahkan ke resep.", "ok");
-  render();
 }
 function resetResep() {
   openDlg(`
@@ -7876,11 +7940,12 @@ async function saveEditWh(e, ts) {
       }).eq("id", w.sbId);
       if (error) return toast("Gagal update di cloud: " + error.message, "bad");
       if (isSend || isRet) {
-        await sb.from("stock_movements").update({
+        const { error: smErr } = await sb.from("stock_movements").update({
           business_date: newDt,
           qty: isSend ? newQ : -newQ,
           note: newNote
         }).eq("warehouse_movement_id", w.sbId);
+        if (smErr) return toast("Riwayat gudang diperbarui, tapi gagal sinkron outlet: " + smErr.message, "bad");
       }
       await pullFromSupabase();
     } else {
@@ -7897,6 +7962,8 @@ async function saveEditWh(e, ts) {
     toast("Riwayat gudang berhasil diperbarui!", "ok");
     openWhHistoryModal();
     gudang();
+  } catch (err) {
+    toast("Gagal memperbarui riwayat gudang: " + (err && err.message ? err.message : err), "bad");
   } finally {
     isBusy = false;
   }
@@ -8614,16 +8681,20 @@ function confirmDelPr(id) {
 async function delPr(id) {
   const r = PR.find(x => x.id === id);
   if (!r) return;
-  if (sb && sbConnected && r.sbId) {
-    const { error } = await sb.from("purchase_receipts").delete().eq("id", r.sbId);
-    if (error) return toast("Gagal hapus nota di cloud: " + error.message, "bad");
-    await pullFromSupabase();
-  } else {
-    PR = PR.filter(x => x.id !== id);
-    sv("pr", PR);
+  try {
+    if (sb && sbConnected && r.sbId) {
+      const { error } = await sb.from("purchase_receipts").delete().eq("id", r.sbId);
+      if (error) return toast("Gagal hapus nota di cloud: " + error.message, "bad");
+      await pullFromSupabase();
+    } else {
+      PR = PR.filter(x => x.id !== id);
+      sv("pr", PR);
+    }
+    toast(`Nota belanja ${id} berhasil dihapus dari rekap.`, "ok");
+    render();
+  } catch (err) {
+    toast("Gagal menghapus nota belanja: " + (err && err.message ? err.message : err), "bad");
   }
-  toast(`Nota belanja ${id} dihapus dari rekap.`, "ok");
-  render();
 }
 
 function csvBelanja() {
@@ -9250,25 +9321,36 @@ async function savePromo(e) {
 async function togglePromo(idx) {
   const p = PROMOS[idx];
   if (!p) return;
-  p.active = !p.active;
-  sv("promos", PROMOS);
-  if (sb && sbConnected && p.id) {
-    await sb.from("promos").update({ active: p.active }).eq("id", p.id);
+  const nextActive = !p.active;
+  try {
+    if (sb && sbConnected && p.id) {
+      const { error } = await sb.from("promos").update({ active: nextActive }).eq("id", p.id);
+      if (error) return toast("Gagal mengubah status promo di cloud: " + error.message, "bad");
+    }
+    p.active = nextActive;
+    sv("promos", PROMOS);
+    toast(`Promo "${p.code}" berhasil ${p.active ? "diaktifkan" : "dinonaktifkan"}.`, "ok");
+    menuPromoOwner();
+  } catch (err) {
+    toast("Gagal mengubah status promo: " + (err && err.message ? err.message : err), "bad");
   }
-  toast(`Promo "${p.code}" ${p.active ? "diaktifkan" : "dinonaktifkan"}.`, "ok");
-  menuPromoOwner();
 }
 
 async function delPromo(idx) {
   const p = PROMOS[idx];
   if (!p) return;
-  if (sb && sbConnected && p.id) {
-    await sb.from("promos").delete().eq("id", p.id);
+  try {
+    if (sb && sbConnected && p.id) {
+      const { error } = await sb.from("promos").delete().eq("id", p.id);
+      if (error) return toast("Gagal menghapus promo di cloud: " + error.message, "bad");
+    }
+    PROMOS.splice(idx, 1);
+    sv("promos", PROMOS);
+    toast(`Promo "${p.code}" berhasil dihapus.`, "ok");
+    menuPromoOwner();
+  } catch (err) {
+    toast("Gagal menghapus promo: " + (err && err.message ? err.message : err), "bad");
   }
-  PROMOS.splice(idx, 1);
-  sv("promos", PROMOS);
-  toast(`Promo "${p.code}" dihapus.`);
-  menuPromoOwner();
 }
 
 // ==================== TAB 4: SETELAN (OWNER) ====================
@@ -9431,18 +9513,27 @@ function livePreview() {
 }
 
 async function saveOutlet() {
-  CFG.outlet = $("c1").value.trim() || "Shi Kebab & Shi Croffle";
-  CFG.pic = $("c2").value.trim();
-  CFG.foot = $("c3").value.trim();
-  CFG.address = $("c4").value.trim();
-  sv("cfg", CFG);
-  if (sb && sbConnected) {
-    await sb.from("outlets").update({
-      name: CFG.outlet, address: CFG.address, pic_name: CFG.pic, receipt_footer: CFG.foot, stock_mode: CFG.mode
-    }).eq("id", SB_CFG.outletId || 1);
+  const nextOutlet = $("c1").value.trim() || "Shi Kebab & Shi Croffle";
+  const nextPic = $("c2").value.trim();
+  const nextFoot = $("c3").value.trim();
+  const nextAddr = $("c4").value.trim();
+  try {
+    if (sb && sbConnected) {
+      const { error } = await sb.from("outlets").update({
+        name: nextOutlet, address: nextAddr, pic_name: nextPic, receipt_footer: nextFoot, stock_mode: CFG.mode
+      }).eq("id", SB_CFG.outletId || 1);
+      if (error) return toast("Gagal menyimpan profil outlet di cloud: " + error.message, "bad");
+    }
+    CFG.outlet = nextOutlet;
+    CFG.pic = nextPic;
+    CFG.foot = nextFoot;
+    CFG.address = nextAddr;
+    sv("cfg", CFG);
+    updateHeader();
+    toast("Profil outlet & tampilan struk berhasil disimpan!", "ok");
+  } catch (err) {
+    toast("Gagal menyimpan profil outlet: " + (err && err.message ? err.message : err), "bad");
   }
-  updateHeader();
-  toast("Profil outlet & tampilan struk berhasil disimpan!", "ok");
 }
 
 async function switchOutlet(newId) {
