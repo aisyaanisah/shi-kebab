@@ -8156,6 +8156,7 @@ function wBelanja(ym) {
       </div>
       <div class="flex-row">
         <button class="btn sm pri" type="button" onclick="openPurchaseReceiptModal()">${ICO.plus} Tambah Nota</button>
+        <button class="btn sm btn-ico-mob" type="button" title="Impor dari file Excel (.xlsx / .xls / .csv)" aria-label="Impor Excel" onclick="openImportPrExcelModal()"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span class="ico-lbl"> Impor Excel</span></button>
         <button class="btn sm btn-ico-mob" type="button" title="Unduh CSV Rekap Belanja" aria-label="Unduh CSV Rekap Belanja" onclick="csvBelanja()">${ICO.dl}<span class="ico-lbl"> Unduh CSV</span></button>
       </div>
     </div>
@@ -8609,6 +8610,420 @@ function csvBelanja() {
     });
   });
   dl("rekap-belanja-" + ym + ".csv", rows);
+}
+
+let _xlsxLoadPromise = null;
+let prImportPreview = [];
+
+function loadXlsxLib() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  if (_xlsxLoadPromise) return _xlsxLoadPromise;
+  const loadSrc = url => new Promise((resolve, reject) => {
+    const sc = document.createElement("script");
+    sc.src = url;
+    sc.onload = () => window.XLSX ? resolve(window.XLSX) : reject(new Error("Library Excel tidak termuat"));
+    sc.onerror = () => reject(new Error("Gagal mengunduh library Excel"));
+    document.head.appendChild(sc);
+  });
+  _xlsxLoadPromise = loadSrc("https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js")
+    .catch(() => loadSrc("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"))
+    .catch(err => { _xlsxLoadPromise = null; throw err; });
+  return _xlsxLoadPromise;
+}
+
+function openImportPrExcelModal() {
+  if (userRole !== "owner") return;
+  prImportPreview = [];
+  openDlg(`
+    <div class="card-hd">
+      <div>
+        <h2>Impor Nota Belanja dari Excel</h2>
+        <p class="card-sub">Upload file <b>.xlsx</b>, <b>.xls</b>, atau <b>.csv</b> untuk mengisi Rekap Nota Belanja otomatis. Baris dengan Tanggal &amp; Toko yang sama otomatis digabung jadi 1 nota.</p>
+      </div>
+      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup">&times;</button>
+    </div>
+
+    <div class="pr-form">
+      <div class="pr-body">
+        <div class="form-panel" style="margin-bottom:12px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+            <div style="min-width:0;flex:1">
+              <div style="font-size:13px;font-weight:700;color:var(--tx)">Pilih File Excel / CSV</div>
+              <div id="pr-imp-status" style="font-size:12px;color:var(--mu);margin-top:2px">Kolom yang dikenali otomatis: Tanggal, Toko/Supplier, Nama Item, Merk/Brand, Qty, Satuan, Harga Satuan / Subtotal, Catatan.</div>
+            </div>
+            <input id="pr-imp-file" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="handlePrExcelFile(this)">
+            <div class="flex-row" style="gap:6px">
+              <button class="btn sm" type="button" onclick="downloadPrExcelTemplate()">${ICO.dl} Template Excel</button>
+              <button id="pr-imp-pick" class="btn sm pri" type="button" onclick="$('pr-imp-file').click()">Pilih File</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="pr-imp-preview">
+          <div class="empty">
+            <b>Belum ada file dipilih</b>
+            <p>Klik <b>Pilih File</b> untuk mengunggah Excel Anda, atau klik <b>Template Excel</b> untuk melihat contoh format kolomnya.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex-row" style="flex-shrink:0">
+        <button class="btn" type="button" style="flex:1" onclick="closeDlg()">Batal</button>
+        <button id="pr-imp-submit" class="btn pri" type="button" style="flex:1" disabled onclick="confirmImportPrExcel()">${ICO.check} Impor ke Rekap Nota</button>
+      </div>
+    </div>
+  `, true);
+}
+
+async function downloadPrExcelTemplate() {
+  const sample = [
+    ["Tanggal", "Toko / Supplier", "Nama Item", "Merk / Brand", "Qty", "Satuan", "Subtotal (Rp)", "Catatan"],
+    [day, "Agen Frozen Jaya", "Kulit Tortilla 22cm", "Al-Khair", 5, "Pak", 125000, "Belanja mingguan, bayar transfer"],
+    [day, "Agen Frozen Jaya", "Sosis Sapi", "Bernardi", 2, "Pak", 90000, "Belanja mingguan, bayar transfer"],
+    [day, "Pasar Induk", "Minyak Goreng 2L", "Bimoli", 3, "Pouch", 108000, "Bayar tunai"]
+  ];
+  try {
+    const XLSX = await loadXlsxLib();
+    const ws = XLSX.utils.aoa_to_sheet(sample);
+    ws["!cols"] = [{ wch: 13 }, { wch: 20 }, { wch: 24 }, { wch: 16 }, { wch: 8 }, { wch: 10 }, { wch: 15 }, { wch: 30 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Nota Belanja");
+    XLSX.writeFile(wb, "template-nota-belanja.xlsx");
+    toast("Template Excel berhasil diunduh!", "ok");
+  } catch (_) {
+    dl("template-nota-belanja.csv", sample);
+    toast("Template CSV berhasil diunduh.", "ok");
+  }
+}
+
+function parseExcelDate(val, fallback) {
+  if (val == null || val === "") return "";
+  if (val instanceof Date && !isNaN(val.getTime())) return dk(val.getTime());
+  if (typeof val === "number" && val > 20000 && val < 80000 && window.XLSX && XLSX.SSF && XLSX.SSF.parse_date_code) {
+    const d = XLSX.SSF.parse_date_code(val);
+    if (d && d.y && d.m && d.d) {
+      return `${String(d.y).padStart(4, "0")}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}`;
+    }
+  }
+  const s = String(val).trim();
+  if (!s) return "";
+  const mIso = s.match(/^(\d{4})[-\/\.](\d{1,2})[-\/\.](\d{1,2})/);
+  if (mIso) return `${mIso[1]}-${String(mIso[2]).padStart(2, "0")}-${String(mIso[3]).padStart(2, "0")}`;
+  const mDmy = s.match(/^(\d{1,2})[-\/\.](\d{1,2})[-\/\.](\d{2,4})/);
+  if (mDmy) {
+    const yr = mDmy[3].length === 2 ? "20" + mDmy[3] : mDmy[3];
+    const mo = +mDmy[2], dy = +mDmy[1];
+    if (mo >= 1 && mo <= 12 && dy >= 1 && dy <= 31) {
+      return `${yr}-${String(mo).padStart(2, "0")}-${String(dy).padStart(2, "0")}`;
+    }
+  }
+  const monMap = { jan:1, feb:2, mar:3, apr:4, mei:5, may:5, jun:6, jul:7, agu:8, ags:8, aug:8, sep:9, okt:10, oct:10, nov:11, des:12, dec:12 };
+  const mTxt = s.match(/^(\d{1,2})\s+([a-zA-Z]{3,})\s+(\d{2,4})/);
+  if (mTxt) {
+    const mo = monMap[mTxt[2].toLowerCase().slice(0, 3)];
+    const yr = mTxt[3].length === 2 ? "20" + mTxt[3] : mTxt[3];
+    if (mo) return `${yr}-${String(mo).padStart(2, "0")}-${String(mTxt[1]).padStart(2, "0")}`;
+  }
+  return fallback || "";
+}
+
+function parseExcelMoney(val) {
+  if (typeof val === "number") return isFinite(val) ? Math.max(0, Math.round(val)) : 0;
+  const s = String(val || "").replace(/rp\.?/gi, "").replace(/\s+/g, "").trim();
+  if (!s) return 0;
+  // Format Indonesia: 20.000 atau 20.000,00 atau 20,000
+  const noDec = s.replace(/[.,]\d{1,2}$/, m => (m.length === 3 && /[.,]00$/.test(m)) ? "" : m);
+  const digits = noDec.replace(/[.,](?=\d{3}(?:$|[.,]))/g, "").replace(/[^\d.-]/g, "");
+  const n = Number(digits);
+  return isFinite(n) && n > 0 ? Math.round(n) : 0;
+}
+
+function parseExcelQty(val) {
+  if (typeof val === "number") return isFinite(val) && val > 0 ? val : 0;
+  const s = String(val || "").replace(/\s+/g, "").replace(",", ".").replace(/[^\d.]/g, "");
+  const n = parseFloat(s);
+  return isFinite(n) && n > 0 ? n : 0;
+}
+
+function parsePrWorkbookRows(aoa) {
+  const cleanHdr = v => String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const colDefs = {
+    dt: ["tanggal", "tgl", "date", "tanggal belanja", "tgl belanja"],
+    no: ["no nota", "nomor nota", "nota", "invoice", "kode nota", "receipt no", "no"],
+    supplier: ["toko supplier", "toko", "supplier", "suplier", "vendor", "nama toko", "sumber"],
+    name: ["nama item", "nama barang", "item", "barang", "produk", "nama produk", "uraian", "deskripsi", "nama"],
+    brand: ["merk brand", "merk", "merek", "brand"],
+    qty: ["qty", "jumlah", "jml", "kuantitas", "quantity", "banyak", "banyaknya"],
+    unit: ["satuan", "unit", "sat", "uom"],
+    unitPrice: ["harga satuan", "harga", "hrg satuan", "unit price", "price", "harga per satuan"],
+    subtotal: ["subtotal rp", "subtotal", "sub total", "total", "total harga", "jumlah harga", "harga total", "nominal", "total rp", "total belanja"],
+    note: ["catatan", "catatan nota", "note", "keterangan", "ket"]
+  };
+
+  let hdrIdx = -1;
+  let colMap = {};
+  for (let r = 0; r < Math.min(8, aoa.length); r++) {
+    const row = aoa[r] || [];
+    const map = {};
+    row.forEach((cell, c) => {
+      const h = cleanHdr(cell);
+      if (!h) return;
+      for (const [key, aliases] of Object.entries(colDefs)) {
+        if (map[key] != null) continue;
+        if (aliases.includes(h) || (key === "subtotal" && /subtotal|total/.test(h) && !/satuan/.test(h)) || (key === "name" && /nama\s*(item|barang|produk)/.test(h))) {
+          map[key] = c;
+        }
+      }
+    });
+    if (map.name != null && (map.subtotal != null || map.unitPrice != null || map.qty != null)) {
+      hdrIdx = r;
+      colMap = map;
+      break;
+    }
+  }
+
+  if (hdrIdx < 0) {
+    throw new Error("Header kolom tidak dikenali. Pastikan minimal ada kolom 'Nama Item' dan 'Subtotal' / 'Harga' (unduh Template Excel sebagai contoh).");
+  }
+
+  const groups = new Map();
+  let lastDt = day;
+  let lastSup = "";
+  let skipped = 0;
+
+  for (let r = hdrIdx + 1; r < aoa.length; r++) {
+    const row = aoa[r] || [];
+    const hasAny = row.some(v => String(v ?? "").trim() !== "");
+    if (!hasAny) continue;
+
+    const rawName = String(row[colMap.name] ?? "").trim();
+    if (!rawName || /^(total|grand\s*total|jumlah\s*total)$/i.test(rawName)) {
+      skipped++;
+      continue;
+    }
+
+    const rawDtCell = colMap.dt != null ? row[colMap.dt] : "";
+    const parsedDt = parseExcelDate(rawDtCell, "");
+    const dt = parsedDt || lastDt || day;
+    if (parsedDt) lastDt = parsedDt;
+
+    const rawSup = colMap.supplier != null ? String(row[colMap.supplier] ?? "").trim() : "";
+    const supplier = rawSup || (!parsedDt && lastSup ? lastSup : "Supplier Umum");
+    if (rawSup) lastSup = rawSup;
+
+    const rawNo = colMap.no != null ? String(row[colMap.no] ?? "").trim() : "";
+    const brand = colMap.brand != null ? String(row[colMap.brand] ?? "").trim() : "";
+    const rawQty = colMap.qty != null ? parseExcelQty(row[colMap.qty]) : 1;
+    const qty = rawQty > 0 ? rawQty : 1;
+    const unit = colMap.unit != null ? String(row[colMap.unit] ?? "").trim() : "";
+    const rawUnitPrice = colMap.unitPrice != null ? parseExcelMoney(row[colMap.unitPrice]) : 0;
+    let subtotal = colMap.subtotal != null ? parseExcelMoney(row[colMap.subtotal]) : 0;
+    if (subtotal === 0 && rawUnitPrice > 0) subtotal = Math.round(rawUnitPrice * qty);
+    const unit_price = rawUnitPrice > 0 ? rawUnitPrice : (subtotal > 0 ? Math.round(subtotal / qty) : 0);
+    const note = colMap.note != null ? String(row[colMap.note] ?? "").trim() : "";
+
+    const gKey = rawNo
+      ? `NO:${rawNo.toLowerCase()}|${dt}`
+      : `DS:${dt}|${supplier.toLowerCase()}`;
+    if (!groups.has(gKey)) {
+      groups.set(gKey, { customNo: rawNo, dt, supplier, notes: [], items: [] });
+    }
+    const g = groups.get(gKey);
+    if (note && !g.notes.includes(note)) g.notes.push(note);
+    g.items.push({ name: rawName, brand, unit, qty, subtotal, unit_price });
+  }
+
+  const perDaySeq = {};
+  const receipts = [];
+  for (const g of groups.values()) {
+    const dtCompact = g.dt.replace(/-/g, "");
+    if (perDaySeq[g.dt] == null) {
+      perDaySeq[g.dt] = PR.filter(x => String(x.dt || "") === g.dt).length;
+    }
+    perDaySeq[g.dt] += 1;
+    const recNo = g.customNo || `BLJ-${dtCompact}-${String(perDaySeq[g.dt]).padStart(3, "0")}`;
+    const total = g.items.reduce((s, it) => s + it.subtotal, 0);
+    receipts.push({
+      id: recNo,
+      dt: g.dt,
+      supplier: g.supplier,
+      note: g.notes.join("; "),
+      items: g.items,
+      total
+    });
+  }
+  return { receipts, skipped };
+}
+
+async function handlePrExcelFile(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const st = $("pr-imp-status");
+  const prevBox = $("pr-imp-preview");
+  const submitBtn = $("pr-imp-submit");
+  const pickBtn = $("pr-imp-pick");
+
+  if (pickBtn) pickBtn.disabled = true;
+  if (submitBtn) submitBtn.disabled = true;
+  if (st) st.textContent = `Membaca file "${file.name}"...`;
+
+  try {
+    const XLSX = await loadXlsxLib();
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, { type: "array", cellDates: true });
+    const firstSheet = wb.SheetNames[0];
+    if (!firstSheet) throw new Error("File Excel tidak memiliki sheet.");
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { header: 1, raw: true, defval: "" });
+    const { receipts, skipped } = parsePrWorkbookRows(aoa);
+
+    if (!receipts.length) {
+      prImportPreview = [];
+      if (st) st.innerHTML = `<span class="bad">Tidak ada baris item valid yang ditemukan di "${esc(file.name)}".</span>`;
+      if (prevBox) prevBox.innerHTML = `<div class="empty"><b>Data kosong</b><p>Pastikan baris di bawah header berisi minimal <b>Nama Item</b>.</p></div>`;
+      return;
+    }
+
+    prImportPreview = receipts;
+    const totalItems = receipts.reduce((s, r) => s + r.items.length, 0);
+    const grandTotal = receipts.reduce((s, r) => s + r.total, 0);
+
+    if (st) {
+      st.innerHTML = `<span class="ok"><b>${esc(file.name)}</b> terbaca: ${receipts.length} nota, ${totalItems} item${skipped ? ` (${skipped} baris dilewati)` : ""}.</span>`;
+    }
+    if (prevBox) {
+      prevBox.innerHTML = `
+        <div class="tot-box" style="margin:0 0 10px;background:var(--ac-soft);border:1px solid rgba(194,65,12,.22)">
+          <div>
+            <small style="color:var(--tx)">Siap Diimpor ke Rekap Nota Belanja</small>
+            <span style="font-size:11.5px;color:var(--mu)">${receipts.length} nota &middot; ${totalItems} item</span>
+          </div>
+          <b class="num" style="font-size:18px">${rp(grandTotal)}</b>
+        </div>
+        <div class="tbl-wrap" style="max-height:42vh;overflow-y:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>No. Nota &amp; Tanggal</th>
+                <th style="text-align:left">Toko / Supplier</th>
+                <th style="text-align:left">Item</th>
+                <th style="text-align:left">Catatan</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${receipts.map(r => `
+                <tr>
+                  <td><b class="num" style="color:var(--ac)">${esc(r.id)}</b><div class="mu" style="font-size:11px">${esc(r.dt)}</div></td>
+                  <td style="text-align:left;white-space:normal"><b>${esc(r.supplier)}</b></td>
+                  <td style="text-align:left;white-space:normal">
+                    ${r.items.slice(0, 3).map(it => `<div style="font-size:11.5px">&bull; <b>${esc(it.name)}</b>${it.brand ? ` <span class="mu">[${esc(it.brand)}]</span>` : ""} <span class="mu">(${f2(it.qty)}${it.unit ? " " + esc(it.unit) : ""})</span></div>`).join("")}
+                    ${r.items.length > 3 ? `<div class="mu" style="font-size:11px">+${r.items.length - 3} item lainnya</div>` : ""}
+                  </td>
+                  <td style="text-align:left;white-space:normal"><div class="pr-note-cell pr-note-clamp">${esc(r.note || "-")}</div></td>
+                  <td class="num"><b>${rp(r.total)}</b></td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = `${ICO.check} Impor ${receipts.length} Nota`;
+    }
+  } catch (err) {
+    prImportPreview = [];
+    if (st) st.innerHTML = `<span class="bad">${esc(err && err.message ? err.message : err)}</span>`;
+    if (prevBox) prevBox.innerHTML = `<div class="empty"><b>Gagal membaca file Excel</b><p>${esc(err && err.message ? err.message : err)}</p></div>`;
+    toast("Gagal membaca file Excel: " + (err && err.message ? err.message : err), "bad");
+  } finally {
+    if (pickBtn) pickBtn.disabled = false;
+    input.value = "";
+  }
+}
+
+async function confirmImportPrExcel() {
+  if (isBusy || !prImportPreview.length) return;
+  isBusy = true;
+  const submitBtn = $("pr-imp-submit");
+  if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Menyimpan..."; }
+
+  try {
+    const by = actorLabel();
+    const oid = SB_CFG.outletId || 1;
+    const nowMs = Date.now();
+    const toSave = prImportPreview.map((r, idx) => ({
+      sbId: null,
+      id: r.id,
+      dt: r.dt,
+      ts: new Date(r.dt + "T12:00:00").getTime() + ((nowMs + idx) % 1000),
+      supplier: r.supplier,
+      note: r.note,
+      items: r.items,
+      total: r.total,
+      by
+    }));
+
+    let cloudWarn = "";
+    if (sb && sbConnected) {
+      const payload = toSave.map(r => ({
+        outlet_id: oid,
+        receipt_no: r.id,
+        business_date: r.dt,
+        supplier_name: r.supplier,
+        note: r.note,
+        items: r.items,
+        total_amount: r.total,
+        created_by_name: r.by
+      }));
+      const { data: insData, error: insErr } = await sb
+        .from("purchase_receipts")
+        .insert(payload)
+        .select("id,receipt_no");
+
+      if (insErr) {
+        const errCode = String(insErr.code || "");
+        const errMsg = String(insErr.message || "");
+        if (errCode === "42P01" || errCode === "PGRST205" || /does not exist|schema cache/i.test(errMsg)) {
+          cloudWarn = "Tabel purchase_receipts belum dibuat di Supabase. Data impor disimpan lokal.";
+        } else {
+          return toast("Gagal impor ke Supabase: " + errMsg, "bad");
+        }
+      } else if (Array.isArray(insData)) {
+        insData.forEach((row, i) => { if (toSave[i]) toSave[i].sbId = row.id; });
+      }
+    }
+
+    PR = [...toSave, ...PR];
+    sv("pr", PR);
+
+    const totalItems = toSave.reduce((s, r) => s + r.items.length, 0);
+    const latestDt = toSave.map(r => r.dt).sort().pop() || day;
+    prImportPreview = [];
+
+    if (sb && sbConnected && !cloudWarn) {
+      await pullFromSupabase().catch(() => {});
+      toast(`Berhasil mengimpor ${toSave.length} nota (${totalItems} item) ke Rekap Nota Belanja!`, "ok");
+    } else if (cloudWarn) {
+      toast(cloudWarn, "warn");
+    } else {
+      toast(`Berhasil mengimpor ${toSave.length} nota (${totalItems} item) secara lokal!`, "ok");
+    }
+
+    day = latestDt;
+    prQ = "";
+    tab = "b";
+    closeDlg();
+    render();
+  } catch (err) {
+    toast("Gagal impor Excel: " + (err && err.message ? err.message : err), "bad");
+  } finally {
+    isBusy = false;
+    if (submitBtn && prImportPreview.length) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = `${ICO.check} Impor ${prImportPreview.length} Nota`;
+    }
+  }
 }
 
 // ==================== TAB 3 OWNER: KELOLA MENU & KODE PROMO ====================
