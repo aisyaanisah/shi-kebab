@@ -923,6 +923,48 @@
       margin-top: -2px;
       padding-left: 2px;
     }
+    .pr-note-cell {
+      max-width: 220px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--tx);
+      white-space: normal;
+      word-break: break-word;
+    }
+    .pr-note-clamp {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .pr-note-more {
+      display: inline-flex;
+      align-items: center;
+      margin-top: 3px;
+      padding: 2px 0;
+      border: 0;
+      background: transparent;
+      color: var(--ac);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .pr-note-more:hover { opacity: 0.8; }
+    .pr-note-full {
+      background: var(--bg);
+      border: 1px solid var(--bd);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--tx);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 52vh;
+      overflow-y: auto;
+    }
     .pr-row-del {
       width: 42px;
       height: 42px;
@@ -8132,6 +8174,7 @@ function wBelanja(ym) {
             <th>No. Nota &amp; Tanggal</th>
             <th style="text-align:left">Toko / Supplier</th>
             <th style="text-align:left">Daftar Item Belanja</th>
+            <th style="text-align:left">Catatan</th>
             <th>Total Belanja</th>
             <th>Aksi</th>
           </tr>
@@ -8144,6 +8187,13 @@ function wBelanja(ym) {
                 const preview = items.slice(0, 4).map(it =>
                   `<div style="font-size:12px;line-height:1.45">&bull; <b>${esc(it.name)}</b>${it.brand ? ` <span class="mu">[${esc(it.brand)}]</span>` : ""} <span class="mu">(${f2(it.qty)}${it.unit ? " " + esc(it.unit) : ""}${Number(it.subtotal || 0) > 0 ? " &middot; " + rp(it.subtotal) : ""})</span></div>`
                 ).join("") + (items.length > 4 ? `<div class="mu" style="font-size:11.5px;margin-top:2px">+${items.length - 4} item lainnya...</div>` : "");
+                const noteTxt = String(r.note || "").trim();
+                const isLongNote = noteTxt.length > 48 || noteTxt.includes("\n");
+                const noteHtml = !noteTxt
+                  ? `<span class="mu">-</span>`
+                  : isLongNote
+                    ? `<div class="pr-note-cell pr-note-clamp">${esc(noteTxt)}</div><button class="pr-note-more" type="button" onclick="openPrNotePreview('${esc(r.id)}')">Lihat selengkapnya</button>`
+                    : `<div class="pr-note-cell">${esc(noteTxt)}</div>`;
                 return `<tr>
                   <td>
                     <b class="num" style="color:var(--ac)">${esc(r.id)}</b>
@@ -8151,9 +8201,9 @@ function wBelanja(ym) {
                   </td>
                   <td style="text-align:left;white-space:normal">
                     <b>${esc(r.supplier || "Supplier Umum")}</b>
-                    ${r.note ? `<div class="mu" style="font-size:11.5px">${esc(r.note)}</div>` : ""}
                   </td>
                   <td style="text-align:left;white-space:normal">${preview || `<span class="mu">-</span>`}</td>
+                  <td style="text-align:left;white-space:normal">${noteHtml}</td>
                   <td class="num"><b style="font-size:14px">${rp(r.total || 0)}</b><div class="mu" style="font-size:11px">${items.length} item</div></td>
                   <td>
                     <div class="flex-row" style="justify-content:flex-end;gap:6px">
@@ -8164,8 +8214,8 @@ function wBelanja(ym) {
                 </tr>`;
               }).join("")
             : q
-              ? `<tr><td colspan="5"><div class="empty"><b>Tidak ada nota yang cocok dengan "${esc(prQ)}"</b><p>Coba kata kunci lain atau hapus filter pencarian untuk melihat seluruh nota bulan ${esc(blnName)}.</p><button class="btn sm" type="button" style="margin-top:8px" onclick="prQ='';notaBelanjaOwner()">Hapus Pencarian</button></div></td></tr>`
-              : `<tr><td colspan="5"><div class="empty"><b>Belum ada nota belanja di bulan ${esc(blnName)}</b><p>Klik <b>+ Tambah Nota</b> untuk mencatat rincian belanja dari struk toko/supplier.</p></div></td></tr>`}
+              ? `<tr><td colspan="6"><div class="empty"><b>Tidak ada nota yang cocok dengan "${esc(prQ)}"</b><p>Coba kata kunci lain atau hapus filter pencarian untuk melihat seluruh nota bulan ${esc(blnName)}.</p><button class="btn sm" type="button" style="margin-top:8px" onclick="prQ='';notaBelanjaOwner()">Hapus Pencarian</button></div></td></tr>`
+              : `<tr><td colspan="6"><div class="empty"><b>Belum ada nota belanja di bulan ${esc(blnName)}</b><p>Klik <b>+ Tambah Nota</b> untuk mencatat rincian belanja dari struk toko/supplier.</p></div></td></tr>`}
         </tbody>
       </table>
     </div>
@@ -8246,7 +8296,7 @@ function openPurchaseReceiptModal() {
         </div>
 
         <label class="fld" for="pr-note" style="margin-top:0">Catatan Nota (Opsional)</label>
-        <input id="pr-note" placeholder="Mis. Belanja mingguan / bayar transfer">
+        <textarea id="pr-note" rows="2" placeholder="Mis. Belanja mingguan / bayar transfer / keterangan tambahan..." style="min-height:68px;resize:vertical"></textarea>
       </div>
 
       <div class="flex-row" style="flex-shrink:0">
@@ -8657,6 +8707,26 @@ async function savePurchaseReceipt(e) {
 function openPrById(id) {
   const found = PR.find(r => r.id === id);
   if (found) showPurchaseRc(found);
+}
+
+function openPrNotePreview(id) {
+  const r = PR.find(x => x.id === id);
+  if (!r) return;
+  const tgl = new Date((r.dt || dk(r.ts)) + "T12:00:00").toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
+  openDlg(`
+    <div class="card-hd" style="margin-bottom:10px">
+      <div>
+        <h2>Catatan Nota Belanja</h2>
+        <p class="card-sub">${esc(r.id)} &middot; ${tgl} &middot; ${esc(r.supplier || "Supplier Umum")}</p>
+      </div>
+      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="pr-note-full">${esc(r.note || "-")}</div>
+    <div class="flex-row" style="margin-top:14px">
+      <button class="btn" type="button" style="flex:1" onclick="closeDlg()">Tutup</button>
+      <button class="btn pri" type="button" style="flex:1" onclick="openPrById('${esc(r.id)}')">${ICO.print} Lihat Struk</button>
+    </div>
+  `);
 }
 
 function purchaseRcHtml(r) {
