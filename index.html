@@ -680,6 +680,8 @@
     .stat small { display: block; color: var(--mu); font-size: 12px; font-weight: 700; }
     .stat b { display: block; font-size: 19px; font-weight: 800; margin-top: 3px; }
     .stat span.hint { display: block; font-size: 11px; color: var(--mu); margin-top: 2px; }
+    .stat.pri { background: var(--ac-soft); border-color: rgba(194, 65, 12, 0.22); }
+    .stat.pri b { color: var(--ac); }
     .stat.ok { background: var(--ok-soft); border-color: transparent; }
     .stat.ok b { color: var(--ok); }
     .stat.bad { background: var(--bad-soft); border-color: transparent; }
@@ -1113,7 +1115,7 @@
       background-color: var(--sf);
       width: auto;
     }
-    .toolbar-search { min-width: 210px; }
+    .toolbar-search { min-width: 280px; }
     .master-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .master-tile {
       text-align: left;
@@ -2844,7 +2846,13 @@ function toggleOwnerDrawer(open) {
 }
 
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && document.body.classList.contains("sidebar-open")) toggleOwnerDrawer(false);
+  if (e.key !== "Escape") return;
+  const dlg = $("dlg");
+  if (dlg && dlg.style.display === "flex") {
+    closeDlg();
+    return;
+  }
+  if (document.body.classList.contains("sidebar-open")) toggleOwnerDrawer(false);
 });
 
 function renderOwnerSidebar() {
@@ -8047,12 +8055,13 @@ let lastShownPr = null;
 
 function notaBelanjaOwner() {
   const ym = day.slice(0, 7);
+  const blnName = new Date(ym + "-01T12:00:00").toLocaleDateString("id-ID", { month: "long", year: "numeric" });
   $("v").innerHTML = `
     <main class="full">
       <section class="card">
         <div class="card-hd">
           <div>
-            <h2>Rekap Nota Belanja</h2>
+            <h2>Arsip Nota (${esc(blnName)})</h2>
             <p class="card-sub">Catat &amp; arsipkan struk belanja dari toko/supplier (ketik manual atau scan foto struk) per bulan.</p>
           </div>
           <div class="stok-tools">
@@ -8088,18 +8097,18 @@ function wBelanja(ym) {
   });
 
   return `
-    <div class="stats" style="grid-template-columns:repeat(3,1fr);margin:4px 0 12px">
+    <div class="stats stats-3" style="margin:4px 0 12px">
+      <div class="stat pri stat-span-mob">
+        <small>Total Pengeluaran Belanja</small>
+        <b class="num">${rp(totalRp)}</b>
+        <span class="hint">Akumulasi seluruh nota ${esc(blnName)}</span>
+      </div>
       <div class="stat">
         <small>Total Nota Belanja</small>
         <b class="num">${monthList.length} nota</b>
         <span class="hint">Periode ${esc(blnName)}</span>
       </div>
-      <div class="stat pri">
-        <small>Total Pengeluaran Belanja</small>
-        <b class="num">${rp(totalRp)}</b>
-        <span class="hint">Akumulasi seluruh nota bulan ini</span>
-      </div>
-      <div class="stat ok">
+      <div class="stat">
         <small>Total Item Tercatat</small>
         <b class="num">${totalItems} item</b>
         <span class="hint">Rincian barang di seluruh nota</span>
@@ -8107,8 +8116,8 @@ function wBelanja(ym) {
     </div>
 
     <div class="toolbar-row">
-      <div class="flex-row">
-        <input class="toolbar-search" placeholder="Cari no. nota, toko/supplier, merk, atau nama item..." value="${esc(prQ)}" oninput="prQ=this.value;clearTimeout(window._prQT);window._prQT=setTimeout(()=>{notaBelanjaOwner();const el=document.querySelector('.toolbar-search');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},250)">
+      <div class="flex-row" style="flex:1;min-width:240px">
+        <input class="toolbar-search" style="flex:1;max-width:380px" aria-label="Cari nota belanja" placeholder="Cari no. nota, supplier, merk, atau item..." value="${esc(prQ)}" oninput="prQ=this.value;clearTimeout(window._prQT);window._prQT=setTimeout(()=>{notaBelanjaOwner();const el=document.querySelector('.toolbar-search');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},250)">
       </div>
       <div class="flex-row">
         <button class="btn sm pri" type="button" onclick="openPurchaseReceiptModal()">${ICO.plus} Tambah Nota</button>
@@ -8121,8 +8130,8 @@ function wBelanja(ym) {
         <thead>
           <tr>
             <th>No. Nota &amp; Tanggal</th>
-            <th>Toko / Supplier</th>
-            <th>Daftar Item Belanja</th>
+            <th style="text-align:left">Toko / Supplier</th>
+            <th style="text-align:left">Daftar Item Belanja</th>
             <th>Total Belanja</th>
             <th>Aksi</th>
           </tr>
@@ -8147,14 +8156,16 @@ function wBelanja(ym) {
                   <td style="text-align:left;white-space:normal">${preview || `<span class="mu">-</span>`}</td>
                   <td class="num"><b style="font-size:14px">${rp(r.total || 0)}</b><div class="mu" style="font-size:11px">${items.length} item</div></td>
                   <td>
-                    <div class="flex-row" style="justify-content:flex-end;gap:5px">
-                      <button class="btn sm" type="button" onclick="openPrById('${esc(r.id)}')">${ICO.print} Struk</button>
-                      <button class="btn sm danger" type="button" style="width:36px;padding:0" title="Hapus nota belanja" aria-label="Hapus nota belanja" onclick="confirmDelPr('${esc(r.id)}')">${ICO.trash}</button>
+                    <div class="flex-row" style="justify-content:flex-end;gap:6px">
+                      <button class="btn sm" type="button" style="min-height:44px" onclick="openPrById('${esc(r.id)}')">${ICO.print} Struk</button>
+                      <button class="btn sm danger" type="button" style="width:44px;min-width:44px;min-height:44px;padding:0" title="Hapus nota belanja" aria-label="Hapus nota belanja" onclick="confirmDelPr('${esc(r.id)}')">${ICO.trash}</button>
                     </div>
                   </td>
                 </tr>`;
               }).join("")
-            : `<tr><td colspan="5"><div class="empty"><b>Belum ada nota belanja di bulan ${esc(blnName)}</b><p>Klik <b>+ Tambah Nota</b> untuk mencatat rincian belanja dari struk toko/supplier.</p></div></td></tr>`}
+            : q
+              ? `<tr><td colspan="5"><div class="empty"><b>Tidak ada nota yang cocok dengan "${esc(prQ)}"</b><p>Coba kata kunci lain atau hapus filter pencarian untuk melihat seluruh nota bulan ${esc(blnName)}.</p><button class="btn sm" type="button" style="margin-top:8px" onclick="prQ='';notaBelanjaOwner()">Hapus Pencarian</button></div></td></tr>`
+              : `<tr><td colspan="5"><div class="empty"><b>Belum ada nota belanja di bulan ${esc(blnName)}</b><p>Klik <b>+ Tambah Nota</b> untuk mencatat rincian belanja dari struk toko/supplier.</p></div></td></tr>`}
         </tbody>
       </table>
     </div>
