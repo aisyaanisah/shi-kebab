@@ -8087,6 +8087,7 @@ function csvGudang() {
 // ==================== TAB OWNER: REKAP NOTA BELANJA ====================
 let prDraftRows = [];
 let lastShownPr = null;
+let editingPrId = null;
 
 function notaBelanjaOwner() {
   const ym = day.slice(0, 7);
@@ -8201,6 +8202,7 @@ function wBelanja(ym) {
                   <td class="num"><b style="font-size:14px">${rp(r.total || 0)}</b><div class="mu" style="font-size:11px">${items.length} item</div></td>
                   <td>
                     <div class="flex-row" style="justify-content:flex-end;gap:6px">
+                      <button class="btn sm" type="button" style="min-height:44px" onclick="openPurchaseReceiptModal('${esc(r.id)}')">${ICO.edit} Edit</button>
                       <button class="btn sm" type="button" style="min-height:44px" onclick="openPrById('${esc(r.id)}')">${ICO.print} Struk</button>
                       <button class="btn sm danger" type="button" style="width:44px;min-width:44px;min-height:44px;padding:0" title="Hapus nota belanja" aria-label="Hapus nota belanja" onclick="confirmDelPr('${esc(r.id)}')">${ICO.trash}</button>
                     </div>
@@ -8216,17 +8218,30 @@ function wBelanja(ym) {
   `;
 }
 
-function openPurchaseReceiptModal() {
+function openPurchaseReceiptModal(editId = null) {
   if (userRole !== "owner") return;
-  prDraftRows = [{ name: "", brand: "", q: "1", unit: "", sub: "" }];
+  const existing = editId ? PR.find(x => x.id === editId) : null;
+  editingPrId = existing ? existing.id : null;
+  const dtVal = existing ? (existing.dt || dk(existing.ts)) : day;
+  const supVal = existing ? (existing.supplier || "") : "";
+  const noteVal = existing ? (existing.note || "") : "";
+  prDraftRows = existing && Array.isArray(existing.items) && existing.items.length
+    ? existing.items.map(it => ({
+        name: it.name || "",
+        brand: it.brand || "",
+        q: String(it.qty ?? 1),
+        unit: it.unit || "",
+        sub: String(it.subtotal ?? "")
+      }))
+    : [{ name: "", brand: "", q: "1", unit: "", sub: "" }];
   const savedBrands = [...new Set(PR.flatMap(r => (Array.isArray(r.items) ? r.items : []).map(it => String(it.brand || "").trim()).filter(Boolean)))].sort((a, b) => a.localeCompare(b));
   openDlg(`
     <div class="card-hd">
       <div>
-        <h2>Catat Nota Belanja</h2>
-        <p class="card-sub">Catat tanggal, toko/supplier, dan daftar item belanja secara rinci.</p>
+        <h2>${existing ? "Edit Nota Belanja" : "Catat Nota Belanja"}</h2>
+        <p class="card-sub">${existing ? `${esc(existing.id)} &middot; Ubah tanggal, supplier, daftar item, atau catatan lalu simpan.` : "Catat tanggal, toko/supplier, dan daftar item belanja secara rinci."}</p>
       </div>
-      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup">&times;</button>
+      <button class="btn ghost sm" onclick="editingPrId=null;closeDlg()" aria-label="Tutup">&times;</button>
     </div>
 
     <form class="pr-form" onsubmit="savePurchaseReceipt(event)">
@@ -8234,11 +8249,11 @@ function openPurchaseReceiptModal() {
         <div class="form-2col">
           <div>
             <label class="fld" for="pr-dt" style="margin-top:0">Tanggal Belanja</label>
-            <input id="pr-dt" type="date" value="${day}" required>
+            <input id="pr-dt" type="date" value="${esc(dtVal)}" required>
           </div>
           <div>
             <label class="fld" for="pr-sup" style="margin-top:0">Toko / Supplier</label>
-            <input id="pr-sup" placeholder="Mis. Agen Frozen / Pasar Induk">
+            <input id="pr-sup" placeholder="Mis. Agen Frozen / Pasar Induk" value="${esc(supVal)}">
           </div>
         </div>
 
@@ -8266,12 +8281,12 @@ function openPurchaseReceiptModal() {
         </div>
 
         <label class="fld" for="pr-note" style="margin-top:0">Catatan Nota (Opsional)</label>
-        <textarea id="pr-note" rows="2" placeholder="Mis. Belanja mingguan / bayar transfer / keterangan tambahan..." style="min-height:68px;resize:vertical"></textarea>
+        <textarea id="pr-note" rows="2" placeholder="Mis. Belanja mingguan / bayar transfer / keterangan tambahan..." style="min-height:68px;resize:vertical">${esc(noteVal)}</textarea>
       </div>
 
       <div class="flex-row" style="flex-shrink:0">
-        <button class="btn" type="button" style="flex:1" onclick="closeDlg()">Batal</button>
-        <button class="btn pri" type="submit" style="flex:1">${ICO.check} Simpan Nota Belanja</button>
+        <button class="btn" type="button" style="flex:1" onclick="editingPrId=null;closeDlg()">Batal</button>
+        <button class="btn pri" type="submit" style="flex:1">${ICO.check} ${existing ? "Simpan Perubahan" : "Simpan Nota Belanja"}</button>
       </div>
     </form>
   `, true);
@@ -8390,13 +8405,16 @@ async function savePurchaseReceipt(e) {
   }
 
   const totalAmount = validItems.reduce((s, it) => s + it.subtotal, 0);
+  const existingIdx = editingPrId ? PR.findIndex(x => x.id === editingPrId) : -1;
+  const isEdit = existingIdx >= 0;
+  const prevRec = isEdit ? PR[existingIdx] : null;
   const dtCompact = dt.replace(/-/g, "");
   const sameDayCnt = PR.filter(r => String(r.dt || "") === dt).length + 1;
-  const recNo = `BLJ-${dtCompact}-${String(sameDayCnt).padStart(3, "0")}`;
-  const by = actorLabel();
+  const recNo = isEdit ? prevRec.id : `BLJ-${dtCompact}-${String(sameDayCnt).padStart(3, "0")}`;
+  const by = isEdit ? (prevRec.by || actorLabel()) : actorLabel();
   const tsBase = new Date(dt + "T12:00:00").getTime() + (Date.now() % 1000);
   const recObj = {
-    sbId: null,
+    sbId: isEdit ? (prevRec.sbId || null) : null,
     id: recNo,
     dt,
     ts: tsBase,
@@ -8410,7 +8428,26 @@ async function savePurchaseReceipt(e) {
   isBusy = true;
   try {
     let cloudWarn = "";
-    if (sb && sbConnected) {
+    if (isEdit) {
+      if (sb && sbConnected && recObj.sbId) {
+        const { error: updErr } = await sb.from("purchase_receipts").update({
+          business_date: dt,
+          supplier_name: supplier,
+          note,
+          items: validItems,
+          total_amount: totalAmount
+        }).eq("id", recObj.sbId);
+        if (updErr) return toast("Gagal menyimpan perubahan nota: " + updErr.message, "bad");
+      }
+      PR[existingIdx] = recObj;
+      sv("pr", PR);
+      if (sb && sbConnected && recObj.sbId) {
+        await pullFromSupabase().catch(() => {});
+        toast(`Perubahan nota ${recNo} (${validItems.length} item) berhasil disimpan!`, "ok");
+      } else {
+        toast(`Perubahan nota ${recNo} disimpan (lokal)!`, "ok");
+      }
+    } else if (sb && sbConnected) {
       const { data: prData, error: prErr } = await sb.from("purchase_receipts").insert({
         outlet_id: SB_CFG.outletId || 1,
         receipt_no: recNo,
@@ -8449,6 +8486,7 @@ async function savePurchaseReceipt(e) {
       toast(`Nota ${recNo} berhasil disimpan (lokal)!`, "ok");
     }
 
+    editingPrId = null;
     day = dt;
     prQ = "";
     tab = "b";
@@ -8544,7 +8582,8 @@ function showPurchaseRc(r) {
       <button class="btn pri" style="flex:1" onclick="prn()">${ICO.print} Cetak Nota</button>
     </div>
     <div class="flex-row" style="margin-top:8px">
-      <button class="btn sm" style="flex:1" onclick="sendPurchaseRcWA()">${ICO.send} Kirim Rekap ke WhatsApp</button>
+      <button class="btn sm" type="button" style="flex:1" onclick="openPurchaseReceiptModal('${esc(r.id)}')">${ICO.edit} Edit Nota</button>
+      <button class="btn sm" type="button" style="flex:1" onclick="sendPurchaseRcWA()">${ICO.send} Kirim WA</button>
     </div>
   `);
 }
