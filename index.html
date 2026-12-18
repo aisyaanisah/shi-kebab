@@ -2689,6 +2689,8 @@ let bagType = "none", bagQty = 1; // 'none' | 'small' | 'large'
 let risolBoxOn = false, risolBoxQty = 1, lastAutoRisolBox = 0;
 let tab = "k", sub = "r", wsub = "r", msub = "menu", chartMode = "daily", rm = (MENU[0] && MENU[0][1]) || "Kebab Sapi Kentang";
 let day = dk(Date.now());
+let kasirDate = dk(Date.now());
+let histDate = dk(Date.now());
 let cartDrawerOpen = false;
 let onlyRestock = false;
 let onlyWhRestock = false;
@@ -3302,10 +3304,19 @@ async function pullFromSupabase() {
   if (ords) {
     TX = ords.filter(o => o.status === "paid").map(o => {
       const pay = (o.payments && o.payments[0]) || {};
+      const createdDate = new Date(o.created_at);
+      const createdDay = dk(createdDate.getTime());
+      let txTs = createdDate.getTime();
+      if (o.business_date && o.business_date !== createdDay) {
+        const hh = String(createdDate.getHours()).padStart(2, "0");
+        const mm = String(createdDate.getMinutes()).padStart(2, "0");
+        const ss = String(createdDate.getSeconds()).padStart(2, "0");
+        txTs = new Date(`${o.business_date}T${hh}:${mm}:${ss}`).getTime() + (o.id % 1000);
+      }
       return {
         sbId: o.id,
         id: o.order_no,
-        ts: new Date(o.created_at).getTime(),
+        ts: txTs,
         items: (o.order_items || []).map(i => ({ n: i.item_name, q: i.qty, p: Number(i.unit_price) })),
         total: Number(o.total),
         discount: Number(o.discount_amount || 0),
@@ -4123,20 +4134,29 @@ function goHistPage(p) {
 }
 function riwayatKasir() {
   const today = dk(Date.now());
-  const T = TX.filter(x => dk(x.ts) === today);
+  if (!histDate || histDate > today) histDate = today;
+  const T = TX.filter(x => dk(x.ts) === histDate);
   const om = T.reduce((s, x) => s + x.total, 0);
   const cash = T.filter(x => isCashMethod(x.method)).reduce((s, x) => s + x.total, 0);
-  const tglLabel = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const tglLabel = new Date(histDate + "T12:00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   $("v").innerHTML = `
     <main class="full">
       <section class="card">
         <div class="card-hd">
           <div>
-            <h2>Riwayat Transaksi Hari Ini</h2>
-            <p class="card-sub">${esc(tglLabel)} &middot; Cetak ulang struk, kirim WA, atau ubah metode pembayaran.</p>
+            <h2>Riwayat Transaksi ${histDate === today ? "Hari Ini" : ""}</h2>
+            <p class="card-sub">${esc(tglLabel)} &middot; Cetak ulang struk, ubah metode bayar, atau ajukan koreksi ke Owner jika ada salah input.</p>
           </div>
-          <span class="badge info">${T.length} struk</span>
+          <div class="date-grp">
+            <input type="date" value="${histDate}" max="${today}" aria-label="Pilih tanggal riwayat kasir" style="width:auto" onchange="if(this.value){histDate=this.value>dk(Date.now())?dk(Date.now()):this.value;histPage=1;riwayatKasir()}">
+            ${histDate !== today ? `<button class="btn sm" type="button" onclick="histDate=dk(Date.now());histPage=1;riwayatKasir()">Hari Ini</button>` : ""}
+            <span class="badge info">${T.length} struk</span>
+          </div>
+        </div>
+
+        <div class="alert-banner info" style="margin:0 0 12px">
+          Kasir tidak dapat mengurangi atau membatalkan transaksi yang sudah tercatat. Jika terjadi salah input, klik <b>Ajukan Koreksi</b> agar Owner dapat mengedit atau membatalkan transaksi.
         </div>
 
         <div class="stats stats-4">
@@ -4172,10 +4192,10 @@ function openKasirHistory() {
 function renderKasirHistoryList() {
   const box = $("hist-list");
   if (!box) return;
-  const today = dk(Date.now());
+  const targetDt = histDate || dk(Date.now());
   const q = histQ.trim().toLowerCase();
   const rows = TX
-    .filter(x => dk(x.ts) === today)
+    .filter(x => dk(x.ts) === targetDt)
     .slice()
     .reverse()
     .filter(x => {
@@ -4186,7 +4206,7 @@ function renderKasirHistoryList() {
     });
 
   if (!rows.length) {
-    box.innerHTML = `<div class="empty"><b>Belum ada transaksi yang cocok</b><p>${histQ || histMeth !== "all" ? "Coba ubah kata kunci atau pilih metode Semua." : "Transaksi yang selesai dibayar hari ini akan muncul di sini."}</p></div>`;
+    box.innerHTML = `<div class="empty"><b>Belum ada transaksi yang cocok</b><p>${histQ || histMeth !== "all" ? "Coba ubah kata kunci atau pilih metode Semua." : "Transaksi yang selesai dibayar pada tanggal ini akan muncul di sini."}</p></div>`;
     if ($("hist-pager")) $("hist-pager").innerHTML = "";
     return;
   }
@@ -4199,6 +4219,7 @@ function renderKasirHistoryList() {
   box.innerHTML = slice.map(x => {
     const itemsSummary = (x.items || []).map(i => `${i.q}x ${esc(i.n)}`).join(", ");
     const waktu = new Date(x.ts).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+    const hasCorr = /\[KOREKSI KASIR:/i.test(String(x.note || ""));
     return `
       <div class="mgr-item">
         <div style="min-width:0;flex:1">
@@ -4206,19 +4227,72 @@ function renderKasirHistoryList() {
             <b class="num" style="font-size:13.5px">#${esc(x.id)}</b>
             <span class="badge mu">${waktu}</span>
             <span class="badge info">${esc(methodLabel(x.method))}</span>
+            ${hasCorr ? `<span class="badge warn">Menunggu Owner</span>` : ""}
           </div>
           <div class="mu" style="font-size:12.5px;margin-top:4px;line-height:1.4">${itemsSummary || "-"}</div>
           ${x.note ? `<div style="font-size:11.5px;color:var(--ac);margin-top:2px">Catatan: ${esc(x.note)}</div>` : ""}
         </div>
         <div class="flex-row" style="flex-shrink:0;gap:6px;flex-wrap:wrap;justify-content:flex-end">
           <b class="num" style="color:var(--ac);font-size:14px;margin-right:4px">${rp(x.total)}</b>
-          <button class="btn sm" type="button" onclick="openEditPayMethod('${esc(x.id)}', false)">${ICO.edit} Metode</button>
+          <button class="btn sm" type="button" onclick="openCorrectionReqModal('${esc(x.id)}')">${ICO.edit} ${hasCorr ? "Ubah Koreksi" : "Ajukan Koreksi"}</button>
+          <button class="btn sm" type="button" onclick="openEditPayMethod('${esc(x.id)}', false)">Metode</button>
           <button class="btn sm" type="button" onclick="rep('${esc(x.id)}')">${ICO.print} Struk</button>
         </div>
       </div>
     `;
   }).join("");
   if ($("hist-pager")) $("hist-pager").innerHTML = pagerHtml(rows.length, histPage, AUTO_TBL_PER_PAGE, "goHistPage");
+}
+
+function openCorrectionReqModal(id) {
+  const tx = TX.find(x => x.id === id);
+  if (!tx) return;
+  const curMatch = String(tx.note || "").match(/\[KOREKSI KASIR:\s*([^\]]+)\]/i);
+  const prevReason = curMatch ? curMatch[1].trim() : "";
+  openDlg(`
+    <div class="card-hd" style="margin-bottom:8px">
+      <div>
+        <h2>Ajukan Koreksi ke Owner</h2>
+        <p class="card-sub">Struk <b>#${esc(tx.id)}</b> (${rp(tx.total)}) &middot; Owner akan menerima tanda koreksi untuk mengedit atau membatalkan transaksi ini.</p>
+      </div>
+      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup">&times;</button>
+    </div>
+    <form onsubmit="submitCorrectionReq(event, '${esc(tx.id)}')">
+      <label class="fld" for="corr-reason" style="margin-top:0">Keterangan Salah Input</label>
+      <textarea id="corr-reason" rows="3" required placeholder="Mis. Salah input jumlah kebab 3 harusnya 2, mohon dikoreksi Owner" style="min-height:76px;resize:vertical">${esc(prevReason)}</textarea>
+      <div class="flex-row" style="margin-top:14px">
+        <button class="btn" type="button" style="flex:1" onclick="closeDlg()">Batal</button>
+        <button class="btn pri" type="submit" style="flex:1">${ICO.send} Kirim ke Owner</button>
+      </div>
+    </form>
+  `);
+}
+
+async function submitCorrectionReq(e, id) {
+  e.preventDefault();
+  if (isBusy) return;
+  const tx = TX.find(x => x.id === id);
+  if (!tx) return;
+  const reason = ($("corr-reason")?.value || "").trim();
+  if (!reason) return toast("Isi keterangan salah input terlebih dahulu.", "bad");
+  const cleanBase = String(tx.note || "").replace(/\s*\[KOREKSI KASIR:[^\]]*\]/gi, "").trim();
+  const nextNote = [cleanBase, `[KOREKSI KASIR: ${reason}]`].filter(Boolean).join(" ");
+  isBusy = true;
+  try {
+    if (sb && sbConnected && tx.sbId) {
+      const { error } = await sb.from("orders").update({ order_note: nextNote }).eq("id", tx.sbId);
+      if (error) return toast("Gagal mengirim permintaan koreksi ke cloud: " + error.message, "bad");
+    }
+    tx.note = nextNote;
+    sv("tx", TX);
+    closeDlg();
+    toast(`Permintaan koreksi #${tx.id} berhasil dikirim ke Owner!`, "ok");
+    riwayatKasir();
+  } catch (err) {
+    toast("Gagal mengirim permintaan koreksi: " + (err && err.message ? err.message : err), "bad");
+  } finally {
+    isBusy = false;
+  }
 }
 
 let editPayChoice = "cash";
@@ -4397,6 +4471,21 @@ function delHold(idx) {
   kasir();
 }
 
+function setKasirDate(v) {
+  const todayStr = dk(Date.now());
+  if (!v || v > todayStr) {
+    kasirDate = todayStr;
+    if (v && v > todayStr) toast("Tanggal transaksi tidak boleh melebihi hari ini.", "bad");
+  } else {
+    kasirDate = v;
+    if (kasirDate !== todayStr) {
+      const lbl = new Date(kasirDate + "T12:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+      toast(`Mode input susulan aktif untuk tanggal ${lbl}.`, "info");
+    }
+  }
+  kasir();
+}
+
 function kasir() {
   if (IS_PUBLIC_ORDER) return renderPublicOrder();
   const q = searchQ.trim().toLowerCase();
@@ -4420,8 +4509,11 @@ function kasir() {
   }
   const cashOpts = smartCashOptions(tot);
   const todayStr = dk(Date.now());
-  const todayTxCnt = TX.filter(x => dk(x.ts) === todayStr).length;
-  const openCashToday = getOpenCash(todayStr);
+  if (!kasirDate || kasirDate > todayStr) kasirDate = todayStr;
+  const isBackdate = kasirDate !== todayStr;
+  const kasirDateLabel = new Date(kasirDate + "T12:00:00").toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const todayTxCnt = TX.filter(x => dk(x.ts) === kasirDate).length;
+  const openCashToday = getOpenCash(kasirDate);
 
   $("v").innerHTML = `
     <main>
@@ -4432,6 +4524,10 @@ function kasir() {
             <p class="card-sub">Ketuk menu untuk menambah pesanan. Menu bertanda <b>+ Topping</b> menampilkan pilihan tambahan.</p>
           </div>
           <div class="flex-row">
+            <div class="date-grp">
+              <input id="kasir-dt" type="date" value="${kasirDate}" max="${todayStr}" aria-label="Pilih tanggal transaksi kasir" style="width:auto" onchange="setKasirDate(this.value)">
+              ${isBackdate ? `<button class="btn sm" type="button" onclick="setKasirDate(dk(Date.now()))">Hari Ini</button>` : ""}
+            </div>
             ${openCashToday ? `<span class="badge ok" style="gap:4px">${ICO.wallet} Modal: ${rpShort(openCashToday)}</span>` : ""}
             <span class="badge mu">${filtered.length} menu</span>
             ${QR_ORDERS.length ? `<button class="btn sm pri" type="button" onclick="openQrOrdersModal()">${ICO.qr} Order QR (${QR_ORDERS.length})</button>` : `<button class="btn sm" type="button" onclick="openQrOrdersModal()" title="Cek pesanan masuk dari scan QR">${ICO.qr} Order QR</button>`}
@@ -4439,6 +4535,12 @@ function kasir() {
             ${userRole === "owner" ? `<button class="btn sm" onclick="openMenuManager()">${ICO.plus} Tambah Menu</button>` : ""}
           </div>
         </div>
+
+        ${isBackdate ? `
+          <div class="alert-banner warn" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+            <span><b>Mode Tanggal Susulan (${esc(kasirDateLabel)}):</b> transaksi baru akan dicatat ke tanggal tersebut. Kasir tidak dapat mengurangi/membatalkan transaksi yang sudah masuk; jika salah input, ajukan koreksi ke Owner.</span>
+            <button class="btn sm" type="button" onclick="setKasirDate(dk(Date.now()))">Kembali ke Hari Ini</button>
+          </div>` : ""}
 
         <div class="search-wrap">
           <svg class="srch-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -5020,7 +5122,14 @@ async function pay() {
   isBusy = true;
   try {
 
-  const todayKey = dk(Date.now());
+  const todayReal = dk(Date.now());
+  const txDate = (kasirDate && kasirDate <= todayReal) ? kasirDate : todayReal;
+  const isBackdateTx = txDate !== todayReal;
+  const nowObj = new Date();
+  const txTs = isBackdateTx
+    ? new Date(`${txDate}T${String(nowObj.getHours()).padStart(2, "0")}:${String(nowObj.getMinutes()).padStart(2, "0")}:${String(nowObj.getSeconds()).padStart(2, "0")}`).getTime() + (nowObj.getTime() % 1000)
+    : nowObj.getTime();
+  const todayKey = txDate;
   const todayPrefix = todayKey.replace(/-/g, "") + "-";
   const maxSeq = TX.reduce((mx, x) => {
     if (String(x.id).startsWith(todayPrefix)) {
@@ -5042,7 +5151,7 @@ async function pay() {
   const discAmt = discountAmount();
   const cleanNote = (orderNote || "").trim();
   const txObj = {
-    id: orderNo, ts: Date.now(), items, total: t,
+    id: orderNo, ts: txTs, items, total: t,
     discount: discAmt, note: cleanNote,
     method: meth, paid: p, change: p - t, pic: activePic
   };
@@ -5122,13 +5231,13 @@ async function pay() {
           if (mv) pe.sbId = mv.id;
         }
       }
-      toast(`Pembayaran #${orderNo} berhasil & tersimpan ke cloud!`, "ok");
+      toast(isBackdateTx ? `Pembayaran #${orderNo} berhasil dicatat ke tanggal ${txDate} & tersimpan ke cloud!` : `Pembayaran #${orderNo} berhasil & tersimpan ke cloud!`, "ok");
     } catch (err) {
       console.error(err);
       toast("Tercatat lokal (gagal sinkron cloud: " + err.message + ")", "bad");
     }
   } else {
-    toast(`Pembayaran #${orderNo} berhasil dicatat!`, "ok");
+    toast(isBackdateTx ? `Pembayaran #${orderNo} berhasil dicatat ke tanggal ${txDate}!` : `Pembayaran #${orderNo} berhasil dicatat!`, "ok");
   }
 
   if (pkgEntries.length) {
@@ -6096,6 +6205,8 @@ function rekap() {
     return okMeth && okQ;
   });
 
+  const pendingCorr = TX.filter(x => /\[KOREKSI KASIR:/i.test(String(x.note || "")));
+
   $("v").innerHTML = `
     <main class="full">
       ${renderSalesChart(day, true)}
@@ -6227,10 +6338,18 @@ function rekap() {
         <div class="card-hd card-hd-inline">
           <div style="min-width:0">
             <h2>Riwayat Transaksi</h2>
-            <p class="card-sub">Cetak ulang struk pelanggan, ubah metode pembayaran, atau batalkan (void) jika salah input.</p>
+            <p class="card-sub">Edit item/jumlah/tanggal transaksi, cetak ulang struk, ubah metode pembayaran, atau batalkan (void) jika salah input.</p>
           </div>
           <span class="badge mu" style="flex-shrink:0">${filteredTx.length} / ${T.length} struk</span>
         </div>
+
+        ${pendingCorr.length ? `
+          <div class="alert-banner bad" style="margin:0 0 12px">
+            <b>${pendingCorr.length} Transaksi Diajukan Koreksi oleh Kasir:</b>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
+              ${pendingCorr.slice(0, 6).map(pc => `<button class="btn sm" type="button" onclick="day='${dk(pc.ts)}';rekap();openOwnerEditTxModal('${esc(pc.id)}')">${ICO.edit} #${esc(pc.id)} (${dk(pc.ts)})</button>`).join("")}
+            </div>
+          </div>` : ""}
 
         <div class="toolbar-row">
           <div class="flex-row" style="flex:1;min-width:200px">
@@ -6247,10 +6366,15 @@ function rekap() {
             <thead><tr><th>No Struk &amp; Kasir</th><th>Waktu</th><th>Metode</th><th>Total</th><th>Aksi</th></tr></thead>
             <tbody>
               ${filteredTx.length
-                ? filteredTx.map(x => `
+                ? filteredTx.map(x => {
+                    const hasCorr = /\[KOREKSI KASIR:/i.test(String(x.note || ""));
+                    return `
                     <tr>
                       <td>
-                        <b class="num">${esc(x.id)}</b>
+                        <div class="flex-row" style="gap:6px;flex-wrap:wrap">
+                          <b class="num">${esc(x.id)}</b>
+                          ${hasCorr ? `<span class="badge bad" style="font-size:10px;padding:1px 7px">Perlu Koreksi</span>` : ""}
+                        </div>
                         <div class="mu" style="font-size:11px">${x.pic ? esc(x.pic) : "Kasir"}${Number(x.discount || 0) > 0 ? ` &middot; Diskon -${rp(x.discount)}` : ""}${x.note ? ` &middot; ${esc(x.note)}` : ""}</div>
                       </td>
                       <td class="mu num">${new Date(x.ts).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" })}</td>
@@ -6258,12 +6382,14 @@ function rekap() {
                       <td class="num"><b>${rp(x.total)}</b></td>
                       <td>
                         <div class="flex-row" style="justify-content:flex-end">
-                          <button class="btn sm" onclick="openEditPayMethod('${esc(x.id)}')">${ICO.edit} Metode</button>
+                          <button class="btn sm" onclick="openOwnerEditTxModal('${esc(x.id)}')">${ICO.edit} Edit</button>
+                          <button class="btn sm" onclick="openEditPayMethod('${esc(x.id)}')">Metode</button>
                           <button class="btn sm" onclick="rep('${esc(x.id)}')">${ICO.print} Struk</button>
                           <button class="btn sm danger" onclick="confirmVoid('${esc(x.id)}')">${ICO.ban} Void</button>
                         </div>
                       </td>
-                    </tr>`).join("")
+                    </tr>`;
+                  }).join("")
                 : `<tr><td colspan="5"><div class="empty"><b>Belum ada transaksi yang cocok</b><p>${rekapTxQ || rekapTxMeth !== "all" ? "Coba ubah kata kunci atau pilih metode Semua." : "Daftar struk transaksi harian akan muncul di sini."}</p></div></td></tr>`}
             </tbody>
           </table>
@@ -6378,7 +6504,174 @@ function rep(id) {
   if (x) showRc(x);
 }
 
+let ownerEditTxItems = [];
+function openOwnerEditTxModal(id) {
+  if (userRole !== "owner") return toast("Hanya Owner yang dapat mengedit transaksi.", "bad");
+  const tx = TX.find(x => x.id === id);
+  if (!tx) return;
+  const txDt = dk(tx.ts);
+  const curMeth = (METHODS.find(m => m.code === tx.method || m.label === tx.method) || METHODS[0]).code;
+  const hasCorr = /\[KOREKSI KASIR:/i.test(String(tx.note || ""));
+  ownerEditTxItems = (tx.items || []).map(it => ({ n: it.n, q: Number(it.q) || 1, p: Number(it.p) || 0 }));
+  openDlg(`
+    <div class="card-hd" style="margin-bottom:10px">
+      <div>
+        <h2>Edit &amp; Konfirmasi Transaksi (Owner)</h2>
+        <p class="card-sub">Struk <b>#${esc(tx.id)}</b> &middot; Ubah tanggal, jumlah item, metode bayar, diskon, atau catatan.</p>
+      </div>
+      <button class="btn ghost sm" onclick="closeDlg()" aria-label="Tutup">&times;</button>
+    </div>
+    <form onsubmit="saveOwnerEditTx(event, '${esc(tx.id)}')">
+      <div class="form-2col">
+        <div>
+          <label class="fld" for="oet-dt" style="margin-top:0">Tanggal Transaksi</label>
+          <input id="oet-dt" type="date" value="${txDt}" max="${dk(Date.now())}" required>
+        </div>
+        <div>
+          <label class="fld" for="oet-meth" style="margin-top:0">Metode Pembayaran</label>
+          <select id="oet-meth">
+            ${METHODS.map(m => `<option value="${m.code}" ${m.code === curMeth ? "selected" : ""}>${esc(m.label)}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+
+      <label class="fld">Daftar Item &amp; Jumlah</label>
+      <div id="oet-items" style="display:flex;flex-direction:column;gap:6px"></div>
+
+      <div class="form-2col" style="margin-top:10px">
+        <div>
+          <label class="fld" for="oet-disc" style="margin-top:0">Diskon (Rp)</label>
+          <input id="oet-disc" class="num" type="number" min="0" value="${Number(tx.discount || 0)}" oninput="updateOwnerEditTxTotal()">
+        </div>
+        <div>
+          <label class="fld" style="margin-top:0">Total Baru</label>
+          <div id="oet-total" class="num" style="height:42px;display:flex;align-items:center;font-size:17px;font-weight:800;color:var(--ac)">${rp(tx.total)}</div>
+        </div>
+      </div>
+
+      <label class="fld" for="oet-note">Catatan Transaksi</label>
+      <textarea id="oet-note" rows="2" style="min-height:60px;resize:vertical">${esc(tx.note || "")}</textarea>
+      ${hasCorr ? `
+        <label class="chk-row" style="margin-top:8px">
+          <input type="checkbox" id="oet-clear-corr" checked>
+          <span>Tandai permintaan koreksi kasir <b>selesai</b> (hapus label [KOREKSI KASIR])</span>
+        </label>` : ""}
+
+      <div class="flex-row" style="margin-top:14px">
+        <button class="btn" type="button" style="flex:1" onclick="closeDlg()">Batal</button>
+        <button class="btn pri" type="submit" style="flex:1">${ICO.check} Simpan Koreksi</button>
+      </div>
+    </form>
+  `, true);
+  renderOwnerEditTxItems();
+}
+
+function renderOwnerEditTxItems() {
+  const box = $("oet-items");
+  if (!box) return;
+  box.innerHTML = ownerEditTxItems.map((it, idx) => `
+    <div class="mgr-item" style="padding:8px 10px">
+      <div style="min-width:0;flex:1">
+        <b style="font-size:13px">${esc(it.n)}</b>
+        <div class="mu num" style="font-size:11.5px">${rp(it.p)} / pcs &middot; Subtotal: <b>${rp(it.q * it.p)}</b></div>
+      </div>
+      <div class="flex-row" style="gap:6px;flex-shrink:0">
+        <input class="num" type="number" min="1" step="1" aria-label="Jumlah ${esc(it.n)}" value="${it.q}" style="width:74px" oninput="ownerEditTxItems[${idx}].q=Math.max(1,parseInt(this.value,10)||1);updateOwnerEditTxTotal()">
+        <button class="btn sm danger" type="button" style="width:38px;padding:0" ${ownerEditTxItems.length <= 1 ? "disabled" : ""} title="Hapus item" aria-label="Hapus item" onclick="ownerEditTxItems.splice(${idx},1);renderOwnerEditTxItems()">${ICO.trash}</button>
+      </div>
+    </div>
+  `).join("");
+  updateOwnerEditTxTotal();
+}
+
+function updateOwnerEditTxTotal() {
+  const sub = ownerEditTxItems.reduce((s, it) => s + (Math.max(1, Number(it.q) || 1) * (Number(it.p) || 0)), 0);
+  const disc = Math.max(0, Math.round(Number($("oet-disc")?.value) || 0));
+  const tot = Math.max(0, sub - disc);
+  if ($("oet-total")) $("oet-total").textContent = rp(tot);
+}
+
+async function saveOwnerEditTx(e, id) {
+  e.preventDefault();
+  if (userRole !== "owner" || isBusy) return;
+  const tx = TX.find(x => x.id === id);
+  if (!tx) return;
+  if (!ownerEditTxItems.length) return toast("Minimal harus ada 1 item. Gunakan tombol Void untuk membatalkan transaksi.", "bad");
+
+  const nextDt = $("oet-dt").value || dk(tx.ts);
+  const nextMeth = $("oet-meth").value || tx.method;
+  const nextDisc = Math.max(0, Math.round(Number($("oet-disc")?.value) || 0));
+  let nextNote = ($("oet-note")?.value || "").trim();
+  if ($("oet-clear-corr")?.checked) {
+    nextNote = nextNote.replace(/\s*\[KOREKSI KASIR:[^\]]*\]/gi, "").trim();
+  }
+  const cleanItems = ownerEditTxItems.map(it => ({ n: it.n, q: Math.max(1, parseInt(it.q, 10) || 1), p: Math.max(0, Number(it.p) || 0) }));
+  const subTot = cleanItems.reduce((s, it) => s + it.q * it.p, 0);
+  const nextTot = Math.max(0, subTot - nextDisc);
+  const isCash = isCashMethod(nextMeth);
+
+  const oldDateObj = new Date(tx.ts);
+  const nextTs = nextDt === dk(tx.ts)
+    ? tx.ts
+    : new Date(`${nextDt}T${String(oldDateObj.getHours()).padStart(2, "0")}:${String(oldDateObj.getMinutes()).padStart(2, "0")}:${String(oldDateObj.getSeconds()).padStart(2, "0")}`).getTime() + (tx.ts % 1000);
+
+  isBusy = true;
+  try {
+    if (sb && sbConnected && tx.sbId) {
+      const { error: oErr } = await sb.from("orders").update({
+        business_date: nextDt,
+        total: nextTot,
+        discount_amount: nextDisc,
+        order_note: nextNote
+      }).eq("id", tx.sbId);
+      if (oErr) return toast("Gagal memperbarui transaksi di cloud: " + oErr.message, "bad");
+
+      const { error: pErr } = await sb.from("payments").update({
+        method: nextMeth,
+        amount: nextTot,
+        cash_received: isCash ? nextTot : null,
+        change_given: isCash ? 0 : null
+      }).eq("order_id", tx.sbId);
+      if (pErr) return toast("Transaksi diperbarui, tapi gagal update pembayaran: " + pErr.message, "bad");
+
+      const mappedItems = cleanItems.map(it => ({
+        order_id: tx.sbId,
+        menu_item_id: sbMenuMap[it.n],
+        item_name: it.n,
+        qty: it.q,
+        unit_price: it.p
+      }));
+      if (mappedItems.every(mi => mi.menu_item_id != null)) {
+        const { error: delErr } = await sb.from("order_items").delete().eq("order_id", tx.sbId);
+        if (delErr) return toast("Gagal menyinkronkan item transaksi di cloud: " + delErr.message, "bad");
+        const { error: insErr } = await sb.from("order_items").insert(mappedItems);
+        if (insErr) return toast("Gagal menyimpan ulang item transaksi di cloud: " + insErr.message, "bad");
+      }
+    }
+
+    tx.ts = nextTs;
+    tx.method = nextMeth;
+    tx.discount = nextDisc;
+    tx.note = nextNote;
+    tx.items = cleanItems;
+    tx.total = nextTot;
+    tx.paid = nextTot;
+    tx.change = 0;
+    sv("tx", TX);
+
+    day = nextDt;
+    closeDlg();
+    toast(`Transaksi #${tx.id} berhasil dikoreksi & disimpan!`, "ok");
+    render();
+  } catch (err) {
+    toast("Gagal menyimpan koreksi transaksi: " + (err && err.message ? err.message : err), "bad");
+  } finally {
+    isBusy = false;
+  }
+}
+
 function confirmVoid(id) {
+  if (userRole !== "owner") return toast("Hanya Owner yang dapat membatalkan transaksi. Gunakan Ajukan Koreksi di Riwayat.", "bad");
   openDlg(`
     <h2 style="margin:0 0 6px">Batalkan Transaksi (Void)?</h2>
     <p class="mu" style="margin:0 0 12px;font-size:13px">Transaksi <b>#${esc(id)}</b> akan dibatalkan dan stok bahan baku yang terpotong otomatis akan dikembalikan.</p>
@@ -6392,6 +6685,7 @@ function confirmVoid(id) {
 }
 
 async function voidTx(id) {
+  if (userRole !== "owner") return toast("Hanya Owner yang dapat membatalkan transaksi.", "bad");
   if (isBusy) return;
   const reason = ($("vr")?.value || "").trim() || "Dibatalkan kasir";
   const target = TX.find(x => x.id === id);
