@@ -302,7 +302,7 @@
       flex-wrap: wrap;
       margin-bottom: 14px;
     }
-    .card-hd h2 {
+    .card-hd h1, .card-hd h2 {
       margin: 0;
       font-size: 16.5px;
       font-weight: 800;
@@ -1797,7 +1797,7 @@
       input, select, textarea { font-size: 16px; padding: 10px 11px; }
       .card { padding: 13px; border-radius: 14px; }
       .card-hd { margin-bottom: 10px; }
-      .card-hd h2 { font-size: 15.5px; }
+      .card-hd h1, .card-hd h2 { font-size: 15.5px; }
       .card-sub { font-size: 12px; }
       .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
       .item-card { min-height: 102px; padding: 11px; border-radius: 12px; }
@@ -2691,6 +2691,7 @@ let tab = "k", sub = "r", wsub = "r", msub = "menu", chartMode = "daily", rm = (
 let day = dk(Date.now());
 let kasirDate = dk(Date.now());
 let histDate = dk(Date.now());
+let rkDate = dk(Date.now());
 let cartDrawerOpen = false;
 let onlyRestock = false;
 let onlyWhRestock = false;
@@ -2887,6 +2888,10 @@ document.addEventListener("keydown", e => {
   const dlg = $("dlg");
   if (dlg && dlg.style.display === "flex") {
     closeDlg();
+    return;
+  }
+  if (cartDrawerOpen) {
+    openCartDrawer(false);
     return;
   }
   if (document.body.classList.contains("sidebar-open")) toggleOwnerDrawer(false);
@@ -4145,7 +4150,7 @@ function riwayatKasir() {
       <section class="card">
         <div class="card-hd">
           <div>
-            <h2>Riwayat Transaksi ${histDate === today ? "Hari Ini" : ""}</h2>
+            <h1>Riwayat Transaksi ${histDate === today ? "Hari Ini" : ""}</h1>
             <p class="card-sub">${esc(tglLabel)} &middot; Cetak ulang struk, ubah metode bayar, atau ajukan koreksi ke Owner jika ada salah input.</p>
           </div>
           <div class="date-grp">
@@ -4167,9 +4172,9 @@ function riwayatKasir() {
         </div>
 
         <div class="search-wrap" style="margin:12px 0 8px">
-          <svg class="srch-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="hist-q" placeholder="Cari no struk atau nama menu..." value="${esc(histQ)}" oninput="histQ=this.value;histPage=1;renderKasirHistoryList()">
-          ${histQ ? `<button class="search-clear" type="button" onclick="histQ='';histPage=1;riwayatKasir()">&times;</button>` : ""}
+          <svg aria-hidden="true" class="srch-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="hist-q" aria-label="Cari no struk atau nama menu" placeholder="Cari no struk atau nama menu..." value="${esc(histQ)}" oninput="histQ=this.value;histPage=1;renderKasirHistoryList()">
+          ${histQ ? `<button class="search-clear" type="button" aria-label="Hapus pencarian riwayat" onclick="histQ='';histPage=1;riwayatKasir()">&times;</button>` : ""}
         </div>
 
         <div class="cats" style="margin-bottom:12px">
@@ -4234,14 +4239,14 @@ function renderKasirHistoryList() {
         </div>
         <div class="flex-row" style="flex-shrink:0;gap:6px;flex-wrap:wrap;justify-content:flex-end">
           <b class="num" style="color:var(--ac);font-size:14px;margin-right:4px">${rp(x.total)}</b>
-          <button class="btn sm" type="button" onclick="openCorrectionReqModal('${esc(x.id)}')">${ICO.edit} ${hasCorr ? "Ubah Koreksi" : "Ajukan Koreksi"}</button>
-          <button class="btn sm" type="button" onclick="openEditPayMethod('${esc(x.id)}', false)">Metode</button>
-          <button class="btn sm" type="button" onclick="rep('${esc(x.id)}')">${ICO.print} Struk</button>
+          <button class="btn sm" type="button" style="min-height:44px" onclick="openCorrectionReqModal('${esc(x.id)}')">${ICO.edit} ${hasCorr ? "Ubah Koreksi" : "Ajukan Koreksi"}</button>
+          <button class="btn sm" type="button" style="min-height:44px" onclick="openEditPayMethod('${esc(x.id)}', false)">Metode</button>
+          <button class="btn sm" type="button" style="min-height:44px" onclick="rep('${esc(x.id)}')">${ICO.print} Struk</button>
         </div>
       </div>
     `;
   }).join("");
-  if ($("hist-pager")) $("hist-pager").innerHTML = pagerHtml(rows.length, histPage, AUTO_TBL_PER_PAGE, "goHistPage");
+  if ($("hist-pager")) $("hist-pager").innerHTML = pagerHtml(rows.length, histPage, AUTO_TBL_PER_PAGE, "goHistPage", "struk");
 }
 
 function openCorrectionReqModal(id) {
@@ -4520,7 +4525,7 @@ function kasir() {
       <section class="card">
         <div class="card-hd">
           <div>
-            <h2>Daftar Menu</h2>
+            <h1>Daftar Menu</h1>
             <p class="card-sub">Ketuk menu untuk menambah pesanan. Menu bertanda <b>+ Topping</b> menampilkan pilihan tambahan.</p>
           </div>
           <div class="flex-row">
@@ -4543,8 +4548,8 @@ function kasir() {
           </div>` : ""}
 
         <div class="search-wrap">
-          <svg class="srch-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="srch" placeholder="Cari kebab, croffle, risol, atau topping..." value="${esc(searchQ)}" oninput="searchQ=this.value;renderGrid()">
+          <svg aria-hidden="true" class="srch-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="srch" aria-label="Cari menu kasir" placeholder="Cari kebab, croffle, risol, atau topping..." value="${esc(searchQ)}" oninput="searchQ=this.value;renderGrid()">
           ${searchQ ? `<button class="search-clear" type="button" onclick="searchQ='';kasir()" aria-label="Hapus pencarian">&times;</button>` : ""}
         </div>
 
@@ -4578,15 +4583,15 @@ function kasir() {
 
         ${cnt ? `
         <div class="flex-row" style="gap:6px;margin:4px 0 8px">
-          <input id="order-note" placeholder="Catatan dapur (mis. tidak pedas, tanpa sayur)" value="${esc(orderNote)}" oninput="orderNote=this.value" style="font-size:12.5px;padding:7px 10px">
+          <input id="order-note" aria-label="Catatan dapur pesanan" placeholder="Catatan dapur (mis. tidak pedas, tanpa sayur)" value="${esc(orderNote)}" oninput="orderNote=this.value" style="font-size:12.5px;padding:7px 10px">
         </div>
         <div class="flex-row" style="gap:6px;margin:0 0 8px">
-          <span class="mu" style="font-size:12px;font-weight:700;white-space:nowrap">Diskon</span>
+          <label for="disc-val" class="mu" style="font-size:12px;font-weight:700;white-space:nowrap">Diskon</label>
           <div class="flex-row" style="gap:4px;flex-shrink:0">
             <button type="button" class="chip sm ${discMode === "rp" ? "on" : ""}" style="padding:4px 9px" onclick="discMode='rp';kasir()">Rp</button>
             <button type="button" class="chip sm ${discMode === "pct" ? "on" : ""}" style="padding:4px 9px" onclick="discMode='pct';kasir()">%</button>
           </div>
-          <input id="disc-val" class="num" type="number" min="0" inputmode="numeric" placeholder="0" value="${discVal || ""}" oninput="discVal=Math.max(0,+this.value||0);$('tt').textContent=rp(total());if($('tot-sub'))$('tot-sub').innerHTML=cartCount()+' item'+(discountAmount()>0?' &middot; Diskon -'+rp(discountAmount()):' dipilih');chg()" style="font-size:12.5px;padding:6px 9px">
+          <input id="disc-val" class="num" type="number" min="0" inputmode="numeric" aria-label="Nilai diskon pesanan" placeholder="0" value="${discVal || ""}" oninput="discVal=Math.max(0,+this.value||0);$('tt').textContent=rp(total());if($('tot-sub'))$('tot-sub').innerHTML=cartCount()+' item'+(discountAmount()>0?' &middot; Diskon -'+rp(discountAmount()):' dipilih');chg()" style="font-size:12.5px;padding:6px 9px">
         </div>
         ${PROMOS.filter(p => p.active).length ? `
         <div class="quick-cash" style="margin:0 0 8px">
@@ -4608,9 +4613,9 @@ function kasir() {
           <label class="fld" style="margin:0">Box Risoles <span class="badge mu" style="font-size:10px;padding:1px 6px;margin-left:4px">${risolCnt} pcs &middot; ${autoRisolBox} box</span></label>
           ${risolBoxOn ? `
             <div class="qty-box" style="padding:2px">
-              <button type="button" style="width:24px;height:24px;font-size:13px" onclick="risolBoxQty=Math.max(1,risolBoxQty-1);kasir()">&minus;</button>
-              <span class="num" style="font-size:12px;min-width:36px">${risolBoxQty} pcs</span>
-              <button type="button" style="width:24px;height:24px;font-size:13px" onclick="risolBoxQty=risolBoxQty+1;kasir()">+</button>
+              <button type="button" style="min-width:44px;min-height:44px;font-size:16px" aria-label="Kurangi jumlah box risoles" onclick="risolBoxQty=Math.max(1,risolBoxQty-1);kasir()">&minus;</button>
+              <span class="num" style="font-size:12.5px;min-width:40px">${risolBoxQty} pcs</span>
+              <button type="button" style="min-width:44px;min-height:44px;font-size:16px" aria-label="Tambah jumlah box risoles" onclick="risolBoxQty=risolBoxQty+1;kasir()">+</button>
             </div>` : ""}
         </div>
         <div class="pay-methods" style="margin-top:4px">
@@ -4622,9 +4627,9 @@ function kasir() {
           <label class="fld" style="margin:0">Kantong Plastik Kresek</label>
           ${bagType !== "none" ? `
             <div class="qty-box" style="padding:2px">
-              <button type="button" style="width:24px;height:24px;font-size:13px" onclick="bagQty=Math.max(1,bagQty-1);kasir()">&minus;</button>
-              <span class="num" style="font-size:12px;min-width:34px">${bagQty} lbr</span>
-              <button type="button" style="width:24px;height:24px;font-size:13px" onclick="bagQty=bagQty+1;kasir()">+</button>
+              <button type="button" style="min-width:44px;min-height:44px;font-size:16px" aria-label="Kurangi jumlah kantong kresek" onclick="bagQty=Math.max(1,bagQty-1);kasir()">&minus;</button>
+              <span class="num" style="font-size:12.5px;min-width:40px">${bagQty} lbr</span>
+              <button type="button" style="min-width:44px;min-height:44px;font-size:16px" aria-label="Tambah jumlah kantong kresek" onclick="bagQty=bagQty+1;kasir()">+</button>
             </div>` : ""}
         </div>
         <div class="pay-methods" style="margin-top:4px">
@@ -4639,7 +4644,7 @@ function kasir() {
         </div>
 
         ${meth === "cash" ? `
-          <label class="fld">Uang Diterima</label>
+          <label class="fld" for="pd">Uang Diterima</label>
           <input id="pd" class="num" inputmode="numeric" placeholder="Ketik nominal uang pelanggan" value="${esc(paid)}" oninput="paid=this.value;chg()">
           <div class="quick-cash">
             <button class="btn sm" onclick="paid=total();kasir()">Uang Pas</button>
@@ -4657,7 +4662,7 @@ function kasir() {
         <small>${cnt} item di keranjang</small>
         <b class="num">${rp(tot)}</b>
       </div>
-      <span style="font-weight:800;font-size:13.5px;display:inline-flex;align-items:center;gap:5px">Bayar Sekarang ${ICO.arrowR}</span>
+      <span style="font-weight:800;font-size:13.5px">Buka Keranjang</span>
     </button>
   `;
   cl();
@@ -4666,7 +4671,7 @@ function kasir() {
 
 function menuGridHtml(list) {
   if (!list.length) {
-    return `<div class="empty" style="grid-column:1/-1"><b>Menu tidak ditemukan</b><p>Coba kata kunci lain atau pilih kategori <b>Semua</b>.</p></div>`;
+    return `<div class="empty" style="grid-column:1/-1"><b>Menu tidak ditemukan</b><p>Tidak ada menu yang cocok dengan filter saat ini.</p>${searchQ || cat !== "Semua" ? `<button class="btn sm" type="button" style="margin-top:8px" onclick="searchQ='';cat='Semua';kasir()">Tampilkan Semua Menu</button>` : ""}</div>`;
   }
   return list.map(({ m, i }) => {
     const img = MENU_IMGS[m[1]];
@@ -5523,31 +5528,37 @@ async function saveCloseShift(e, dateStr, expected) {
 // ==================== TAB KASIR: REKAP SHIFT (LITE - HARI INI) ====================
 function rekapKasir() {
   const today = dk(Date.now());
-  const T = TX.filter(x => dk(x.ts) === today);
-  const E = EX.filter(x => dk(x.ts) === today);
+  if (!rkDate || rkDate > today) rkDate = today;
+  const targetDt = rkDate;
+  const T = TX.filter(x => dk(x.ts) === targetDt);
+  const E = EX.filter(x => dk(x.ts) === targetDt);
   const om = T.reduce((s, x) => s + x.total, 0);
   const cash = T.filter(x => isCashMethod(x.method)).reduce((s, x) => s + x.total, 0);
   const nc = om - cash;
   const ex = E.reduce((s, x) => s + x.amt, 0);
-  const openCash = getOpenCash(today);
+  const openCash = getOpenCash(targetDt);
   const fisikLaci = openCash + cash - ex;
-  const tglLabel = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const tglLabel = new Date(targetDt + "T12:00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   $("v").innerHTML = `
     <main class="full">
       <section class="card">
         <div class="card-hd">
           <div>
-            <h2>Rekap Shift Hari Ini</h2>
+            <h1>Rekap Shift ${targetDt === today ? "Hari Ini" : ""}</h1>
             <p class="card-sub">${esc(tglLabel)} &middot; Ringkasan cepat untuk tutup kasir &amp; serah terima laci.</p>
           </div>
           <div class="flex-row">
-            <button class="btn sm" onclick="goTab('h')">${ICO.clock} Riwayat (${T.length})</button>
-            <button class="btn sm pri" onclick="openCloseShift('${today}')">${ICO.check} Tutup Shift</button>
+            <div class="date-grp">
+              <input type="date" value="${targetDt}" max="${today}" aria-label="Pilih tanggal rekap shift" style="width:auto" onchange="if(this.value){rkDate=this.value>dk(Date.now())?dk(Date.now()):this.value;rekapKasir()}">
+              ${targetDt !== today ? `<button class="btn sm" type="button" onclick="rkDate=dk(Date.now());rekapKasir()">Hari Ini</button>` : ""}
+            </div>
+            <button class="btn sm" type="button" onclick="histDate='${targetDt}';goTab('h')">${ICO.clock} Riwayat (${T.length})</button>
+            <button class="btn sm pri" type="button" onclick="openCloseShift('${targetDt}')">${ICO.check} Tutup Shift</button>
           </div>
         </div>
 
-        ${closingBannerHtml(today)}
+        ${closingBannerHtml(targetDt)}
 
         <div class="stats stats-5">
           <div class="stat">
@@ -5605,7 +5616,7 @@ function rekapKasir() {
                 <label for="ea">Nominal (Rp)</label>
                 <input id="ea" class="num" inputmode="numeric" placeholder="0">
               </div>
-              <button class="btn pri sf-submit sf-span-2" onclick="addEx('${today}')">Catat</button>
+              <button class="btn pri sf-submit sf-span-2" onclick="addEx('${targetDt}')">Catat</button>
             </div>
           </div>
 
@@ -5619,14 +5630,14 @@ function rekapKasir() {
                         <td><b>${esc(x.note)}</b></td>
                         <td class="num bad"><b>${rp(x.amt)}</b></td>
                         <td>
-                          <div class="flex-row" style="justify-content:flex-end">
-                            <button class="btn sm" onclick="editEx(${x.ts})">${ICO.edit} Edit</button>
-                            <button class="btn sm danger" onclick="confirmDelEx(${x.ts}, ${x.sbId || "null"})">${ICO.trash} Hapus</button>
+                          <div class="flex-row" style="justify-content:flex-end;gap:6px">
+                            <button class="btn sm" type="button" style="min-height:44px" onclick="editEx(${x.ts})">${ICO.edit} Edit</button>
+                            <button class="btn sm danger" type="button" style="min-height:44px" onclick="confirmDelEx(${x.ts}, ${x.sbId || "null"})">${ICO.trash} Hapus</button>
                           </div>
                         </td>
                       </tr>`).join("")
                     + `<tr><td><b>Total Pengeluaran</b></td><td class="num bad"><b>${rp(ex)}</b></td><td></td></tr>`
-                  : `<tr><td colspan="3"><div class="empty"><b>Belum ada pengeluaran hari ini</b><p>Kas keluar yang dicatat otomatis mengurangi hitungan setoran.</p></div></td></tr>`}
+                  : `<tr><td colspan="3"><div class="empty"><b>Belum ada pengeluaran pada tanggal ini</b><p>Kas keluar yang dicatat otomatis mengurangi hitungan setoran.</p></div></td></tr>`}
               </tbody>
             </table>
           </div>
@@ -6462,7 +6473,7 @@ function editEx(ts) {
   openDlg(`
     <div class="card-hd" style="margin-bottom:8px">
       <h2>Edit Pengeluaran</h2>
-      <button class="btn ghost sm" onclick="closeDlg()">&times;</button>
+      <button class="btn ghost sm" type="button" aria-label="Tutup" onclick="closeDlg()">&times;</button>
     </div>
     <form onsubmit="saveEditEx(event, ${ts})">
       <label class="fld">Keterangan Pengeluaran</label>
@@ -6889,12 +6900,12 @@ function stok() {
       <section class="card">
         <div class="card-hd">
           <div>
-            <h2>Stok Outlet</h2>
+            ${isOwner ? `<h2>Stok Outlet</h2>` : `<h1>Stok Outlet</h1>`}
             <p class="card-sub">Pantau sisa bahan di outlet secara real-time &amp; catat pemakaian harian.</p>
           </div>
           <div class="stok-tools">
             <div class="date-grp">
-              <input type="date" value="${day}" style="flex:1;width:auto" onchange="day=this.value;stok()">
+              <input type="date" value="${day}" aria-label="Pilih tanggal stok outlet" style="flex:1;width:auto" onchange="day=this.value;stok()">
               <button class="btn sm" onclick="day=dk(Date.now());stok()">Hari Ini</button>
               ${isOwner ? `<button class="btn sm" onclick="openIngredientManager()">${ICO.plus} Bahan Baku</button>` : ""}
             </div>
@@ -6922,25 +6933,25 @@ let stokCat = "Semua", whCat = "Semua";
 let stokPage = 1, whPage = 1;
 const STOK_PER_PAGE = 10;
 
-function pagerHtml(total, page, perPage, fnName) {
+function pagerHtml(total, page, perPage, fnName, unitLabel = "bahan") {
   const pages = Math.max(1, Math.ceil(total / perPage));
   const cur = Math.min(Math.max(1, page), pages);
   if (total <= perPage) {
-    return total ? `<div class="mu" style="font-size:12px;margin-top:8px">Menampilkan ${total} bahan</div>` : "";
+    return total ? `<div class="mu" style="font-size:12px;margin-top:8px">Menampilkan ${total} ${esc(unitLabel)}</div>` : "";
   }
   const from = (cur - 1) * perPage + 1;
   const to = Math.min(total, cur * perPage);
   const nums = [];
   for (let p = 1; p <= pages; p++) {
-    nums.push(`<button type="button" class="btn sm ${p === cur ? "pri" : ""}" style="min-width:34px;padding:0 8px" onclick="${fnName}(${p})">${p}</button>`);
+    nums.push(`<button type="button" class="btn sm ${p === cur ? "pri" : ""}" style="min-width:44px;min-height:44px;padding:0 8px" onclick="${fnName}(${p})">${p}</button>`);
   }
   return `
     <div class="flex-row" style="justify-content:space-between;margin-top:10px;gap:8px;flex-wrap:wrap">
-      <span class="mu" style="font-size:12px">Menampilkan <b>${from}&ndash;${to}</b> dari <b>${total}</b> bahan</span>
+      <span class="mu" style="font-size:12px">Menampilkan <b>${from}&ndash;${to}</b> dari <b>${total}</b> ${esc(unitLabel)}</span>
       <div class="flex-row" style="gap:4px">
-        <button type="button" class="btn sm" style="width:34px;padding:0" ${cur <= 1 ? "disabled" : ""} onclick="${fnName}(${cur - 1})" aria-label="Halaman sebelumnya">${ICO.chevL}</button>
+        <button type="button" class="btn sm" style="min-width:44px;min-height:44px;padding:0" ${cur <= 1 ? "disabled" : ""} onclick="${fnName}(${cur - 1})" aria-label="Halaman sebelumnya">${ICO.chevL}</button>
         ${nums.join("")}
-        <button type="button" class="btn sm" style="width:34px;padding:0" ${cur >= pages ? "disabled" : ""} onclick="${fnName}(${cur + 1})" aria-label="Halaman berikutnya">${ICO.chevR}</button>
+        <button type="button" class="btn sm" style="min-width:44px;min-height:44px;padding:0" ${cur >= pages ? "disabled" : ""} onclick="${fnName}(${cur + 1})" aria-label="Halaman berikutnya">${ICO.chevR}</button>
       </div>
     </div>`;
 }
@@ -7344,7 +7355,7 @@ function editL(ts) {
   openDlg(`
     <div class="card-hd" style="margin-bottom:8px">
       <h2>Edit Catatan Stok</h2>
-      <button class="btn ghost sm" onclick="closeDlg()">&times;</button>
+      <button class="btn ghost sm" type="button" aria-label="Tutup" onclick="closeDlg()">&times;</button>
     </div>
     <form onsubmit="saveEditL(event, ${ts})">
       <label class="fld">Tanggal</label>

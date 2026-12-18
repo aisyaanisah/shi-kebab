@@ -1,4 +1,4 @@
-const CACHE = "pos-shi-v44";
+const CACHE = "pos-shi-v45";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", e => {
