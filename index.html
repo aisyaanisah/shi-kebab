@@ -1139,6 +1139,7 @@
     /* Samakan tinggi & hirarki visual semua kontrol toolbar (input date/month/text, select, button, chip) = 36px */
     .rekap-tools .btn.sm, .rekap-tools .chip.sm, .rekap-tools input[type="date"],
     .stok-tools .btn.sm, .stok-tools .chip.sm, .stok-tools input[type="date"], .stok-tools input[type="month"],
+    .date-grp .btn.sm, .date-grp input[type="date"], .date-grp input[type="month"],
     .toolbar-row .btn.sm, .toolbar-row .chip.sm, .toolbar-row select, .toolbar-row input {
       height: 36px;
       padding: 0 12px;
@@ -1146,7 +1147,9 @@
       border-radius: 9px;
       line-height: 1;
     }
-    .rekap-tools input[type="date"], .stok-tools input[type="date"], .stok-tools input[type="month"], .toolbar-row select, .toolbar-row input {
+    .rekap-tools input[type="date"], .stok-tools input[type="date"], .stok-tools input[type="month"],
+    .date-grp input[type="date"], .date-grp input[type="month"],
+    .toolbar-row select, .toolbar-row input {
       background-color: var(--sf);
       width: auto;
     }
@@ -4148,14 +4151,16 @@ function riwayatKasir() {
   $("v").innerHTML = `
     <main class="full">
       <section class="card">
-        <div class="card-hd">
-          <div>
+        <div class="card-hd" style="align-items:center">
+          <div style="flex:1;min-width:200px">
             <h1>Riwayat Transaksi ${histDate === today ? "Hari Ini" : ""}</h1>
-            <p class="card-sub">${esc(tglLabel)} &middot; Cetak ulang struk, ubah metode bayar, atau ajukan koreksi ke Owner jika ada salah input.</p>
+            <p class="card-sub">${esc(tglLabel)} &middot; Cetak ulang struk, ubah metode bayar, atau ajukan koreksi ke Owner.</p>
           </div>
-          <div class="date-grp">
-            <input type="date" value="${histDate}" max="${today}" aria-label="Pilih tanggal riwayat kasir" style="width:auto" onchange="if(this.value){histDate=this.value>dk(Date.now())?dk(Date.now()):this.value;histPage=1;riwayatKasir()}">
-            ${histDate !== today ? `<button class="btn sm" type="button" onclick="histDate=dk(Date.now());histPage=1;riwayatKasir()">Hari Ini</button>` : ""}
+          <div class="flex-row" style="gap:6px;align-items:center;justify-content:flex-end">
+            <div class="date-grp">
+              <input type="date" value="${histDate}" max="${today}" aria-label="Pilih tanggal riwayat kasir" onchange="if(this.value){histDate=this.value>dk(Date.now())?dk(Date.now()):this.value;histPage=1;riwayatKasir()}">
+              ${histDate !== today ? `<button class="btn sm" type="button" onclick="histDate=dk(Date.now());histPage=1;riwayatKasir()">Hari Ini</button>` : ""}
+            </div>
             <span class="badge info">${T.length} struk</span>
           </div>
         </div>
@@ -4164,22 +4169,26 @@ function riwayatKasir() {
           Kasir tidak dapat mengurangi atau membatalkan transaksi yang sudah tercatat. Jika terjadi salah input, klik <b>Ajukan Koreksi</b> agar Owner dapat mengedit atau membatalkan transaksi.
         </div>
 
-        <div class="stats stats-4">
-          <div class="stat"><small>Total Struk</small><b class="num">${T.length} transaksi</b></div>
-          <div class="stat"><small>Total Omzet</small><b class="num">${rp(om)}</b></div>
-          <div class="stat"><small>Tunai</small><b class="num">${rp(cash)}</b></div>
-          <div class="stat"><small>Non-Tunai</small><b class="num">${rp(om - cash)}</b></div>
+        <div class="stats stats-4" style="margin:4px 0 14px">
+          <div class="stat pri">
+            <small>Total Omzet</small>
+            <b class="num">${rp(om)}</b>
+            <span class="hint">${T.length} transaksi tercatat</span>
+          </div>
+          <div class="stat"><small>Total Struk</small><b class="num">${T.length} struk</b><span class="hint">${esc(tglLabel)}</span></div>
+          <div class="stat"><small>Tunai</small><b class="num">${rp(cash)}</b><span class="hint">Masuk laci kasir</span></div>
+          <div class="stat"><small>Non-Tunai</small><b class="num">${rp(om - cash)}</b><span class="hint">QRIS &amp; ojek online</span></div>
         </div>
 
-        <div class="search-wrap" style="margin:12px 0 8px">
-          <svg aria-hidden="true" class="srch-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="hist-q" aria-label="Cari no struk atau nama menu" placeholder="Cari no struk atau nama menu..." value="${esc(histQ)}" oninput="histQ=this.value;histPage=1;renderKasirHistoryList()">
-          ${histQ ? `<button class="search-clear" type="button" aria-label="Hapus pencarian riwayat" onclick="histQ='';histPage=1;riwayatKasir()">&times;</button>` : ""}
-        </div>
-
-        <div class="cats" style="margin-bottom:12px">
-          <button type="button" class="chip sm ${histMeth === "all" ? "on" : ""}" onclick="histMeth='all';histPage=1;riwayatKasir()">Semua</button>
-          ${METHODS.map(m => `<button type="button" class="chip sm ${histMeth === m.code ? "on" : ""}" onclick="histMeth='${m.code}';histPage=1;riwayatKasir()">${m.label}</button>`).join("")}
+        <div class="toolbar-row" style="margin-bottom:12px">
+          <div class="flex-row" style="flex:1;min-width:220px">
+            <input id="hist-q" class="toolbar-search" style="flex:1;max-width:360px" aria-label="Cari no struk atau nama menu" placeholder="Cari no struk atau nama menu..." value="${esc(histQ)}" oninput="histQ=this.value;histPage=1;renderKasirHistoryList()">
+            ${histQ ? `<button class="btn sm" type="button" aria-label="Hapus pencarian riwayat" onclick="histQ='';histPage=1;riwayatKasir()">Reset</button>` : ""}
+          </div>
+          <div class="flex-row" style="gap:6px">
+            <button type="button" class="chip sm ${histMeth === "all" ? "on" : ""}" onclick="histMeth='all';histPage=1;riwayatKasir()">Semua</button>
+            ${METHODS.map(m => `<button type="button" class="chip sm ${histMeth === m.code ? "on" : ""}" onclick="histMeth='${m.code}';histPage=1;riwayatKasir()">${m.label}</button>`).join("")}
+          </div>
         </div>
 
         <div id="hist-list" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -4530,7 +4539,7 @@ function kasir() {
           </div>
           <div class="flex-row" style="gap:6px;align-items:center;justify-content:flex-end">
             <div class="date-grp">
-              <input id="kasir-dt" type="date" value="${kasirDate}" max="${todayStr}" aria-label="Pilih tanggal transaksi kasir" style="width:auto;height:36px;padding:0 10px;font-size:13px;border-radius:9px;background:var(--sf)" onchange="setKasirDate(this.value)">
+              <input id="kasir-dt" type="date" value="${kasirDate}" max="${todayStr}" aria-label="Pilih tanggal transaksi kasir" onchange="setKasirDate(this.value)">
               ${isBackdate ? `<button class="btn sm" type="button" onclick="setKasirDate(dk(Date.now()))">Hari Ini</button>` : ""}
             </div>
             ${openCashToday ? `<span class="badge ok" style="gap:4px">${ICO.wallet} Modal: ${rpShort(openCashToday)}</span>` : ""}
@@ -5543,14 +5552,14 @@ function rekapKasir() {
   $("v").innerHTML = `
     <main class="full">
       <section class="card">
-        <div class="card-hd">
-          <div>
+        <div class="card-hd" style="align-items:center">
+          <div style="flex:1;min-width:200px">
             <h1>Rekap Shift ${targetDt === today ? "Hari Ini" : ""}</h1>
             <p class="card-sub">${esc(tglLabel)} &middot; Ringkasan cepat untuk tutup kasir &amp; serah terima laci.</p>
           </div>
-          <div class="flex-row">
+          <div class="flex-row" style="gap:6px;align-items:center;justify-content:flex-end">
             <div class="date-grp">
-              <input type="date" value="${targetDt}" max="${today}" aria-label="Pilih tanggal rekap shift" style="width:auto" onchange="if(this.value){rkDate=this.value>dk(Date.now())?dk(Date.now()):this.value;rekapKasir()}">
+              <input type="date" value="${targetDt}" max="${today}" aria-label="Pilih tanggal rekap shift" onchange="if(this.value){rkDate=this.value>dk(Date.now())?dk(Date.now()):this.value;rekapKasir()}">
               ${targetDt !== today ? `<button class="btn sm" type="button" onclick="rkDate=dk(Date.now());rekapKasir()">Hari Ini</button>` : ""}
             </div>
             <button class="btn sm" type="button" onclick="histDate='${targetDt}';goTab('h')">${ICO.clock} Riwayat (${T.length})</button>
@@ -5596,7 +5605,7 @@ function rekapKasir() {
           <div class="card-hd card-hd-inline">
             <div style="min-width:0">
               <h2>Catat Pengeluaran Shift</h2>
-              <p class="card-sub">Catat kas keluar hari ini (es batu, gas, kresek). Bisa diedit/hapus jika salah input.</p>
+              <p class="card-sub">Catat kas keluar ${targetDt === today ? "hari ini" : "tanggal ini"} (es batu, gas, kresek). Bisa diedit/hapus jika salah input.</p>
             </div>
             <span class="badge mu" style="flex-shrink:0">${E.length} item</span>
           </div>
@@ -6898,16 +6907,16 @@ function stok() {
   $("v").innerHTML = `
     <main class="full">
       <section class="card">
-        <div class="card-hd">
-          <div>
+        <div class="card-hd" style="align-items:center">
+          <div style="flex:1;min-width:200px">
             ${isOwner ? `<h2>Stok Outlet</h2>` : `<h1>Stok Outlet</h1>`}
             <p class="card-sub">Pantau sisa bahan di outlet secara real-time &amp; catat pemakaian harian.</p>
           </div>
-          <div class="stok-tools">
+          <div class="stok-tools" style="justify-content:flex-end">
             <div class="date-grp">
-              <input type="date" value="${day}" aria-label="Pilih tanggal stok outlet" style="flex:1;width:auto" onchange="day=this.value;stok()">
-              <button class="btn sm" onclick="day=dk(Date.now());stok()">Hari Ini</button>
-              ${isOwner ? `<button class="btn sm" onclick="openIngredientManager()">${ICO.plus} Bahan Baku</button>` : ""}
+              <input type="date" value="${day}" aria-label="Pilih tanggal stok outlet" onchange="day=this.value;stok()">
+              <button class="btn sm" type="button" onclick="day=dk(Date.now());stok()">Hari Ini</button>
+              ${isOwner ? `<button class="btn sm" type="button" onclick="openIngredientManager()">${ICO.plus} Bahan Baku</button>` : ""}
             </div>
             <div class="stok-subtabs" style="${isOwner ? "" : "grid-template-columns:1fr 1fr"}">
               ${subList.map(s =>
