@@ -1130,6 +1130,24 @@
 
     .rekap-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .date-grp { display: flex; gap: 6px; align-items: center; }
+    .date-ico-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      min-width: 0;
+    }
+    .date-ico-wrap > svg {
+      position: absolute;
+      left: 10px;
+      width: 15px;
+      height: 15px;
+      color: var(--mu);
+      pointer-events: none;
+      flex-shrink: 0;
+    }
+    .date-ico-wrap > input[type="date"] {
+      padding-left: 33px !important;
+    }
     .csv-grp { display: flex; gap: 6px; align-items: center; }
     .stok-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .stok-subtabs { display: flex; gap: 6px; align-items: center; }
@@ -1835,8 +1853,13 @@
       .rekap-tools, .stok-tools, .kasir-hd-tools { width: 100%; justify-content: flex-start !important; gap: 8px !important; }
       .rekap-tools, .stok-tools { flex-direction: column; align-items: stretch; }
       .date-grp { width: 100%; gap: 8px; }
-      .date-grp input[type="date"], .date-grp input[type="month"] { flex: 1; min-width: 0; min-height: 44px; height: 44px; font-size: 15px; }
-      .date-grp .btn.sm, .kasir-hd-tools .btn.sm, .toolbar-row .btn.sm, .toolbar-row .chip.sm { min-height: 44px; height: auto; padding: 8px 12px; }
+      .date-ico-wrap { flex: 1; min-width: 0; }
+      .date-ico-wrap > input[type="date"] { width: 100%; }
+      .kasir-hd-tools { flex-wrap: wrap; align-items: center; }
+      .kasir-hd-tools .date-grp { flex: 1 1 165px; width: auto; min-width: 0; }
+      .kasir-hd-tools .qr-act-btn { flex-shrink: 0; white-space: nowrap; }
+      .date-grp input[type="date"], .date-grp input[type="month"] { flex: 1; min-width: 0; min-height: 44px; height: 44px; font-size: 14.5px; }
+      .date-grp .btn.sm, .kasir-hd-tools .btn.sm, .toolbar-row .btn.sm, .toolbar-row .chip.sm { min-height: 44px; height: auto; padding: 8px 13px; }
       .toolbar-row input, .toolbar-row select { min-height: 44px; height: 44px; font-size: 15px; }
       .toolbar-row > .flex-row { width: 100%; gap: 8px; }
       .toolbar-row .toolbar-search { max-width: none !important; width: 100%; min-width: 0; }
@@ -4168,7 +4191,10 @@ function riwayatKasir() {
           </div>
           <div class="flex-row kasir-hd-tools" style="gap:6px;align-items:center;justify-content:flex-end">
             <div class="date-grp">
-              <input type="date" value="${histDate}" max="${today}" aria-label="Pilih tanggal riwayat kasir" onchange="if(this.value){histDate=this.value>dk(Date.now())?dk(Date.now()):this.value;histPage=1;riwayatKasir()}">
+              <span class="date-ico-wrap">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <input type="date" value="${histDate}" max="${today}" aria-label="Pilih tanggal riwayat kasir" onchange="if(this.value){histDate=this.value>dk(Date.now())?dk(Date.now()):this.value;histPage=1;riwayatKasir()}">
+              </span>
               ${histDate !== today ? `<button class="btn sm" type="button" onclick="histDate=dk(Date.now());histPage=1;riwayatKasir()">Hari Ini</button>` : ""}
             </div>
             <span class="badge info">${T.length} struk</span>
@@ -4549,12 +4575,14 @@ function kasir() {
           </div>
           <div class="flex-row kasir-hd-tools" style="gap:6px;align-items:center;justify-content:flex-end">
             <div class="date-grp">
-              <input id="kasir-dt" type="date" value="${kasirDate}" max="${todayStr}" aria-label="Pilih tanggal transaksi kasir" onchange="setKasirDate(this.value)">
+              <span class="date-ico-wrap">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <input id="kasir-dt" type="date" value="${kasirDate}" max="${todayStr}" aria-label="Pilih tanggal transaksi kasir" onchange="setKasirDate(this.value)">
+              </span>
               ${isBackdate ? `<button class="btn sm" type="button" onclick="setKasirDate(dk(Date.now()))">Hari Ini</button>` : ""}
             </div>
             ${openCashToday ? `<span class="badge ok" style="gap:4px">${ICO.wallet} Modal: ${rpShort(openCashToday)}</span>` : ""}
-            <span class="badge mu">${filtered.length} menu</span>
-            ${QR_ORDERS.length ? `<button class="btn sm pri" type="button" onclick="openQrOrdersModal()">${ICO.qr} Order QR (${QR_ORDERS.length})</button>` : `<button class="btn sm" type="button" onclick="openQrOrdersModal()" title="Cek pesanan masuk dari scan QR">${ICO.qr} Order QR</button>`}
+            ${QR_ORDERS.length ? `<button class="btn sm pri qr-act-btn" type="button" onclick="openQrOrdersModal()">${ICO.qr} Order QR (${QR_ORDERS.length})</button>` : `<button class="btn sm qr-act-btn" type="button" onclick="openQrOrdersModal()" title="Cek pesanan masuk dari scan QR">${ICO.qr} Order QR</button>`}
             ${HOLD.length ? `<button class="btn sm" type="button" onclick="openHoldList()">${ICO.pause} Antrean (${HOLD.length})</button>` : ""}
             ${userRole === "owner" ? `<button class="btn sm" onclick="openMenuManager()">${ICO.plus} Tambah Menu</button>` : ""}
           </div>
@@ -4568,7 +4596,7 @@ function kasir() {
 
         <div class="search-wrap">
           <svg aria-hidden="true" class="srch-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="srch" aria-label="Cari menu kasir" placeholder="Cari kebab, croffle, risol, atau topping..." value="${esc(searchQ)}" oninput="searchQ=this.value;renderGrid()">
+          <input id="srch" aria-label="Cari menu kasir" placeholder="Cari kebab, croffle, risol..." value="${esc(searchQ)}" oninput="searchQ=this.value;renderGrid()">
           ${searchQ ? `<button class="search-clear" type="button" onclick="searchQ='';kasir()" aria-label="Hapus pencarian">&times;</button>` : ""}
         </div>
 
@@ -5569,7 +5597,10 @@ function rekapKasir() {
           </div>
           <div class="flex-row kasir-hd-tools" style="gap:6px;align-items:center;justify-content:flex-end">
             <div class="date-grp">
-              <input type="date" value="${targetDt}" max="${today}" aria-label="Pilih tanggal rekap shift" onchange="if(this.value){rkDate=this.value>dk(Date.now())?dk(Date.now()):this.value;rekapKasir()}">
+              <span class="date-ico-wrap">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <input type="date" value="${targetDt}" max="${today}" aria-label="Pilih tanggal rekap shift" onchange="if(this.value){rkDate=this.value>dk(Date.now())?dk(Date.now()):this.value;rekapKasir()}">
+              </span>
               ${targetDt !== today ? `<button class="btn sm" type="button" onclick="rkDate=dk(Date.now());rekapKasir()">Hari Ini</button>` : ""}
             </div>
             <button class="btn sm" type="button" onclick="histDate='${targetDt}';goTab('h')">${ICO.clock} Riwayat (${T.length})</button>
@@ -6924,7 +6955,10 @@ function stok() {
           </div>
           <div class="stok-tools" style="justify-content:flex-end">
             <div class="date-grp">
-              <input type="date" value="${day}" aria-label="Pilih tanggal stok outlet" onchange="day=this.value;stok()">
+              <span class="date-ico-wrap">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <input type="date" value="${day}" aria-label="Pilih tanggal stok outlet" onchange="day=this.value;stok()">
+              </span>
               <button class="btn sm" type="button" onclick="day=dk(Date.now());stok()">Hari Ini</button>
               ${isOwner ? `<button class="btn sm" type="button" onclick="openIngredientManager()">${ICO.plus} Bahan Baku</button>` : ""}
             </div>
