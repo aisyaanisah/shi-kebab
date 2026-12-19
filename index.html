@@ -1767,6 +1767,7 @@
         border-radius: 22px 22px 0 0;
         max-height: 88dvh;
         overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 12px 16px calc(18px + env(safe-area-inset-bottom, 0px));
         transform: translateY(105%);
         transition: transform .24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1794,7 +1795,8 @@
       .brand-tx b { font-size: 14px; }
       .brand-tx small { display: none; }
       .sync-pill { padding: 5px 9px; font-size: 11px; }
-      .icon-btn { width: 34px; height: 34px; }
+      .icon-btn { width: 44px; height: 44px; }
+      .btn, .chip, .item-card { touch-action: manipulation; }
       main, main.two, main.full { padding: 10px 10px calc(var(--nav-h) + 38px + env(safe-area-inset-bottom, 0px)); }
       body.has-cart-bar main, body.has-cart-bar main.two { padding-bottom: calc(var(--nav-h) + 92px + env(safe-area-inset-bottom, 0px)); }
       input, select, textarea { font-size: 16px; padding: 10px 11px; }
@@ -1823,15 +1825,21 @@
         border-radius: 22px 22px 0 0;
         padding: 16px 14px calc(18px + env(safe-area-inset-bottom, 0px));
         max-height: 92dvh;
+        overscroll-behavior: contain;
         border-bottom: 0;
       }
       .top-opt { min-height: 54px; padding: 10px 12px; }
       .mgr-scroll { max-height: 52dvh; }
 
-      /* Toolbar Rekap & Stok rapi di HP */
-      .rekap-tools, .stok-tools { width: 100%; flex-direction: column; align-items: stretch; gap: 8px; }
-      .date-grp { width: 100%; }
-      .date-grp input[type="date"] { flex: 1; min-width: 0; }
+      /* Toolbar Kasir, Riwayat, Rekap & Stok rapi + ramah sentuh Android (min 44px) */
+      .rekap-tools, .stok-tools, .kasir-hd-tools { width: 100%; justify-content: flex-start !important; gap: 8px !important; }
+      .rekap-tools, .stok-tools { flex-direction: column; align-items: stretch; }
+      .date-grp { width: 100%; gap: 8px; }
+      .date-grp input[type="date"], .date-grp input[type="month"] { flex: 1; min-width: 0; min-height: 44px; height: 44px; font-size: 15px; }
+      .date-grp .btn.sm, .kasir-hd-tools .btn.sm, .toolbar-row .btn.sm, .toolbar-row .chip.sm { min-height: 44px; height: auto; padding: 8px 12px; }
+      .toolbar-row input, .toolbar-row select { min-height: 44px; height: 44px; font-size: 15px; }
+      .toolbar-row > .flex-row { width: 100%; gap: 8px; }
+      .toolbar-row .toolbar-search { max-width: none !important; width: 100%; min-width: 0; }
       .csv-grp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
       .stok-subtabs {
         display: grid;
@@ -1856,10 +1864,12 @@
     @media (max-width: 520px) {
       .row { flex-wrap: wrap; gap: 8px; }
       .row .btn.sm { min-height: 34px; padding: 6px 11px; }
-      .mgr-item { flex-direction: column; align-items: stretch; gap: 8px; }
-      .mgr-item .flex-row { justify-content: flex-end; }
-      .pay-methods { grid-template-columns: repeat(2, 1fr); }
+      .mgr-item { flex-direction: column; align-items: stretch; gap: 10px; }
+      .mgr-item .flex-row { justify-content: flex-end; gap: 8px !important; }
+      .pay-methods { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .pay-methods .chip { min-height: 44px; }
       .pay-methods .chip:first-child { grid-column: 1 / -1; }
+      .pay-methods.two-opt .chip:first-child { grid-column: auto; }
       /* Header & tabel lebih lega di layar HP kecil */
       #sync-text { display: none; }
       .sync-pill { padding: 7px; border-radius: 50%; }
@@ -4156,7 +4166,7 @@ function riwayatKasir() {
             <h1>Riwayat Transaksi ${histDate === today ? "Hari Ini" : ""}</h1>
             <p class="card-sub">${esc(tglLabel)} &middot; Cetak ulang struk, ubah metode bayar, atau ajukan koreksi ke Owner.</p>
           </div>
-          <div class="flex-row" style="gap:6px;align-items:center;justify-content:flex-end">
+          <div class="flex-row kasir-hd-tools" style="gap:6px;align-items:center;justify-content:flex-end">
             <div class="date-grp">
               <input type="date" value="${histDate}" max="${today}" aria-label="Pilih tanggal riwayat kasir" onchange="if(this.value){histDate=this.value>dk(Date.now())?dk(Date.now()):this.value;histPage=1;riwayatKasir()}">
               ${histDate !== today ? `<button class="btn sm" type="button" onclick="histDate=dk(Date.now());histPage=1;riwayatKasir()">Hari Ini</button>` : ""}
@@ -4537,7 +4547,7 @@ function kasir() {
             <h1>Daftar Menu</h1>
             <p class="card-sub">Ketuk menu untuk menambah pesanan.</p>
           </div>
-          <div class="flex-row" style="gap:6px;align-items:center;justify-content:flex-end">
+          <div class="flex-row kasir-hd-tools" style="gap:6px;align-items:center;justify-content:flex-end">
             <div class="date-grp">
               <input id="kasir-dt" type="date" value="${kasirDate}" max="${todayStr}" aria-label="Pilih tanggal transaksi kasir" onchange="setKasirDate(this.value)">
               ${isBackdate ? `<button class="btn sm" type="button" onclick="setKasirDate(dk(Date.now()))">Hari Ini</button>` : ""}
@@ -4627,7 +4637,7 @@ function kasir() {
               <button type="button" style="min-width:44px;min-height:44px;font-size:16px" aria-label="Tambah jumlah box risoles" onclick="risolBoxQty=risolBoxQty+1;kasir()">+</button>
             </div>` : ""}
         </div>
-        <div class="pay-methods" style="margin-top:4px">
+        <div class="pay-methods two-opt" style="margin-top:4px">
           <button type="button" class="chip ${!risolBoxOn ? "on" : ""}" onclick="risolBoxOn=false;kasir()">Tanpa Box</button>
           <button type="button" class="chip ${risolBoxOn ? "on" : ""}" onclick="risolBoxOn=true;if(risolBoxQty<1)risolBoxQty=Math.max(1,Math.floor(cartRisolCount()/3));kasir()">Pakai Box Risoles</button>
         </div>` : ""}
@@ -5557,7 +5567,7 @@ function rekapKasir() {
             <h1>Rekap Shift ${targetDt === today ? "Hari Ini" : ""}</h1>
             <p class="card-sub">${esc(tglLabel)} &middot; Ringkasan cepat untuk tutup kasir &amp; serah terima laci.</p>
           </div>
-          <div class="flex-row" style="gap:6px;align-items:center;justify-content:flex-end">
+          <div class="flex-row kasir-hd-tools" style="gap:6px;align-items:center;justify-content:flex-end">
             <div class="date-grp">
               <input type="date" value="${targetDt}" max="${today}" aria-label="Pilih tanggal rekap shift" onchange="if(this.value){rkDate=this.value>dk(Date.now())?dk(Date.now()):this.value;rekapKasir()}">
               ${targetDt !== today ? `<button class="btn sm" type="button" onclick="rkDate=dk(Date.now());rekapKasir()">Hari Ini</button>` : ""}
