@@ -1065,6 +1065,37 @@
     }
     .mgr-item:hover { border-color: var(--ac); background: var(--sf-hover); }
     .mgr-item.active { border-color: var(--ac); background: var(--ac-soft); }
+    .hist-card {
+      background: var(--sf);
+      border: 1px solid var(--bd);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color .14s ease;
+    }
+    .hist-card:hover { border-color: var(--ac); }
+    .hist-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .hist-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--bd);
+      flex-wrap: wrap;
+    }
+    .hist-acts {
+      display: flex;
+      gap: 6px;
+      margin-left: auto;
+    }
     .mgr-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 3px; font-size: 11.5px; color: var(--mu); }
     @media (max-width: 768px) {
       #dlg { padding: 8px; }
@@ -1889,6 +1920,10 @@
       .row .btn.sm { min-height: 34px; padding: 6px 11px; }
       .mgr-item { flex-direction: column; align-items: stretch; gap: 10px; }
       .mgr-item .flex-row { justify-content: flex-end; gap: 8px !important; }
+      .hist-card { padding: 12px; }
+      .hist-card-foot { flex-direction: column; align-items: stretch; gap: 8px; }
+      .hist-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; margin-left: 0; gap: 8px; }
+      .hist-acts .btn.sm { min-height: 44px; padding: 0 6px; font-size: 12.5px; justify-content: center; }
       .pay-methods { grid-template-columns: repeat(2, 1fr); gap: 8px; }
       .pay-methods .chip { min-height: 44px; }
       .pay-methods .chip:first-child { grid-column: 1 / -1; }
@@ -4187,7 +4222,7 @@ function riwayatKasir() {
         <div class="card-hd" style="align-items:center">
           <div style="flex:1;min-width:200px">
             <h1>Riwayat Transaksi ${histDate === today ? "Hari Ini" : ""}</h1>
-            <p class="card-sub">${esc(tglLabel)} &middot; Cetak ulang struk, ubah metode bayar, atau ajukan koreksi ke Owner.</p>
+            <p class="card-sub">${esc(tglLabel)} &middot; Jika salah input, ajukan koreksi ke Owner.</p>
           </div>
           <div class="flex-row kasir-hd-tools" style="gap:6px;align-items:center;justify-content:flex-end">
             <div class="date-grp">
@@ -4197,34 +4232,36 @@ function riwayatKasir() {
               </span>
               ${histDate !== today ? `<button class="btn sm" type="button" onclick="histDate=dk(Date.now());histPage=1;riwayatKasir()">Hari Ini</button>` : ""}
             </div>
-            <span class="badge info">${T.length} struk</span>
           </div>
         </div>
 
-        <div class="alert-banner info" style="margin:0 0 12px">
-          Kasir tidak dapat mengurangi atau membatalkan transaksi yang sudah tercatat. Jika terjadi salah input, klik <b>Ajukan Koreksi</b> agar Owner dapat mengedit atau membatalkan transaksi.
-        </div>
-
-        <div class="stats stats-4" style="margin:4px 0 14px">
-          <div class="stat pri">
+        <div class="stats stats-3" style="margin:4px 0 12px">
+          <div class="stat pri stat-span-mob">
             <small>Total Omzet</small>
             <b class="num">${rp(om)}</b>
-            <span class="hint">${T.length} transaksi tercatat</span>
+            <span class="hint">${T.length} struk tercatat</span>
           </div>
-          <div class="stat"><small>Total Struk</small><b class="num">${T.length} struk</b><span class="hint">${esc(tglLabel)}</span></div>
-          <div class="stat"><small>Tunai</small><b class="num">${rp(cash)}</b><span class="hint">Masuk laci kasir</span></div>
-          <div class="stat"><small>Non-Tunai</small><b class="num">${rp(om - cash)}</b><span class="hint">QRIS &amp; ojek online</span></div>
+          <div class="stat">
+            <small>Tunai</small>
+            <b class="num">${rp(cash)}</b>
+            <span class="hint">Masuk laci kasir</span>
+          </div>
+          <div class="stat">
+            <small>Non-Tunai</small>
+            <b class="num">${rp(om - cash)}</b>
+            <span class="hint">QRIS &amp; ojek online</span>
+          </div>
         </div>
 
-        <div class="toolbar-row" style="margin-bottom:12px">
-          <div class="flex-row" style="flex:1;min-width:220px">
-            <input id="hist-q" class="toolbar-search" style="flex:1;max-width:360px" aria-label="Cari no struk atau nama menu" placeholder="Cari no struk atau nama menu..." value="${esc(histQ)}" oninput="histQ=this.value;histPage=1;renderKasirHistoryList()">
-            ${histQ ? `<button class="btn sm" type="button" aria-label="Hapus pencarian riwayat" onclick="histQ='';histPage=1;riwayatKasir()">Reset</button>` : ""}
-          </div>
-          <div class="flex-row" style="gap:6px">
-            <button type="button" class="chip sm ${histMeth === "all" ? "on" : ""}" onclick="histMeth='all';histPage=1;riwayatKasir()">Semua</button>
-            ${METHODS.map(m => `<button type="button" class="chip sm ${histMeth === m.code ? "on" : ""}" onclick="histMeth='${m.code}';histPage=1;riwayatKasir()">${m.label}</button>`).join("")}
-          </div>
+        <div class="search-wrap" style="margin:0 0 8px">
+          <svg aria-hidden="true" class="srch-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="hist-q" aria-label="Cari no struk atau nama menu" placeholder="Cari no struk atau menu..." value="${esc(histQ)}" oninput="histQ=this.value;histPage=1;const cb=$('hist-q-clr');if(cb)cb.style.display=this.value?'grid':'none';renderKasirHistoryList()">
+          <button id="hist-q-clr" class="search-clear" type="button" aria-label="Hapus pencarian riwayat" style="display:${histQ ? "grid" : "none"}" onclick="histQ='';histPage=1;riwayatKasir()">&times;</button>
+        </div>
+
+        <div class="cats" style="margin-bottom:12px">
+          <button type="button" class="chip sm ${histMeth === "all" ? "on" : ""}" onclick="histMeth='all';histPage=1;riwayatKasir()">Semua</button>
+          ${METHODS.map(m => `<button type="button" class="chip sm ${histMeth === m.code ? "on" : ""}" onclick="histMeth='${m.code}';histPage=1;riwayatKasir()">${m.label}</button>`).join("")}
         </div>
 
         <div id="hist-list" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -4256,7 +4293,8 @@ function renderKasirHistoryList() {
     });
 
   if (!rows.length) {
-    box.innerHTML = `<div class="empty"><b>Belum ada transaksi yang cocok</b><p>${histQ || histMeth !== "all" ? "Coba ubah kata kunci atau pilih metode Semua." : "Transaksi yang selesai dibayar pada tanggal ini akan muncul di sini."}</p></div>`;
+    const isFiltered = Boolean(q || histMeth !== "all");
+    box.innerHTML = `<div class="empty"><b>${isFiltered ? "Tidak ada transaksi yang cocok" : "Belum ada transaksi pada tanggal ini"}</b><p>${isFiltered ? "Coba ubah kata kunci atau reset filter metode pembayaran." : "Transaksi yang selesai dibayar akan otomatis tampil di sini."}</p>${isFiltered ? `<button class="btn sm" type="button" style="margin-top:8px" onclick="histQ='';histMeth='all';histPage=1;riwayatKasir()">Tampilkan Semua</button>` : ""}</div>`;
     if ($("hist-pager")) $("hist-pager").innerHTML = "";
     return;
   }
@@ -4271,22 +4309,28 @@ function renderKasirHistoryList() {
     const waktu = new Date(x.ts).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
     const hasCorr = /\[KOREKSI KASIR:/i.test(String(x.note || ""));
     return `
-      <div class="mgr-item">
-        <div style="min-width:0;flex:1">
-          <div class="flex-row" style="gap:6px;flex-wrap:wrap">
-            <b class="num" style="font-size:13.5px">#${esc(x.id)}</b>
-            <span class="badge mu">${waktu}</span>
-            <span class="badge info">${esc(methodLabel(x.method))}</span>
-            ${hasCorr ? `<span class="badge warn">Menunggu Owner</span>` : ""}
+      <div class="hist-card">
+        <div class="hist-card-top">
+          <div style="min-width:0;flex:1">
+            <div class="flex-row" style="gap:6px;flex-wrap:wrap">
+              <b class="num" style="font-size:13.5px">#${esc(x.id)}</b>
+              <span class="badge mu">${waktu}</span>
+              <span class="badge info">${esc(methodLabel(x.method))}</span>
+              ${hasCorr ? `<span class="badge warn">Menunggu Owner</span>` : ""}
+            </div>
+            <div class="mu" style="font-size:12.5px;margin-top:5px;line-height:1.45">${itemsSummary || "-"}</div>
+            ${Number(x.discount || 0) > 0 ? `<div class="mu" style="font-size:11.5px;margin-top:2px">Diskon: -${rp(x.discount)}</div>` : ""}
+            ${x.note ? `<div style="font-size:11.5px;color:var(--ac);margin-top:2px;word-break:break-word">Catatan: ${esc(x.note)}</div>` : ""}
           </div>
-          <div class="mu" style="font-size:12.5px;margin-top:4px;line-height:1.4">${itemsSummary || "-"}</div>
-          ${x.note ? `<div style="font-size:11.5px;color:var(--ac);margin-top:2px">Catatan: ${esc(x.note)}</div>` : ""}
+          <b class="num" style="color:var(--ac);font-size:15px;white-space:nowrap;flex-shrink:0">${rp(x.total)}</b>
         </div>
-        <div class="flex-row" style="flex-shrink:0;gap:6px;flex-wrap:wrap;justify-content:flex-end">
-          <b class="num" style="color:var(--ac);font-size:14px;margin-right:4px">${rp(x.total)}</b>
-          <button class="btn sm" type="button" style="min-height:44px" onclick="openCorrectionReqModal('${esc(x.id)}')">${ICO.edit} ${hasCorr ? "Ubah Koreksi" : "Ajukan Koreksi"}</button>
-          <button class="btn sm" type="button" style="min-height:44px" onclick="openEditPayMethod('${esc(x.id)}', false)">Metode</button>
-          <button class="btn sm" type="button" style="min-height:44px" onclick="rep('${esc(x.id)}')">${ICO.print} Struk</button>
+        <div class="hist-card-foot">
+          <span class="mu" style="font-size:11.5px">${hasCorr ? "Menunggu konfirmasi Owner" : "Butuh koreksi? Ajukan ke Owner"}</span>
+          <div class="hist-acts">
+            <button class="btn sm" type="button" style="min-height:44px" onclick="rep('${esc(x.id)}')">${ICO.print} Struk</button>
+            <button class="btn sm" type="button" style="min-height:44px" onclick="openEditPayMethod('${esc(x.id)}', false)">Metode</button>
+            <button class="btn sm ${hasCorr ? "pri" : ""}" type="button" style="min-height:44px" onclick="openCorrectionReqModal('${esc(x.id)}')">${ICO.edit} ${hasCorr ? "Koreksi" : "Koreksi"}</button>
+          </div>
         </div>
       </div>
     `;
