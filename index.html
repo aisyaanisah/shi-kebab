@@ -4523,14 +4523,14 @@ function kasir() {
   $("v").innerHTML = `
     <main>
       <section class="card">
-        <div class="card-hd">
-          <div>
+        <div class="card-hd" style="align-items:center">
+          <div style="flex:1;min-width:190px">
             <h1>Daftar Menu</h1>
-            <p class="card-sub">Ketuk menu untuk menambah pesanan. Menu bertanda <b>+ Topping</b> menampilkan pilihan tambahan.</p>
+            <p class="card-sub">Ketuk menu untuk menambah pesanan.</p>
           </div>
-          <div class="flex-row">
+          <div class="flex-row" style="gap:6px;align-items:center;justify-content:flex-end">
             <div class="date-grp">
-              <input id="kasir-dt" type="date" value="${kasirDate}" max="${todayStr}" aria-label="Pilih tanggal transaksi kasir" style="width:auto" onchange="setKasirDate(this.value)">
+              <input id="kasir-dt" type="date" value="${kasirDate}" max="${todayStr}" aria-label="Pilih tanggal transaksi kasir" style="width:auto;height:36px;padding:0 10px;font-size:13px;border-radius:9px;background:var(--sf)" onchange="setKasirDate(this.value)">
               ${isBackdate ? `<button class="btn sm" type="button" onclick="setKasirDate(dk(Date.now()))">Hari Ini</button>` : ""}
             </div>
             ${openCashToday ? `<span class="badge ok" style="gap:4px">${ICO.wallet} Modal: ${rpShort(openCashToday)}</span>` : ""}
