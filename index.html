@@ -8710,7 +8710,18 @@ function openPurchaseReceiptModal(editId = null) {
         sub: String(it.subtotal ?? "")
       }))
     : [{ name: "", brand: "", q: "1", unit: "", sub: "" }];
-  const savedBrands = [...new Set(PR.flatMap(r => (Array.isArray(r.items) ? r.items : []).map(it => String(it.brand || "").trim()).filter(Boolean)))].sort((a, b) => a.localeCompare(b));
+  const allPrItems = PR.flatMap(r => (Array.isArray(r.items) ? r.items : []));
+  const savedItemNames = [...new Set(allPrItems.map(it => String(it.name || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const savedBrands = [...new Set(allPrItems.map(it => String(it.brand || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const savedUnits = [...new Set(allPrItems.map(it => String(it.unit || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const savedSups = [...new Set(PR.map(r => String(r.supplier || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  window._prItemMeta = {};
+  allPrItems.forEach(it => {
+    const nm = String(it.name || "").trim().toLowerCase();
+    if (nm && !window._prItemMeta[nm]) {
+      window._prItemMeta[nm] = { brand: String(it.brand || "").trim(), unit: String(it.unit || "").trim() };
+    }
+  });
   openDlg(`
     <div class="card-hd">
       <div>
@@ -8729,7 +8740,7 @@ function openPurchaseReceiptModal(editId = null) {
           </div>
           <div>
             <label class="fld" for="pr-sup" style="margin-top:0">Toko / Supplier</label>
-            <input id="pr-sup" placeholder="Mis. Agen Frozen / Pasar Induk" value="${esc(supVal)}">
+            <input id="pr-sup" list="pr-sup-list" placeholder="Mis. Agen Frozen / Pasar Induk" value="${esc(supVal)}">
           </div>
         </div>
 
@@ -8745,7 +8756,10 @@ function openPurchaseReceiptModal(editId = null) {
           <span>Subtotal (Rp)</span>
           <span></span>
         </div>
+        <datalist id="pr-sup-list">${savedSups.map(s => `<option value="${esc(s)}"></option>`).join("")}</datalist>
+        <datalist id="pr-name-list">${savedItemNames.map(n => `<option value="${esc(n)}"></option>`).join("")}</datalist>
         <datalist id="pr-brand-list">${savedBrands.map(b => `<option value="${esc(b)}"></option>`).join("")}</datalist>
+        <datalist id="pr-unit-list">${savedUnits.map(u => `<option value="${esc(u)}"></option>`).join("")}</datalist>
         <div id="pr-rows" style="display:flex;flex-direction:column;gap:8px"></div>
 
         <div class="tot-box" style="margin:12px 0;background:var(--ac-soft);border:1px solid rgba(194,65,12,.22)">
@@ -8780,7 +8794,7 @@ function renderPrRows() {
     return `
       <div class="pr-item-row">
         <div class="pr-col-name">
-          <input type="text" aria-label="Nama item belanja" placeholder="Nama item (mis. Tepung, Minyak 2L)" value="${esc(row.name || "")}" oninput="onPrRowChange(${idx},'name',this.value)">
+          <input type="text" list="pr-name-list" aria-label="Nama item belanja" placeholder="Nama item (mis. Tepung, Minyak 2L)" value="${esc(row.name || "")}" oninput="onPrRowChange(${idx},'name',this.value)" onchange="onPrNameSelect(${idx},this.value)">
         </div>
         <div class="pr-col-brand">
           <input type="text" list="pr-brand-list" aria-label="Merk atau brand item" placeholder="Merk / Brand (opsional)" value="${esc(row.brand || "")}" oninput="onPrRowChange(${idx},'brand',this.value)">
@@ -8789,7 +8803,7 @@ function renderPrRows() {
           <input class="num" type="number" step="any" min="0.001" aria-label="Jumlah item" placeholder="Qty" value="${esc(row.q || "")}" oninput="onPrRowChange(${idx},'q',this.value)">
         </div>
         <div class="pr-col-unit">
-          <input type="text" aria-label="Satuan" placeholder="Pcs / Kg" value="${esc(row.unit || "")}" oninput="onPrRowChange(${idx},'unit',this.value)">
+          <input type="text" list="pr-unit-list" aria-label="Satuan" placeholder="Pcs / Kg" value="${esc(row.unit || "")}" oninput="onPrRowChange(${idx},'unit',this.value)">
         </div>
         <div class="pr-col-sub">
           <input class="num" type="number" min="0" inputmode="numeric" aria-label="Subtotal harga dalam rupiah" placeholder="Subtotal Rp" value="${esc(row.sub || "")}" oninput="onPrRowChange(${idx},'sub',this.value)">
@@ -8806,6 +8820,17 @@ function addPrRow() {
   renderPrRows();
   const inputs = document.querySelectorAll("#pr-rows .pr-col-name input");
   if (inputs.length) inputs[inputs.length - 1].focus();
+}
+
+function onPrNameSelect(idx, val) {
+  const row = prDraftRows[idx];
+  if (!row || !window._prItemMeta) return;
+  const meta = window._prItemMeta[String(val || "").trim().toLowerCase()];
+  if (!meta) return;
+  let changed = false;
+  if (!String(row.brand || "").trim() && meta.brand) { row.brand = meta.brand; changed = true; }
+  if (!String(row.unit || "").trim() && meta.unit) { row.unit = meta.unit; changed = true; }
+  if (changed) renderPrRows();
 }
 
 function delPrRow(idx) {
